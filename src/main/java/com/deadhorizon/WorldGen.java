@@ -124,6 +124,7 @@ public final class WorldGen {
             int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
             boolean built = hasBuilding(level, x0 >> 4, z0 >> 4);
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            strip(level, r, x0, z0, p);
             for (int x = x0; x < x0 + 16; x++) {
                 for (int z = z0; z < z0 + 16; z++) {
                     int rz = Math.floorMod(z + 90, 224), rx = Math.floorMod(x + 60, 288);
@@ -136,7 +137,7 @@ public final class WorldGen {
                         BlockState s = level.getBlockState(p);
                         if (s.isAir()) continue;
                         if (s.getBlock() instanceof LeavesBlock) {
-                            if (dead && !built && r.nextInt(14) != 0 || road) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                            if (road) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                         } else if (s.is(BlockTags.LOGS)) {
                             if (road) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                         } else if (s.is(Blocks.VINE) || s.is(BlockTags.FLOWERS) || s.is(Blocks.GRASS) || s.is(Blocks.FERN) || s.getBlock() instanceof DoublePlantBlock || s.is(Blocks.SNOW) && road) {
@@ -160,6 +161,23 @@ public final class WorldGen {
                 else if (roll < 30) pit(level, r, x, z);
             }
             return true;
+        }
+
+        /** Trees of this chunk reach into its neighbours, so leaves are cleared a little past the border. */
+        private static void strip(WorldGenLevel level, RandomSource r, int x0, int z0, BlockPos.MutableBlockPos p) {
+            for (int x = x0 - 6; x < x0 + 22; x++) {
+                for (int z = z0 - 6; z < z0 + 22; z++) {
+                    if (wave(x, z) <= -1.15) continue;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                    for (int n = 0; n < 34; n++, y--) {
+                        p.set(x, y, z);
+                        BlockState s = level.getBlockState(p);
+                        if (s.getBlock() instanceof LeavesBlock) {
+                            if (r.nextInt(16) != 0) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        } else if (!s.isAir() && !s.is(BlockTags.LOGS)) break;
+                    }
+                }
+            }
         }
 
         private static boolean hasBuilding(WorldGenLevel level, int cx, int cz) {
