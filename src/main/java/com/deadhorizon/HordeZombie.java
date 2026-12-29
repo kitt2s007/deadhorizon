@@ -196,6 +196,7 @@ public class HordeZombie extends Monster {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && kind.boss() && tickCount % 10 == 0) bossBar.setVisible(!asleep());
         if (!level().isClientSide && asleep() && (tickCount + getId()) % 10 == 0) listen();
         if (!level().isClientSide && !kind.giant() && (kind == ZombieType.SWARMER || wave && tickCount % 5 == 0)) {
             boolean climb = this.horizontalCollision && (getTarget() != null || wave) && (kind == ZombieType.SWARMER || piling());
