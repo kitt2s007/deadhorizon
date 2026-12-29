@@ -98,6 +98,8 @@ public final class BenchRecipes {
         add(l, "gun_bench", DeadHorizon.GRENADE.get(), 3, 1, steel, 1, powder, 3, scrap, 2);
         add(l, "gun_bench", DeadHorizon.FUEL.get(), 2, 1, Items.COAL, 4, DeadHorizon.CHEMICALS.get(), 1, scrap, 1);
         add(l, "gun_bench", DeadHorizon.BATTERY.get(), 1, 3, steel, 2, copper, 2, Items.REDSTONE, 4, parts, 1);
+        add(l, "scrap_bench", DeadHorizon.ASH_BRICKS.get(), 8, 3, DeadHorizon.EMBER_SHARD.get(), 1, Items.BLACKSTONE, 8);
+        add(l, "scrap_bench", DeadHorizon.VOID_BRICKS.get(), 8, 4, DeadHorizon.VOID_SHARD.get(), 1, Items.END_STONE, 8);
         // medicine
         add(l, "med_bench", DeadHorizon.BANDAGE.get(), 2, 1, DeadHorizon.CLOTH.get(), 2);
         add(l, "med_bench", DeadHorizon.MEDKIT.get(), 1, 1, DeadHorizon.BANDAGE.get(), 3, Items.HONEY_BOTTLE, 1, DeadHorizon.CHEMICALS.get(), 1);

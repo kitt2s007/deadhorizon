@@ -1,10 +1,1 @@
-ok = joined("Tester"); print("joined", ok); time.sleep(18)
-if ok:
-    run("data get entity Tester Inventory")
-    for c in ("gamerule doDaylightCycle false", "time set 5000", "weather clear", "gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "gamemode creative Tester"): run(c, .1)
-    run("tp Tester 60 120 60", 8); run("execute positioned 60 0 60 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ deadhorizon:core"); time.sleep(3)
-    run("tp Tester 90 140 20 200 0", 3); key("m"); time.sleep(2.5); shot("map"); sh("xdotool mousemove 1010 260 click 1"); time.sleep(1.5); shot("map_goal"); key("m"); time.sleep(1); shot("goal"); key("m"); time.sleep(1.5); sh("xdotool mousemove 400 420 click 1"); time.sleep(1); shot("map_click"); key("m")
-    run("fill 40 159 0 80 159 40 smooth_stone"); run("tp Tester 60 160 20 180 0", 2); run("clear Tester"); run("item replace entity Tester weapon.mainhand with deadhorizon:flare_gun{Ammo:1}", 1.5); shot("flare_hold"); run("time set 18000")
-    for i in range(5): run(f"summon deadhorizon:walker {54+i*3} 160 6 {{NoAI:1b}}", .02)
-    time.sleep(1); shot("flare_dark"); run("tp Tester 60 160 20 180 -80", 1); click(1); time.sleep(1); shot("flare_up"); time.sleep(4); run("tp Tester 60 160 20 180 -10", 2); shot("flare_lit"); run("deadhorizon status"); time.sleep(16); run("tp Tester 60 160 20 180 -25", 1); shot("flare_drop"); run("item replace entity Tester weapon.mainhand with deadhorizon:flare_gun{Ammo:1}", 1.5); run("tp Tester 60 160 20 180 -80", 1); click(1); time.sleep(3); shot("flare_again")
-    run("deadhorizon stop"); run("fill 40 159 0 80 170 40 air")
+ok = joined("Tester"); print("joined", ok)

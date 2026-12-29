@@ -117,7 +117,7 @@ public final class ClientEvents {
     public static void fov(ComputeFovModifierEvent e) {
         if (looking()) e.setNewFovModifier(e.getNewFovModifier() * 0.16F);
         if (e.getPlayer().getMainHandItem().getItem() instanceof GunItem g && aiming())
-            e.setNewFovModifier(e.getNewFovModifier() * (g.gun.range >= 90 ? 0.3F : 0.65F));
+            e.setNewFovModifier(e.getNewFovModifier() * g.gun.zoom());
     }
 
     /** Hides the gun behind a scope and keeps the aim animation running. */

@@ -1,0 +1,23 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:ash_outpost",
+   "weight": 5
+  },
+  {
+   "structure": "deadhorizon:soul_refinery",
+   "weight": 3
+  },
+  {
+   "structure": "deadhorizon:ash_throne",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 13,
+  "separation": 5,
+  "salt": 71205,
+  "min_distance": 0
+ }
+}

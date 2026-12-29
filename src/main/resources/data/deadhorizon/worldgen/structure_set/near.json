@@ -18,10 +18,22 @@
   },
   {
    "structure": "deadhorizon:bus",
-   "weight": 2
+   "weight": 1
   },
   {
    "structure": "deadhorizon:survivor_camp",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:farm",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:motel",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:lighthouse",
    "weight": 1
   }
  ],

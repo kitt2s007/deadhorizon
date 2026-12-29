@@ -27,7 +27,10 @@ public final class Hud {
         Net.State s = ClientState.current;
         if (p == null || s == null || mc.options.hideGui) return;
         Font f = mc.font;
-        if (GunFx.scoped() || ClientEvents.looking()) scope(g, width, height);
+        com.deadhorizon.GunType held = Scopes.held(p);
+        if (GunFx.scoped() && held != null) Scopes.full(g, f, p, held, width, height);
+        else if (ClientEvents.looking()) scope(g, width, height);
+        else if (held != null && ClientEvents.aiming()) Scopes.small(g, held, width, height, GunFx.aim());
         hitMarker(g, width, height);
         Marks.draw(g, f, p, s, width, height);
         if (compassShown()) compass(g, f, p, s, width, partial);
@@ -121,7 +124,7 @@ public final class Hud {
             int x = width - W - 8, ay = height - 46;
             boolean low = ammo <= max / 5;
             Ui.panel(g, x, ay, W, 38, low ? Ui.RED : Ui.AMBER);
-            Ui.small(g, f, Component.literal(f.plainSubstrByWidth(stack.getHoverName().getString(), (int) ((W - 14) / 0.75F))), x + 7, ay + 5, 0.75F, Ui.DIM);
+            Ui.small(g, f, Component.literal(f.plainSubstrByWidth(stack.getHoverName().getString(), (int) ((W - 14) / 0.75F))), x + 7, ay + 5, 0.75F, 0xFF000000 | com.deadhorizon.Arms.COLORS[com.deadhorizon.Arms.rarity(stack)]);
             g.pose().pushPose();
             g.pose().translate(x + 7, ay + 14, 0);
             g.pose().scale(1.7F, 1.7F, 1F);

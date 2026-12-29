@@ -101,6 +101,11 @@ public class DeadHorizon {
     }
 
     // ---- 0.3 gear ----
+    public static final RegistryObject<Item> EMBER_SHARD = simple("ember_shard");
+    public static final RegistryObject<Item> EMBER_CORE = simple("ember_core");
+    public static final RegistryObject<Item> VOID_SHARD = simple("void_shard");
+    public static final RegistryObject<Item> VOID_CORE = simple("void_core");
+    public static final RegistryObject<Item> PERK_CHIP = item("perk_chip", Arms.Chip::new);
     public static final RegistryObject<Item> FUEL = simple("fuel");
     public static final RegistryObject<Item> GRENADE = item("grenade", () -> new GearItems.Throw(Thrown.Kind.GRENADE));
     public static final RegistryObject<Item> MOLOTOV = item("molotov", () -> new GearItems.Throw(Thrown.Kind.MOLOTOV));
@@ -159,6 +164,8 @@ public class DeadHorizon {
     private static BlockBehaviour.Properties loose(SoundType s) {
         return BlockBehaviour.Properties.of().strength(0.4F).sound(s).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
     }
+    public static final RegistryObject<Block> ASH_BRICKS = block("ash_bricks", () -> new Block(BlockBehaviour.Properties.of().strength(2.5F, 9F).sound(SoundType.NETHER_BRICKS)));
+    public static final RegistryObject<Block> VOID_BRICKS = block("void_bricks", () -> new Block(BlockBehaviour.Properties.of().strength(2.5F, 9F).sound(SoundType.DEEPSLATE_BRICKS)));
     public static final RegistryObject<Block> SANDBAGS = block("sandbags", () -> new Relics.Thin(true, BlockBehaviour.Properties.of().strength(1.2F, 8F).sound(SoundType.SAND).noOcclusion()));
     public static final RegistryObject<Block> BARRICADE = block("barricade", () -> new Relics.Thin(false, BlockBehaviour.Properties.of().strength(1F, 3F).sound(SoundType.WOOD).noOcclusion()));
     public static final RegistryObject<Block> MILITARY_CRATE = block("military_crate", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD)));
@@ -182,6 +189,12 @@ public class DeadHorizon {
     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SHELL = PARTICLES.register("shell", () -> new net.minecraft.core.particles.SimpleParticleType(false));
 
     // ---- entities ----
+    private static EntityType.Builder<HordeZombie> fire(ZombieType z, EntityType.Builder<HordeZombie> b) {
+        return z.nether() ? b.fireImmune() : b;
+    }
+
+    public static final RegistryObject<EntityType<Survivor>> SURVIVOR = ENTITIES.register("survivor", () -> EntityType.Builder.<Survivor>of(Survivor::new, MobCategory.CREATURE)
+            .sized(0.6F, 1.8F).clientTrackingRange(8).build(ID + ":survivor"));
     public static final RegistryObject<EntityType<Thrown>> THROWN = ENTITIES.register("thrown", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
             .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5).build(ID + ":thrown"));
     public static final RegistryObject<EntityType<Thrown>> BOULDER = ENTITIES.register("boulder", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
@@ -193,11 +206,15 @@ public class DeadHorizon {
     public static final Map<ZombieType, RegistryObject<EntityType<HordeZombie>>> ZOMBIES = new EnumMap<>(ZombieType.class);
     static {
         for (ZombieType z : ZombieType.values()) {
-            ZOMBIES.put(z, ENTITIES.register(z.id, () -> EntityType.Builder
-                    .<HordeZombie>of((type, level) -> new HordeZombie(type, level, z), MobCategory.MONSTER)
+            ZOMBIES.put(z, ENTITIES.register(z.id, () -> fire(z, EntityType.Builder
+                    .<HordeZombie>of((type, level) -> new HordeZombie(type, level, z), MobCategory.MONSTER))
                     .sized(z.width, z.height).clientTrackingRange(z.giant() ? 12 : 8).build(ID + ":" + z.id)));
             item(z.id + "_spawn_egg", () -> new ForgeSpawnEggItem(ZOMBIES.get(z), z.color, 0x7A1010, new Item.Properties()));
         }
+    }
+
+    static {
+        item("survivor_spawn_egg", () -> new ForgeSpawnEggItem(SURVIVOR, 0x7A5A34, 0xE4E8E8, new Item.Properties()));
     }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()

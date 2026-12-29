@@ -1,0 +1,23 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:void_relay",
+   "weight": 4
+  },
+  {
+   "structure": "deadhorizon:void_lab",
+   "weight": 3
+  },
+  {
+   "structure": "deadhorizon:void_throne",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 14,
+  "separation": 5,
+  "salt": 71206,
+  "min_distance": 0
+ }
+}

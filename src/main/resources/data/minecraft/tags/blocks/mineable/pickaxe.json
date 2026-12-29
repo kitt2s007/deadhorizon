@@ -1,6 +1,7 @@
 {
  "replace": false,
  "values": [
+  "deadhorizon:ash_bricks",
   "deadhorizon:barbed_wire",
   "deadhorizon:core",
   "deadhorizon:electric_fence",
@@ -17,6 +18,7 @@
   "deadhorizon:spotlight",
   "deadhorizon:steel_door",
   "deadhorizon:tesla_turret",
+  "deadhorizon:void_bricks",
   "deadhorizon:wall_concrete",
   "deadhorizon:wall_electro",
   "deadhorizon:wall_steel",

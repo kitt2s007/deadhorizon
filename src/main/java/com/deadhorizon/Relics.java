@@ -52,7 +52,10 @@ public final class Relics {
 
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, Player p, String table) {
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withOptionalParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
-        return level.getServer().getLootData().getLootTable(DeadHorizon.rl("chests/" + table)).getRandomItems(params);
+        List<ItemStack> out = level.getServer().getLootData().getLootTable(DeadHorizon.rl("chests/" + table)).getRandomItems(params);
+        int luck = WaveManager.areaTier(level, pos) + (table.equals("vault") ? 3 : 0);
+        out.forEach(s -> Arms.roll(s, level.random, luck));
+        return out;
     }
 
     /** Blood and litter on the floor. */
@@ -271,7 +274,10 @@ public final class Relics {
             l.playSound(null, p, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.5F, 0.6F);
             Direction out = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
             for (ServerPlayer o : l.players()) // one share for everybody who held the room
-                if (!o.isSpectator() && o.blockPosition().distSqr(p) < 24 * 24) roll(l, p, o, "vault").forEach(i -> popResource(l, p.relative(out), i));
+                if (!o.isSpectator() && o.blockPosition().distSqr(p) < 24 * 24) {
+                    roll(l, p, o, "vault").forEach(i -> popResource(l, p.relative(out), i));
+                    if (l.random.nextInt(5) == 0) popResource(l, p.relative(out), Arms.legend(l.random));
+                }
             tell(l, p, Component.translatable("msg.deadhorizon.vault_open").withStyle(ChatFormatting.GREEN), false);
         }
     }

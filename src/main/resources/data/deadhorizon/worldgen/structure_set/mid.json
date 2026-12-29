@@ -39,6 +39,14 @@
   {
    "structure": "deadhorizon:bank",
    "weight": 2
+  },
+  {
+   "structure": "deadhorizon:fire_station",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:cinema",
+   "weight": 2
   }
  ],
  "placement": {

@@ -1,0 +1,24 @@
+{
+ "type": "forge:add_spawns",
+ "biomes": "#minecraft:is_end",
+ "spawners": [
+  {
+   "type": "deadhorizon:voidling",
+   "weight": 7,
+   "minCount": 1,
+   "maxCount": 3
+  },
+  {
+   "type": "deadhorizon:chorus_husk",
+   "weight": 4,
+   "minCount": 1,
+   "maxCount": 2
+  },
+  {
+   "type": "deadhorizon:warper",
+   "weight": 3,
+   "minCount": 1,
+   "maxCount": 1
+  }
+ ]
+}

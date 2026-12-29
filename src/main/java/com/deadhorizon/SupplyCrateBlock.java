@@ -28,7 +28,7 @@ public class SupplyCrateBlock extends FallingBlock {
             LootParams params = new LootParams.Builder(s).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.CHEST);
             var items = s.getServer().getLootData().getLootTable(DeadHorizon.rl("chests/airdrop")).getRandomItems(params);
             level.removeBlock(pos, false);
-            items.forEach(i -> popResource(level, pos, i));
+            items.forEach(i -> popResource(level, pos, Arms.roll(i, s.random, 3)));
             s.sendParticles(ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 25, 0.4, 0.4, 0.4, 0.03);
             level.playSound(null, pos, ModSounds.get("gun.reload_in"), SoundSource.BLOCKS, 1F, 0.6F);
         }

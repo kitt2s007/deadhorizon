@@ -16,7 +16,23 @@ public enum ZombieType {
     SIREN("siren", 1000, 11, 0.27, 0.9F, 2.9F, 1.5F, 9, 40, 1.5F, 0xC8CCD2, "drag"),
     COLOSSUS("colossus", 1000, 22, 0.24, 2.8F, 5.9F, 3.1F, 9, 160, 1F, 0x8A8078, "heavy"),
     PATIENT_ZERO("patient_zero", 1000, 15, 0.36, 0.8F, 2.2F, 1.15F, 9, 50, 4F, 0xC4BDB2, "run"),
-    OMEGA("omega", 1000, 28, 0.26, 4.6F, 12F, 6.3F, 9, 400, 2F, 0x6A3A34, "heavy");
+    OMEGA("omega", 1000, 28, 0.26, 4.6F, 12F, 6.3F, 9, 400, 2F, 0x6A3A34, "heavy"),
+    // ---- 3.0: special infected of the overworld
+    TOXIC("toxic", 70, 4, 0.25, 0.7F, 1.95F, 1.03F, 2, 1, 1.5F, 0xC9A62A, "wet"),
+    HEALER("healer", 65, 3, 0.25, 0.6F, 1.95F, 1.0F, 2, 1, 1F, 0xD5DEDD, "drag"),
+    DIGGER("digger", 95, 6, 0.26, 0.7F, 1.95F, 1.05F, 2, 16, 1F, 0x8A6034, "armor"),
+    STALKER("stalker", 60, 9, 0.35, 0.6F, 1.95F, 1.0F, 3, 1, 1.5F, 0x2C333C, "crawl"),
+    FROZEN("frozen", 85, 5, 0.22, 0.6F, 1.95F, 1.0F, 1, 2, 1F, 0x9CC4DA, "drag"),
+    // ---- nether
+    CHARRED("charred", 90, 7, 0.29, 0.6F, 1.95F, 1.0F, 3, 2, 1F, 0x33221C, "run"),
+    MAGMA_BRUTE("magma_brute", 380, 14, 0.25, 1.2F, 2.7F, 1.4F, 3, 50, 1F, 0x4A241A, "heavy"),
+    SOUL_WRAITH("soul_wraith", 85, 7, 0.28, 0.7F, 2.4F, 1.15F, 3, 2, 1F, 0x24525A, "crawl"),
+    // ---- end
+    VOIDLING("voidling", 100, 9, 0.31, 0.6F, 2.0F, 1.03F, 4, 2, 1F, 0x2A1A3E, "run"),
+    CHORUS_HUSK("chorus_husk", 95, 7, 0.26, 0.8F, 1.95F, 1.05F, 4, 2, 1F, 0x7A5488, "wet"),
+    WARPER("warper", 120, 6, 0.25, 0.6F, 2.2F, 1.1F, 4, 2, 1F, 0xC8C28E, "drag"),
+    ASH_KING("ash_king", 1000, 24, 0.26, 2.0F, 4.9F, 2.6F, 9, 120, 1F, 0x3A1C16, "heavy"),
+    VOID_QUEEN("void_queen", 1000, 18, 0.31, 1.1F, 3.6F, 1.8F, 9, 80, 2F, 0x1A1028, "crawl");
 
     public final String id;
     public final double health;
@@ -48,7 +64,7 @@ public enum ZombieType {
     }
 
     public boolean boss() {
-        return ordinal() >= BUTCHER.ordinal();
+        return ordinal() >= BUTCHER.ordinal() && ordinal() <= OMEGA.ordinal() || this == ASH_KING || this == VOID_QUEEN;
     }
 
     /** Too large for normal path finding: walks straight and smashes what is in the way. */
@@ -57,20 +73,35 @@ public enum ZombieType {
     }
 
     public boolean heavy() {
-        return this == SMASHER || boss();
+        return this == SMASHER || this == MAGMA_BRUTE || boss();
     }
 
     /** Minecraft caps health at 1024, so extra boss health is damage reduction. */
     public float toughness() {
         return switch (this) {
-            case BUTCHER -> 3.5F;
-            case BROODMOTHER -> 5F;
-            case SIREN -> 6F;
-            case COLOSSUS -> 11F;
-            case PATIENT_ZERO -> 11F;
-            case OMEGA -> 42F;
+            case BUTCHER -> 4.2F;
+            case BROODMOTHER -> 6.5F;
+            case SIREN -> 8F;
+            case COLOSSUS -> 15F;
+            case PATIENT_ZERO -> 16F;
+            case OMEGA -> 60F;
+            case ASH_KING -> 15F;
+            case VOID_QUEEN -> 22F;
             default -> 1F;
         };
+    }
+
+    public boolean nether() {
+        return this == CHARRED || this == MAGMA_BRUTE || this == SOUL_WRAITH || this == ASH_KING;
+    }
+
+    public boolean end() {
+        return this == VOIDLING || this == CHORUS_HUSK || this == WARPER || this == VOID_QUEEN;
+    }
+
+    /** Thin, long-necked and hovering bodies share one shape. */
+    public boolean floats() {
+        return this == SIREN || this == SOUL_WRAITH || this == VOID_QUEEN;
     }
 
     /** How many outfits exist for this kind. */
@@ -79,6 +110,6 @@ public enum ZombieType {
     }
 
     public boolean mutant() {
-        return this == SCREAMER || this == SPITTER || this == LEAPER || this == BOMBER || this == SMASHER;
+        return this == SCREAMER || this == SPITTER || this == LEAPER || this == BOMBER || this == SMASHER || ordinal() > OMEGA.ordinal() && !boss() && this != FROZEN;
     }
 }

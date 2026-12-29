@@ -10,13 +10,13 @@
     {
      "type": "minecraft:item",
      "name": "deadhorizon:ammo_9mm",
-     "weight": 10,
+     "weight": 14,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
-        "min": 20,
-        "max": 45
+        "min": 30,
+        "max": 64
        }
       }
      ]
@@ -24,35 +24,7 @@
     {
      "type": "minecraft:item",
      "name": "deadhorizon:ammo_12ga",
-     "weight": 7,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 8,
-        "max": 20
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:ammo_556",
-     "weight": 8,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 20,
-        "max": 50
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:ammo_762",
-     "weight": 5,
+     "weight": 10,
      "functions": [
       {
        "function": "minecraft:set_count",
@@ -65,14 +37,42 @@
     },
     {
      "type": "minecraft:item",
-     "name": "deadhorizon:ammo_magnum",
-     "weight": 4,
+     "name": "deadhorizon:ammo_556",
+     "weight": 11,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
-        "min": 9,
-        "max": 18
+        "min": 30,
+        "max": 64
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_762",
+     "weight": 7,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 18,
+        "max": 45
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_magnum",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 13,
+        "max": 27
        }
       }
      ]
@@ -80,13 +80,13 @@
     {
      "type": "minecraft:item",
      "name": "deadhorizon:steel_bolt",
-     "weight": 4,
+     "weight": 6,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
-        "min": 4,
-        "max": 10
+        "min": 6,
+        "max": 15
        }
       }
      ]
@@ -290,6 +290,72 @@
     {
      "type": "minecraft:empty",
      "weight": 12
+    }
+   ]
+  },
+  {
+   "name": "deadhorizon:ammo_3",
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_9mm",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 24,
+        "max": 48
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_556",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 20,
+        "max": 45
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_12ga",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 10,
+        "max": 22
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_762",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 16,
+        "max": 36
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 7
     }
    ]
   }

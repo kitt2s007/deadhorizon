@@ -91,6 +91,7 @@ public class HordeZombie extends Monster {
             this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
             this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+            this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Survivor.class, 10, true, false, Survivor::prey));
         }
     }
 
@@ -166,8 +167,8 @@ public class HordeZombie extends Monster {
     public void applyTier(int newTier, boolean waveMob, int players) {
         this.tier = Math.max(1, Math.min(4, newTier));
         this.wave = waveMob;
-        double[] hp = {1.0, 1.3, 1.8, 2.5};
-        double[] dmg = {1.0, 1.2, 1.5, 2.0};
+        double[] hp = {1.15, 1.6, 2.4, 3.5};
+        double[] dmg = {1.05, 1.3, 1.7, 2.3};
         double hard = level() instanceof ServerLevel s ? WorldData.get(s).healthFactor() : 1;
         if (kind.boss()) this.damageDivisor = (float) (kind.toughness() * (players > 1 ? 1.7 : 1) * hard);
         else this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1000, kind.health * hp[tier - 1] * hard));
@@ -215,6 +216,18 @@ public class HordeZombie extends Monster {
         if (kind.boss()) bossTick(level);
         if (kind.giant()) lumber(level);
         else if (wave && tickCount % 200 == 0) checkStuck(level);
+        if (kind == ZombieType.STALKER && tickCount % 5 == 0) { // seen only when it is almost there
+            LivingEntity t = getTarget();
+            boolean hide = t != null && distanceTo(t) > 6.5 && hurtTime == 0 && !hasEffect(MobEffects.GLOWING);
+            if (hide != isInvisible()) setInvisible(hide);
+        }
+        if (kind == ZombieType.HEALER && tickCount % 60 == 0) {
+            for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(10), z -> z != this && z.isAlive() && z.getHealth() < z.getMaxHealth() && !z.kind.boss())) {
+                z.heal(14F + tier * 4);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, z.getX(), z.getY() + 1.3, z.getZ(), 5, 0.3, 0.6, 0.3, 0);
+            }
+        }
+        if (kind == ZombieType.MAGMA_BRUTE && getTarget() != null && tickCount % 50 == 0) Zones.fire(level, position(), 1.3, 70, null);
         if (tickCount % 20 == 0 && (wave || getTarget() != null)) Siege.attackAhead(this, level);
         special(level);
     }
@@ -310,8 +323,18 @@ public class HordeZombie extends Monster {
             case SPITTER -> {
                 if (d > 4 && d < 20) begin(20, 100);
             }
-            case SMASHER -> {
+            case SMASHER, MAGMA_BRUTE -> {
                 if (d > 4 && d < 16) begin(20, 160);
+            }
+            case SOUL_WRAITH -> {
+                if (d < 20) begin(22, 70);
+            }
+            case WARPER -> {
+                if (d < 18) begin(28, 150);
+            }
+            case VOIDLING -> {
+                if (d > 5 && d < 24) blink((ServerLevel) level(), target, 100);
+                else cooldown = 20;
             }
             case BUTCHER -> {
                 if (d > 5 && d < 15) begin(20, 140);
@@ -335,6 +358,12 @@ public class HordeZombie extends Monster {
                 if (!seen && !wave) return;
                 cooldown = 190 - phase * 40;
                 move(d > 6 && d < 22 && random.nextBoolean() ? 1 : 0, 25);
+            }
+            case ASH_KING, VOID_QUEEN -> {
+                if (!seen || d > 40) return;
+                cooldown = 85 - phase * 18;
+                int m = random.nextInt(5) == 0 ? 2 : d < 8 ? 0 : kind == ZombieType.VOID_QUEEN && random.nextBoolean() ? 0 : 1;
+                move(m, m == 0 ? 18 : 26);
             }
             case SIREN -> {
                 if (d > 26) return;
@@ -376,8 +405,9 @@ public class HordeZombie extends Monster {
     private void begin(int ticks, int nextCooldown) {
         this.entityData.set(WINDUP, ticks);
         this.cooldown = nextCooldown;
-        if (kind == ZombieType.SMASHER) playSound(ModSounds.get("smasher.charge"), 1.6F, 1F);
+        if (kind == ZombieType.SMASHER || kind == ZombieType.MAGMA_BRUTE) playSound(ModSounds.get("smasher.charge"), 1.6F, 1F);
         if (kind == ZombieType.BUTCHER) playSound(ModSounds.get(random.nextInt(3) == 0 ? "butcher.roar" : "butcher.hook"), 2F, 1F);
+        if (kind == ZombieType.SOUL_WRAITH || kind == ZombieType.WARPER) playSound(ModSounds.get(kind.id + ".attack"), 1.4F, 0.8F);
         if (kind == ZombieType.SCREAMER) playSound(ModSounds.get("screamer.inhale"), 1.6F, 1F);
     }
 
@@ -407,7 +437,19 @@ public class HordeZombie extends Monster {
                 cloud.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1));
                 level.addFreshEntity(cloud);
             }
-            case SMASHER -> {
+            case SOUL_WRAITH -> {
+                if (target == null || !hasLineOfSight(target)) return;
+                Net.beam(level, getId(), getEyePosition(), java.util.List.of(target.getBoundingBox().getCenter()), 0x54F0E8, 0.09F);
+                if (target.hurt(damageSources().indirectMagic(this, this), 6F + tier)) heal(10F);
+                playSound(ModSounds.get("tesla.zap"), 1.2F, 0.6F);
+            }
+            case WARPER -> {
+                if (target == null || !hasLineOfSight(target)) return;
+                target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 34, 2));
+                Net.burst(level, target.position().add(0, 1, 0), 1, 0xC070FF, 1.6F);
+                playSound(ModSounds.get("tesla.zap"), 1.2F, 0.5F);
+            }
+            case SMASHER, MAGMA_BRUTE -> {
                 if (target == null) return;
                 Vec3 v = target.position().subtract(position()).normalize().scale(1.5);
                 setDeltaMovement(v.x, 0.25, v.z);
@@ -425,8 +467,47 @@ public class HordeZombie extends Monster {
         }
     }
 
+    /** Steps through nothing and comes out next to the prey. */
+    private boolean blink(ServerLevel level, LivingEntity target, int next) {
+        cooldown = next;
+        Vec3 was = position();
+        for (int i = 0; i < 8; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = 2.5 + random.nextDouble() * 2;
+            if (!randomTeleport(target.getX() + Math.cos(a) * r, target.getY(), target.getZ() + Math.sin(a) * r, false)) continue;
+            Net.burst(level, was.add(0, 1, 0), 1, 0xB060FF, 1.2F);
+            Net.burst(level, position().add(0, 1, 0), 1, 0xE0A0FF, 1.2F);
+            playSound(net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, 1F, 0.7F);
+            return true;
+        }
+        return false;
+    }
+
     private void bossRelease(ServerLevel level, @Nullable LivingEntity target) {
         switch (kind) {
+            case ASH_KING -> {
+                if (move() == 0) {
+                    stomp(level, 9, 13F);
+                    for (int i = 0; i < 10; i++) {
+                        double a = i * Math.PI / 5;
+                        Zones.fire(level, position().add(Math.cos(a) * 5, 0, Math.sin(a) * 5), 1.6, 120, null);
+                    }
+                } else if (move() == 1 && target != null) for (int i = 0; i < 2 + phase; i++) Thrown.boulder(level, this, target, true, i);
+                else hatch(level, 3 + phase, ZombieType.CHARRED, 7);
+            }
+            case VOID_QUEEN -> {
+                if (move() == 0 && target != null) {
+                    blink(level, target, 50);
+                    if (distanceTo(target) < 6) doHurtTarget(target);
+                } else if (move() == 1) {
+                    for (ServerPlayer p : level.players()) {
+                        if (p.isSpectator() || p.isCreative() || distanceTo(p) > 30 || !hasLineOfSight(p)) continue;
+                        Net.beam(level, getId(), getEyePosition(), java.util.List.of(p.getBoundingBox().getCenter()), 0xD890FF, 0.16F);
+                        p.hurt(damageSources().indirectMagic(this, this), 9F + phase * 2);
+                        p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 40, 2));
+                    }
+                    playSound(ModSounds.get("tesla.zap"), 3F, 0.45F);
+                } else hatch(level, 3 + phase, ZombieType.VOIDLING, 7);
+            }
             case BROODMOTHER -> {
                 if (move() == 1 && target != null) {
                     Vec3 to = target.position();
@@ -513,7 +594,7 @@ public class HordeZombie extends Monster {
         for (int i = 0; i < count && near + i < Config.MAX_ZOMBIES.get(); i++) {
             double a = random.nextDouble() * Math.PI * 2;
             BlockPos p = BlockPos.containing(getX() + Math.cos(a) * radius, getY(), getZ() + Math.sin(a) * radius);
-            if (radius > 4) p = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+            if (radius > 4) p = WaveManager.floor(level, p);
             WaveManager.spawn(level, type, p, tier, wave);
         }
     }
@@ -523,6 +604,19 @@ public class HordeZombie extends Monster {
         playSound(ModSounds.get(kind.id + ".attack"), 1F, getVoicePitch());
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof ServerPlayer p) Infection.roll(p, kind.infection);
+        if (hit && target instanceof LivingEntity e) switch (kind) {
+            case CHARRED, ASH_KING -> e.setSecondsOnFire(4);
+            case FROZEN -> {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 2));
+                e.setTicksFrozen(260);
+            }
+            case VOIDLING, VOID_QUEEN -> e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));
+            case CHORUS_HUSK -> {
+                if (random.nextInt(3) == 0) e.randomTeleport(e.getX() + random.nextInt(13) - 6, e.getY() + 1, e.getZ() + random.nextInt(13) - 6, true);
+            }
+            default -> {
+            }
+        }
         return hit;
     }
 
@@ -550,6 +644,20 @@ public class HordeZombie extends Monster {
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel level) {
+            if (kind == ZombieType.TOXIC) {
+                AreaEffectCloud cloud = new AreaEffectCloud(level, getX(), getY(), getZ());
+                cloud.setRadius(3.4F);
+                cloud.setDuration(200);
+                cloud.setWaitTime(5);
+                cloud.addEffect(new MobEffectInstance(MobEffects.POISON, 90, 1));
+                level.addFreshEntity(cloud);
+            }
+            if (kind == ZombieType.CHARRED && random.nextInt(3) == 0) Zones.fire(level, position(), 1.6, 80, null);
+            if (kind == ZombieType.MAGMA_BRUTE) hatch(level, 2, ZombieType.CHARRED, 1.5);
+            if (kind == ZombieType.CHORUS_HUSK) {
+                Net.burst(level, position().add(0, 1, 0), 1, 0xE0A0FF, 2F);
+                for (ServerPlayer p : level.players()) if (distanceTo(p) < 4 && !p.isSpectator()) p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 30, 1));
+            }
             if (kind == ZombieType.BOMBER && !headshot) {
                 level.explode(this, getX(), getY() + 0.8, getZ(), 2.2F, Level.ExplosionInteraction.NONE);
                 Siege.blastWalls(level, blockPosition(), 3, 80);
@@ -581,15 +689,29 @@ public class HordeZombie extends Monster {
         if (random.nextFloat() < 0.5F) spawnAtLocation(net.minecraft.world.item.Items.ROTTEN_FLESH);
         if (random.nextFloat() < 0.25F) spawnAtLocation(new ItemStack(DeadHorizon.SCRAP.get(), 1 + random.nextInt(2)));
         if (random.nextFloat() < 0.05F) spawnAtLocation(DeadHorizon.FUEL.get());
-        if (random.nextFloat() < 0.10F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_9MM.get(), 5 + random.nextInt(6)));
-        if (tier >= 2 && random.nextFloat() < 0.10F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_556.get(), 5 + random.nextInt(6)));
+        if (random.nextFloat() < 0.20F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_9MM.get(), 7 + random.nextInt(9)));
+        if (tier >= 2 && random.nextFloat() < 0.18F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_556.get(), 7 + random.nextInt(9)));
+        if (random.nextFloat() < 0.09F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_12GA.get(), 3 + random.nextInt(5)));
+        if (tier >= 3 && random.nextFloat() < 0.14F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_762.get(), 6 + random.nextInt(8)));
+        if (kind.nether() && random.nextFloat() < (kind.heavy() ? 1F : 0.4F)) spawnAtLocation(new ItemStack(DeadHorizon.EMBER_SHARD.get(), kind.heavy() ? 3 : 1));
+        if (kind.end() && random.nextFloat() < 0.4F) spawnAtLocation(DeadHorizon.VOID_SHARD.get());
         if (kind.mutant() || random.nextFloat() < 0.08F) spawnAtLocation(DeadHorizon.TISSUE.get());
         if (kind.mutant() && random.nextFloat() < 0.30F) spawnAtLocation(DeadHorizon.PARTS.get());
         if (kind.boss()) {
             Skin[] skins = Skin.values();
             spawnAtLocation(DeadHorizon.SKINS.get(skins[random.nextInt(skins.length)]).get());
             spawnAtLocation(DeadHorizon.GENE_CORE.get());
-            int rank = kind.ordinal() - ZombieType.BUTCHER.ordinal();
+            int rank = kind == ZombieType.ASH_KING ? 4 : kind == ZombieType.VOID_QUEEN ? 5 : kind.ordinal() - ZombieType.BUTCHER.ordinal();
+            if (kind == ZombieType.ASH_KING) {
+                spawnAtLocation(DeadHorizon.EMBER_CORE.get());
+                spawnAtLocation(new ItemStack(DeadHorizon.EMBER_SHARD.get(), 16));
+                spawnAtLocation(Arms.Legend.SOULFIRE.create());
+            } else if (kind == ZombieType.VOID_QUEEN) {
+                spawnAtLocation(DeadHorizon.VOID_CORE.get());
+                spawnAtLocation(new ItemStack(DeadHorizon.VOID_SHARD.get(), 16));
+                spawnAtLocation(Arms.Legend.HORIZON.create());
+            } else if (rank > 0 || random.nextInt(3) == 0) spawnAtLocation(Arms.legend(random));
+            spawnAtLocation(DeadHorizon.PERK_CHIP.get());
             spawnAtLocation((rank == 0 ? DeadHorizon.FRAME2 : rank < 3 ? DeadHorizon.FRAME3 : DeadHorizon.FRAME4).get());
             spawnAtLocation(new ItemStack(DeadHorizon.STEEL.get(), 12 + rank * 6));
             spawnAtLocation(new ItemStack(DeadHorizon.PARTS.get(), 6 + rank * 2));
@@ -621,7 +743,7 @@ public class HordeZombie extends Monster {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
-        return !kind.boss() && kind != ZombieType.LEAPER && kind != ZombieType.SWARMER && super.causeFallDamage(distance, multiplier, source);
+        return !kind.boss() && !kind.end() && kind != ZombieType.LEAPER && kind != ZombieType.SWARMER && super.causeFallDamage(distance, multiplier, source);
     }
 
     @Override

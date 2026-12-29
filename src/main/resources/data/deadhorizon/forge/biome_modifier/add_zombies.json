@@ -19,6 +19,30 @@
    "weight": 3,
    "minCount": 1,
    "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:toxic",
+   "weight": 5,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:healer",
+   "weight": 4,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:stalker",
+   "weight": 3,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:digger",
+   "weight": 3,
+   "minCount": 1,
+   "maxCount": 1
   }
  ]
 }

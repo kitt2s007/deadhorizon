@@ -52,7 +52,7 @@ public final class Siege {
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || state.getCollisionShape(level, pos).isEmpty()) return false;
         if (state.getBlock() instanceof Sturdy s) {
-            boolean weak = z.tier() < s.requiredTier() && !z.kind.heavy();
+            boolean weak = z.tier() < s.requiredTier() && !z.kind.heavy() && z.kind != ZombieType.DIGGER;
             if (!weak || level.random.nextInt(4) == 0) damage(level, pos, state, s, z.kind.wallDamage);
             return true;
         }
@@ -65,7 +65,7 @@ public final class Siege {
         if (hardness < 0) return false;
         // nothing is safe forever: harder blocks only take longer
         level.levelEvent(2001, pos, Block.getId(state));
-        if (level.random.nextFloat() < DIG[z.tier() - 1] * (z.kind.heavy() ? 4F : 1F) / (2F + hardness * 4F)) level.destroyBlock(pos, true, z);
+        if (level.random.nextFloat() < DIG[z.tier() - 1] * (z.kind.heavy() ? 4F : z.kind == ZombieType.DIGGER ? 6F : 1F) / (2F + hardness * 4F)) level.destroyBlock(pos, true, z);
         return true;
     }
 

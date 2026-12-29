@@ -32,7 +32,11 @@ public class GunFx implements IClientItemExtensions {
     public static boolean scoped() {
         Minecraft mc = Minecraft.getInstance();
         return aim > 0.85F && ClientEvents.aiming() && mc.options.getCameraType().isFirstPerson()
-                && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem g && g.gun.range >= 90;
+                && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem g && g.gun.scoped();
+    }
+
+    static float aim() {
+        return aim;
     }
 
     /** Called every frame, also while the gun itself is hidden by the scope. */

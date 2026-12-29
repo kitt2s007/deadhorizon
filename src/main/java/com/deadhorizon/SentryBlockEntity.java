@@ -91,16 +91,20 @@ public class SentryBlockEntity extends BlockEntity {
         }
         Vec3 muzzle = from.add(dir.scale(0.9));
         s.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-        for (int i = 2; i < 8; i++) s.sendParticles(ParticleTypes.CRIT, from.x + dir.x * i, from.y + dir.y * i, from.z + dir.z * i, 1, 0, 0, 0, 0);
+        Net.beam(s, -1, muzzle, java.util.List.of(at), 0xFFE2A8, 0.026F);
         be.target.invulnerableTime = 0;
-        be.target.hurt(s.damageSources().generic(), 9F);
+        be.target.hurt(s.damageSources().generic(), 8F + WorldData.get(s).coreLevel * 3F);
         be.target.invulnerableTime = 0;
         s.playSound(null, pos, ModSounds.get("gun.smg"), SoundSource.BLOCKS, 0.6F, 1.15F);
     }
 
     /** A cone of fire; also used by the flamethrower. */
     static void flames(ServerLevel s, Vec3 from, Vec3 dir, double range, float damage, @javax.annotation.Nullable net.minecraft.server.level.ServerPlayer owner) {
-        for (int i = 0; i < 5; i++) s.sendParticles(ParticleTypes.FLAME, from.x + dir.x * 0.9, from.y + dir.y * 0.9, from.z + dir.z * 0.9, 0, dir.x + (s.random.nextDouble() - 0.5) * 0.28, dir.y + (s.random.nextDouble() - 0.5) * 0.2, dir.z + (s.random.nextDouble() - 0.5) * 0.28, 0.55);
+        flames(s, from, dir, range, damage, owner, false);
+    }
+
+    static void flames(ServerLevel s, Vec3 from, Vec3 dir, double range, float damage, @javax.annotation.Nullable net.minecraft.server.level.ServerPlayer owner, boolean soul) {
+        for (int i = 0; i < 5; i++) s.sendParticles(soul ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, from.x + dir.x * 0.9, from.y + dir.y * 0.9, from.z + dir.z * 0.9, 0, dir.x + (s.random.nextDouble() - 0.5) * 0.28, dir.y + (s.random.nextDouble() - 0.5) * 0.2, dir.z + (s.random.nextDouble() - 0.5) * 0.28, soul ? 0.75 : 0.55);
         Vec3 mid = from.add(dir.scale(range / 2));
         for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, new AABB(mid, mid).inflate(range / 2 + 1), x -> x.isAlive() && x instanceof Enemy)) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(from);
@@ -110,6 +114,7 @@ public class SentryBlockEntity extends BlockEntity {
             e.hurt(owner == null ? s.damageSources().inFire() : s.damageSources().playerAttack(owner), damage);
             e.invulnerableTime = 0;
             e.setSecondsOnFire(4);
+            if (soul && owner != null && s.random.nextInt(6) == 0) owner.heal(0.5F);
         }
         Zones.igniteOil(s, from.add(dir.scale(Math.min(5, range))), 1.5);
     }
@@ -121,11 +126,8 @@ public class SentryBlockEntity extends BlockEntity {
         Vec3 at = from;
         for (int i = 0; i < jumps && e != null; i++) {
             Vec3 to = e.getBoundingBox().getCenter();
-            int n = (int) Math.max(4, at.distanceTo(to) * 2.5);
-            for (int k = 0; k <= n; k++) {
-                Vec3 q = at.lerp(to, k / (double) n);
-                s.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.08, 0.08, 0.08, 0);
-            }
+            Net.beam(s, -1, at, java.util.List.of(to), 0x7FE0FF, 0.07F);
+            s.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 4, 0.2, 0.3, 0.2, 0.05);
             done.add(e);
             e.invulnerableTime = 0;
             e.hurt(owner == null ? s.damageSources().generic() : s.damageSources().playerAttack(owner), damage * (1F - i * 0.12F));

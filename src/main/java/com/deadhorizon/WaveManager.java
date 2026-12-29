@@ -20,7 +20,7 @@ public final class WaveManager {
     public enum State { IDLE, WARNING, SPAWNING, CLEANUP }
 
     private static final int[] BASE = {20, 40, 70, 110};
-    private static final double[] MUTANTS = {0, 0.08, 0.15, 0.22};
+    private static final double[] MUTANTS = {0.04, 0.13, 0.21, 0.30};
     private static final int WAVE_TIMEOUT = 20 * 60 * 12;
     /** Living wave zombies, recounted once a second. */
     public static int alive;
@@ -45,7 +45,22 @@ public final class WaveManager {
         return d.core != null && d.lastWaveDay != day && isWaveNight(d, day);
     }
 
+    /** Solid ground near a height; the sky map is useless under the nether roof. */
+    static BlockPos floor(ServerLevel level, BlockPos p) {
+        if (!level.dimensionType().hasCeiling()) {
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+            return top.getY() <= level.getMinBuildHeight() + 1 ? p : top;
+        }
+        for (int dy = 5; dy > -12; dy--) {
+            BlockPos q = p.above(dy);
+            if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir() && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) return q;
+        }
+        return p;
+    }
+
     public static int areaTier(ServerLevel level, BlockPos pos) {
+        if (level.dimension() == net.minecraft.world.level.Level.NETHER) return 3;
+        if (level.dimension() == net.minecraft.world.level.Level.END) return 4;
         BlockPos spawn = level.getSharedSpawnPos();
         double d = Math.sqrt(Math.pow(pos.getX() - spawn.getX(), 2) + Math.pow(pos.getZ() - spawn.getZ(), 2));
         return d < 400 ? 1 : d < 1200 ? 2 : d < 2400 ? 3 : 4;
@@ -194,11 +209,13 @@ public final class WaveManager {
     private static ZombieType pick(ServerLevel level, int tier) {
         if (level.random.nextDouble() < MUTANTS[tier - 1]) {
             ZombieType[] m = tier >= 3
-                    ? new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.SMASHER}
-                    : new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER};
+                    ? new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.SMASHER, ZombieType.TOXIC, ZombieType.HEALER, ZombieType.DIGGER, ZombieType.STALKER, tier >= 4 ? ZombieType.MAGMA_BRUTE : ZombieType.DIGGER}
+                    : new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.TOXIC, ZombieType.HEALER, ZombieType.DIGGER};
             return m[level.random.nextInt(m.length)];
         }
         int r = level.random.nextInt(100);
+        if (tier >= 4 && r < 12) return r < 7 ? ZombieType.CHARRED : ZombieType.VOIDLING;
+        if (r > 92) return ZombieType.FROZEN;
         if (tier >= 3 && r < 20) return ZombieType.ARMORED;
         if (tier >= 2 && r < 55) return ZombieType.SWARMER;
         return r < 80 ? ZombieType.RUNNER : ZombieType.WALKER;
@@ -261,10 +278,9 @@ public final class WaveManager {
         for (int i = 0; i < count; i++) {
             double a = level.random.nextDouble() * Math.PI * 2;
             double r = 12 + level.random.nextDouble() * 8;
-            BlockPos p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    BlockPos.containing(center.getX() + Math.cos(a) * r, center.getY(), center.getZ() + Math.sin(a) * r));
+            BlockPos p = floor(level, BlockPos.containing(center.getX() + Math.cos(a) * r, center.getY(), center.getZ() + Math.sin(a) * r));
             boolean wave = WorldData.get(level).state != State.IDLE && DeadHorizon.isOverworld(level);
-            spawn(level, ZombieType.RUNNER, p, tier, wave);
+            spawn(level, level.dimension() == net.minecraft.world.level.Level.NETHER ? ZombieType.CHARRED : level.dimension() == net.minecraft.world.level.Level.END ? ZombieType.VOIDLING : ZombieType.RUNNER, p, tier, wave);
         }
     }
 
@@ -349,9 +365,9 @@ public final class WaveManager {
     public static List<Cost> upgradeCost(int to) {
         return switch (to) {
             case 2 -> Cost.of(Items.COBBLESTONE, 200, DeadHorizon.SCRAP.get(), 80);
-            case 3 -> Cost.of(DeadHorizon.STEEL.get(), 100, DeadHorizon.PARTS.get(), 20);
-            case 4 -> Cost.of(DeadHorizon.STEEL.get(), 160, DeadHorizon.MICROCHIP.get(), 6);
-            default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.GENE_CORE.get(), 1);
+            case 3 -> Cost.of(DeadHorizon.STEEL.get(), 100, DeadHorizon.PARTS.get(), 20, DeadHorizon.EMBER_SHARD.get(), 12);
+            case 4 -> Cost.of(DeadHorizon.STEEL.get(), 160, DeadHorizon.MICROCHIP.get(), 6, DeadHorizon.EMBER_CORE.get(), 1);
+            default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.VOID_CORE.get(), 1);
         };
     }
 

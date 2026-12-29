@@ -11,7 +11,8 @@ public enum Skin {
     CRYSTAL("crystal", ParticleTypes.WITCH, 0xC89BFF),
     DRAGON("dragon", ParticleTypes.FLAME, 0xFF9A3C),
     NEON("neon", ParticleTypes.ELECTRIC_SPARK, 0x3CE8FF),
-    FROST("frost", ParticleTypes.SNOWFLAKE, 0xBFEBFF);
+    FROST("frost", ParticleTypes.SNOWFLAKE, 0xBFEBFF),
+    ECLIPSE("eclipse", ParticleTypes.SMALL_FLAME, 0xFFA040);
 
     public final String id;
     public final ParticleOptions trail;

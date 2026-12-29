@@ -39,6 +39,14 @@
   {
    "structure": "deadhorizon:plane_crash",
    "weight": 2
+  },
+  {
+   "structure": "deadhorizon:power_plant",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:stadium",
+   "weight": 2
   }
  ],
  "placement": {

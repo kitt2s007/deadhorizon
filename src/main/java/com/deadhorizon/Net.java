@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -194,6 +194,52 @@ public final class Net {
         static Key read(FriendlyByteBuf b) { return new Key(b.readVarInt()); }
     }
 
+    /** Glowing lines from a shooter to everything the shot reached. */
+    public record Beam(int shooter, net.minecraft.world.phys.Vec3 from, List<net.minecraft.world.phys.Vec3> ends, int color, float width) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(shooter + 1);
+            vec(b, from);
+            b.writeCollection(ends, Net::vec);
+            b.writeInt(color);
+            b.writeFloat(width);
+        }
+
+        static Beam read(FriendlyByteBuf b) {
+            return new Beam(b.readVarInt() - 1, vec(b), b.readList(Net::vec), b.readInt(), b.readFloat());
+        }
+    }
+
+    public record Burst(net.minecraft.world.phys.Vec3 at, int style, int color, float size) {
+        void write(FriendlyByteBuf b) {
+            vec(b, at);
+            b.writeVarInt(style);
+            b.writeInt(color);
+            b.writeFloat(size);
+        }
+
+        static Burst read(FriendlyByteBuf b) {
+            return new Burst(vec(b), b.readVarInt(), b.readInt(), b.readFloat());
+        }
+    }
+
+    private static void vec(FriendlyByteBuf b, net.minecraft.world.phys.Vec3 v) {
+        b.writeFloat((float) v.x);
+        b.writeFloat((float) v.y);
+        b.writeFloat((float) v.z);
+    }
+
+    private static net.minecraft.world.phys.Vec3 vec(FriendlyByteBuf b) {
+        return new net.minecraft.world.phys.Vec3(b.readFloat(), b.readFloat(), b.readFloat());
+    }
+
+    public static void beam(ServerLevel level, int shooter, net.minecraft.world.phys.Vec3 from, List<net.minecraft.world.phys.Vec3> ends, int color, float width) {
+        CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(from.x, from.y, from.z, 72, level.dimension())), new Beam(shooter, from, ends, color, width));
+    }
+
+    public static void burst(ServerLevel level, net.minecraft.world.phys.Vec3 at, int style, int color, float size) {
+        CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.x, at.y, at.z, 64, level.dimension())), new Burst(at, style, color, size));
+    }
+
     /** Opens a note on the reader's screen. */
     public record Page(int id) {
         void write(FriendlyByteBuf b) { b.writeVarInt(id); }
@@ -203,7 +249,8 @@ public final class Net {
     private static final Map<UUID, Integer> LAST_PING = new HashMap<>();
 
     private static void key(ServerPlayer p, int id) {
-        if (id == 1) GearItems.Flashlight.toggleAny(p);
+        if (id == 20) Arms.upgrade(p);
+        else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
             if (!host(p)) return;
             WorldData d = WorldData.get(p.serverLevel());
@@ -256,6 +303,8 @@ public final class Net {
             ClientState.endNew = true;
         }), down);
         CHANNEL.registerMessage(11, Page.class, Page::write, Page::read, (m, c) -> client(c, () -> Relics.openPage(m.id)), down);
+        CHANNEL.registerMessage(12, Beam.class, Beam::write, Beam::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.Fx.beam(m))), down);
+        CHANNEL.registerMessage(13, Burst.class, Burst::write, Burst::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.Fx.burst(m))), down);
         CHANNEL.registerMessage(9, Ping.class, Ping::write, Ping::read, (m, c) -> client(c, () -> ClientState.ping(m)), down);
         Optional<NetworkDirection> up = Optional.of(NetworkDirection.PLAY_TO_SERVER);
         CHANNEL.registerMessage(10, Key.class, Key::write, Key::read, (m, c) -> server(c, p -> key(p, m.id)), up);

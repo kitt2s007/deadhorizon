@@ -221,13 +221,13 @@
     {
      "type": "minecraft:item",
      "name": "deadhorizon:ammo_9mm",
-     "weight": 4,
+     "weight": 6,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
-        "min": 4,
-        "max": 12
+        "min": 6,
+        "max": 18
        }
       }
      ]
@@ -279,92 +279,68 @@
    ]
   },
   {
-   "name": "deadhorizon:extra_0_3",
+   "name": "deadhorizon:ammo_3",
    "rolls": 1,
    "entries": [
     {
-     "type": "minecraft:empty",
-     "weight": 14
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_9mm",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 24,
+        "max": 48
+       }
+      }
+     ]
     },
     {
      "type": "minecraft:item",
-     "name": "deadhorizon:flashlight",
+     "name": "deadhorizon:ammo_556",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 20,
+        "max": 45
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_12ga",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 10,
+        "max": 22
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_762",
      "weight": 3,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
-        "min": 1,
-        "max": 1
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:molotov",
-     "weight": 2,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 1,
-        "max": 2
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:bicycle",
-     "weight": 1,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 1,
-        "max": 1
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:binoculars",
-     "weight": 1,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 1,
-        "max": 1
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "deadhorizon:note",
-   "rolls": 1,
-   "entries": [
-    {
-     "type": "minecraft:item",
-     "name": "deadhorizon:note",
-     "weight": 2,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "min": 1,
-        "max": 1
+        "min": 16,
+        "max": 36
        }
       }
      ]
     },
     {
      "type": "minecraft:empty",
-     "weight": 8
+     "weight": 7
     }
    ]
   }

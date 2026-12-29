@@ -85,8 +85,11 @@ public class GunItem extends Item {
         ServerLevel level = p.serverLevel();
         Vec3 from = p.getEyePosition();
         Vec3 look = p.getLookAngle();
-        if (g == GunType.SALAMANDER) {
-            SentryBlockEntity.flames(level, from.add(0, -0.25, 0), look, g.range, g.damage, p);
+        ItemStack held = p.getMainHandItem();
+        Arms.Perk perk = Arms.perk(held);
+        float power = Arms.power(held);
+        if (g == GunType.SALAMANDER || g == GunType.SOUL) {
+            SentryBlockEntity.flames(level, from.add(0, -0.25, 0), look, g.range, g.damage * power, p, g == GunType.SOUL);
             if (level.getGameTime() % 10 < 2) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("fire.loop"), SoundSource.PLAYERS, 0.8F, 1F);
             loud(p, g);
             return;
@@ -106,6 +109,7 @@ public class GunItem extends Item {
         }
         Skin skin = Skin.of(p.getMainHandItem());
         Map<LivingEntity, Float> damage = new HashMap<>();
+        List<Vec3> ends = new ArrayList<>();
         Map<LivingEntity, Boolean> heads = new HashMap<>();
         for (int i = 0; i < g.pellets; i++) {
             float pitch = p.getXRot() + (float) level.random.nextGaussian() * spread * 0.5F;
@@ -125,7 +129,7 @@ public class GunItem extends Item {
             for (int h = 0; h < hits.size() && h <= g.pierce; h++) {
                 Hit hit = hits.get(h);
                 boolean head = hit.at.y > hit.target.getY() + hit.target.getBbHeight() * 0.76;
-                damage.merge(hit.target, g.damage * (head ? g.headMultiplier : 1F), Float::sum);
+                damage.merge(hit.target, g.damage * power * (head ? g.headMultiplier : 1F), Float::sum);
                 heads.merge(hit.target, head, Boolean::logicalOr);
                 if (i < 4) level.sendParticles(DeadHorizon.BLOOD.get(), hit.at.x, hit.at.y, hit.at.z, head ? 9 : 5, 0.06, 0.06, 0.06, 0.14);
                 if (hit.target instanceof HordeZombie z) z.hitHeight = (float) ((hit.at.y - z.getY()) / z.getBbHeight());
@@ -138,13 +142,7 @@ public class GunItem extends Item {
                 if (i < 2) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(b.getBlockPos())), q.x, q.y, q.z, 2, 0.02, 0.02, 0.02, 0.04);
             }
             Vec3 muzzle = from.add(dir.scale(1.2)).add(0, -0.15, 0);
-            if (i < 3) {
-                double len = Math.min(end.distanceTo(muzzle), 24);
-                for (double d = skin == null ? 6 : 3; d < len; d += skin == null ? 5 : 2) {
-                    Vec3 q = muzzle.add(dir.scale(d));
-                    level.sendParticles(skin == null ? ParticleTypes.CRIT : skin.trail, q.x, q.y, q.z, skin == null ? 1 : 2, 0.02, 0.02, 0.02, 0);
-                }
-            }
+            ends.add(end);
             if (i == 0 && !aiming && level.random.nextInt(3) == 0) { // a wisp beside the line of fire, never in front of the sights
                 Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90).scale(0.45);
                 level.sendParticles(ParticleTypes.SMOKE, muzzle.x + side.x, muzzle.y - 0.15, muzzle.z + side.z, 1, 0, 0, 0, 0.005);
@@ -152,7 +150,7 @@ public class GunItem extends Item {
         }
         if (g == GunType.ARC && !damage.isEmpty()) {
             LivingEntity first = damage.keySet().iterator().next();
-            SentryBlockEntity.chain(level, first.getBoundingBox().getCenter(), first, 4, g.damage * 0.6F, p);
+            SentryBlockEntity.chain(level, first.getBoundingBox().getCenter(), first, 4, g.damage * power * 0.6F, p);
         }
         if (g != GunType.BOLT && g != GunType.ARC) {
             Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90);
@@ -162,13 +160,16 @@ public class GunItem extends Item {
         damage.forEach((target, amount) -> {
             if (target instanceof HordeZombie z) z.headshot = heads.get(target);
             target.invulnerableTime = 0;
-            target.hurt(level.damageSources().playerAttack(p), amount);
+            float dealt = Arms.before(perk, level.random, amount);
+            target.hurt(level.damageSources().playerAttack(p), dealt);
             target.invulnerableTime = 0;
             boolean killed = !target.isAlive();
             Net.sendHit(p, heads.get(target), killed);
-            if (killed && skin != null) level.sendParticles(skin.trail, target.getX(), target.getY() + 1, target.getZ(), 40, 0.4, 0.7, 0.4, 0.08);
+            Arms.after(p, held, perk, target, dealt / Math.max(1, g.pellets / 3F), killed);
             if (g.pellets > 1) target.knockback(0.9, p.getX() - target.getX(), p.getZ() - target.getZ());
         });
+        int tint = skin != null ? skin.color : perk != null ? perk.color : g == GunType.ARC ? 0x6FD8FF : g == GunType.VOID ? 0xC070FF : 0xFFE2A8;
+        if (g != GunType.BOLT || skin != null) Net.beam(level, p.getId(), from, ends, tint, g == GunType.VOID ? 0.14F : g.damage >= 30 ? 0.06F : skin != null ? 0.045F : 0.026F);
         String voice = switch (g) {
             case P9 -> "gun.pistol";
             case BOLT -> "gun.crossbow";
@@ -181,6 +182,7 @@ public class GunItem extends Item {
             case LR7 -> "gun.sniper";
             case B50 -> "gun.heavy";
             case VULCAN -> "gun.minigun";
+            case VOID -> "gun.heavy";
             default -> "tesla.zap";
         };
         level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(voice), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
@@ -287,6 +289,11 @@ public class GunItem extends Item {
     }
 
     @Override
+    public Component getName(ItemStack stack) {
+        return Arms.name(stack, super.getName(stack));
+    }
+
+    @Override
     public boolean isBarVisible(ItemStack stack) {
         return true;
     }
@@ -303,8 +310,9 @@ public class GunItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tip.deadhorizon.gun1", gun.pellets > 1 ? gun.pellets + "x" + (int) gun.damage : "" + (int) gun.damage,
-                gun.rpm, Math.round(gun.damage * gun.pellets * gun.rpm / 60F)).withStyle(ChatFormatting.GRAY));
+        Arms.describe(stack, lines);
+        lines.add(Component.translatable("tip.deadhorizon.gun1", gun.pellets > 1 ? gun.pellets + "x" + Math.round(gun.damage * Arms.power(stack)) : "" + Math.round(gun.damage * Arms.power(stack)),
+                gun.rpm, Math.round(gun.damage * Arms.power(stack) * gun.pellets * gun.rpm / 60F)).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun2", ammo(stack), gun.magazine, gun.ammo.get().getDescription()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun3", gun.range, gun.noise).withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun4").withStyle(ChatFormatting.DARK_AQUA));

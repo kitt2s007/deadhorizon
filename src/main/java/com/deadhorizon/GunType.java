@@ -23,7 +23,39 @@ public enum GunType {
     SALAMANDER("salamander", 3, 5, 1, 600, 150, 3.5F, 11, 14, 5F, 9, 1F, () -> DeadHorizon.FUEL.get()),
     GL6("gl6_thumper", 3, 70, 1, 100, 6, 4.2F, 60, 34, 0.8F, 0, 1F, () -> DeadHorizon.GRENADE.get()),
     ARC("arc_rifle", 4, 26, 1, 150, 30, 3.0F, 32, 20, 0.5F, 0, 1.5F, () -> DeadHorizon.BATTERY.get()),
-    FLARE("flare_gun", 1, 8, 1, 60, 1, 1.8F, 80, 20, 0.3F, 0, 1F, () -> DeadHorizon.FLARE.get());
+    FLARE("flare_gun", 1, 8, 1, 60, 1, 1.8F, 80, 20, 0.3F, 0, 1F, () -> DeadHorizon.FLARE.get()),
+    SOUL("soul_burner", 4, 8, 1, 600, 200, 3.5F, 15, 14, 5F, 9, 1F, () -> DeadHorizon.FUEL.get()),
+    VOID("void_rail", 4, 130, 1, 45, 6, 3.4F, 160, 30, 0.02F, 12, 2F, () -> DeadHorizon.BATTERY.get());
+
+    /** What you see when aiming: 0 iron sights, 1 red dot, 2 holographic, 3 marksman, 4 sniper, 5 thermal, 6 void, 7 launcher ladder. */
+    public int sight() {
+        return switch (this) {
+            case A5, K45, MG7 -> 1;
+            case V9, BREAKER, ARC, N7 -> 2;
+            case W14, BOLT -> 3;
+            case LR7 -> 4;
+            case B50 -> 5;
+            case VOID -> 6;
+            case GL6 -> 7;
+            default -> 0;
+        };
+    }
+
+    /** Field of view while aiming, 1 is no zoom. */
+    public float zoom() {
+        return switch (sight()) {
+            case 3 -> 0.42F;
+            case 4 -> 0.22F;
+            case 5 -> 0.13F;
+            case 6 -> 0.18F;
+            case 2 -> 0.6F;
+            default -> 0.68F;
+        };
+    }
+
+    public boolean scoped() {
+        return sight() >= 3 && sight() <= 6;
+    }
 
     public final String id;
     public final int tier;
@@ -60,7 +92,7 @@ public enum GunType {
 
     /** Rounds in one ammo item: a fuel can or a battery lasts for many shots. */
     public int perItem() {
-        return this == SALAMANDER ? 75 : this == ARC ? 30 : 1;
+        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : 1;
     }
 
     public double ticksPerShot() {

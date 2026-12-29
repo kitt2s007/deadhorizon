@@ -227,6 +227,11 @@ public final class GameEvents {
                     d.setDirty();
                     return 1;
                 })))
+                .then(Commands.literal("legend").then(Commands.argument("n", IntegerArgumentType.integer(1, 9)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    p.getInventory().add(Arms.Legend.values()[IntegerArgumentType.getInteger(c, "n") - 1].create());
+                    return 1;
+                })))
                 .then(Commands.literal("corehp").then(Commands.argument("hp", IntegerArgumentType.integer(1, 20000)).executes(c -> {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     d.coreHp = Math.min(CoreBlock.hp(d.coreLevel), IntegerArgumentType.getInteger(c, "hp"));

@@ -59,10 +59,16 @@ public final class Marks {
             point(g, f, mate.getEyePosition().add(0, 0.8, 0), s.mateDown() ? Ui.RED : Ui.BLUE, Component.literal(s.mate() + " " + s.mateDistance() + "m"), width, height);
     }
 
-    private static void point(GuiGraphics g, Font f, Vec3 at, int color, Component text, int width, int height) {
+    /** Screen position of a point in the world, null behind the camera. */
+    static float[] project(Vec3 at, int width, int height) {
         Vector4f v = new Vector4f((float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z), 1F).mul(VIEW);
-        if (v.w <= 0.05F) return;
-        int x = (int) ((v.x / v.w * 0.5F + 0.5F) * width), y = (int) ((0.5F - v.y / v.w * 0.5F) * height);
+        return v.w <= 0.05F ? null : new float[]{(v.x / v.w * 0.5F + 0.5F) * width, (0.5F - v.y / v.w * 0.5F) * height};
+    }
+
+    private static void point(GuiGraphics g, Font f, Vec3 at, int color, Component text, int width, int height) {
+        float[] q = project(at, width, height);
+        if (q == null) return;
+        int x = (int) q[0], y = (int) q[1];
         if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return;
         for (int i = 0; i < 5; i++) g.fill(x - 4 + i, y - 4 + i, x + 5 - i, y - 3 + i, color);
         Ui.small(g, f, text, x - f.width(text) * 0.35F, y - 12, 0.7F, color);

@@ -60,15 +60,44 @@ public final class LootShare {
                 level.playSound(null, pos, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1F);
             }
         };
+        int grade = 0;
         ListTag saved = d.loot.get(key);
         if (saved != null) for (Tag t : saved) box.setItem(((CompoundTag) t).getByte("Slot"), ItemStack.of((CompoundTag) t));
         else {
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
             level.getServer().getLootData().getLootTable(table).fill(box, params, level.random.nextLong());
+            grade = finish(level, p, pos, table.getPath(), box);
         }
         level.playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1F);
-        p.openMenu(new SimpleMenuProvider((id, inv, who) -> ChestMenu.threeRows(id, inv, box), Component.translatable("gui.deadhorizon.loot", p.getGameProfile().getName())));
+        p.openMenu(new SimpleMenuProvider((id, inv, who) -> ChestMenu.threeRows(id, inv, box), title(p, grade)));
         return true;
+    }
+
+    private static Component title(ServerPlayer p, int grade) {
+        return grade == 0 ? Component.translatable("gui.deadhorizon.loot", p.getGameProfile().getName()) : Component.translatable("gui.deadhorizon.loot_rare", Component.translatable("rarity.deadhorizon." + (grade + 1)));
+    }
+
+    /** Every fresh chest has a chance to be a better one: rare, epic or legendary. */
+    private static int finish(ServerLevel level, ServerPlayer p, BlockPos pos, String table, SimpleContainer box) {
+        int luck = WaveManager.areaTier(level, pos) - 1 + (table.endsWith("rare") ? 2 : 0) + (table.contains("ash") || table.contains("void") ? 1 : 0);
+        for (int i = 0; i < box.getContainerSize(); i++) Arms.roll(box.getItem(i), level.random, luck);
+        double x = level.random.nextDouble() * 100;
+        int grade = x < 1.5 + luck * 0.9 ? 3 : x < 6 + luck * 2.5 ? 2 : x < 22 + luck * 5 ? 1 : 0;
+        if (grade == 0) return 0;
+        java.util.List<ItemStack> extra = new java.util.ArrayList<>(Relics.roll(level, pos, p, "bonus"));
+        if (grade >= 2) {
+            extra.addAll(Relics.roll(level, pos, p, "bonus"));
+            extra.add(new ItemStack(DeadHorizon.PERK_CHIP.get()));
+        }
+        if (grade == 3) extra.add(Arms.legend(level.random));
+        for (ItemStack s : extra) {
+            Arms.roll(s, level.random, luck + grade);
+            box.addItem(s);
+        }
+        level.playSound(null, pos, ModSounds.get("core.level"), SoundSource.BLOCKS, 1F, 0.9F + grade * 0.15F);
+        Net.burst(level, Vec3.atCenterOf(pos).add(0, 0.6, 0), 5, Arms.COLORS[grade + 1], 0.8F + grade * 0.5F);
+        if (grade == 3) WaveManager.say(level, Component.translatable("msg.deadhorizon.legend_chest", p.getGameProfile().getName()).withStyle(net.minecraft.ChatFormatting.GOLD));
+        return grade;
     }
 
     /** Breaking such a chest gives nothing extra: each player's share is taken by opening it. */
