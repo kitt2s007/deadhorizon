@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SS",
+  "ST",
+  " T"
+ ],
+ "key": {
+  "S": {
+   "item": "deadhorizon:steel_ingot"
+  },
+  "T": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "deadhorizon:steel_axe",
+  "count": 1
+ }
+}

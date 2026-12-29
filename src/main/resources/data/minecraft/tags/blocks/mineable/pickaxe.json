@@ -1,0 +1,17 @@
+{
+ "replace": false,
+ "values": [
+  "deadhorizon:core",
+  "deadhorizon:scrap_bench",
+  "deadhorizon:gun_bench",
+  "deadhorizon:med_bench",
+  "deadhorizon:workshop",
+  "deadhorizon:wall_stone",
+  "deadhorizon:wall_steel",
+  "deadhorizon:wall_concrete",
+  "deadhorizon:wall_electro",
+  "deadhorizon:sentry",
+  "deadhorizon:spikes",
+  "deadhorizon:barbed_wire"
+ ]
+}

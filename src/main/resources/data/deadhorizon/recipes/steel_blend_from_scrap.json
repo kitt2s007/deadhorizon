@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "deadhorizon:scrap"
+  },
+  {
+   "item": "deadhorizon:scrap"
+  },
+  {
+   "item": "deadhorizon:scrap"
+  },
+  [
+   {
+    "item": "minecraft:coal"
+   },
+   {
+    "item": "minecraft:charcoal"
+   }
+  ]
+ ],
+ "result": {
+  "item": "deadhorizon:steel_blend",
+  "count": 1
+ }
+}

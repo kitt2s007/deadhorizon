@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "deadhorizon:block/wall_electro_3"
+ }
+}

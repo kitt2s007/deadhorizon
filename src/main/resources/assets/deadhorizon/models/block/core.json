@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "deadhorizon:block/core_top",
+  "bottom": "deadhorizon:block/metal",
+  "side": "deadhorizon:block/core_side"
+ }
+}

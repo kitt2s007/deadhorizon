@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "deadhorizon:chemicals"
+  },
+  {
+   "item": "deadhorizon:chemicals"
+  },
+  [
+   {
+    "item": "minecraft:coal"
+   },
+   {
+    "item": "minecraft:charcoal"
+   }
+  ]
+ ],
+ "result": {
+  "item": "minecraft:gunpowder",
+  "count": 4
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "crack=0": {
+   "model": "deadhorizon:block/wall_electro"
+  },
+  "crack=1": {
+   "model": "deadhorizon:block/wall_electro_1"
+  },
+  "crack=2": {
+   "model": "deadhorizon:block/wall_electro_2"
+  },
+  "crack=3": {
+   "model": "deadhorizon:block/wall_electro_3"
+  }
+ }
+}

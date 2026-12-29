@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:iron_ingot"
+  },
+  [
+   {
+    "item": "minecraft:coal"
+   },
+   {
+    "item": "minecraft:charcoal"
+   }
+  ],
+  [
+   {
+    "item": "minecraft:coal"
+   },
+   {
+    "item": "minecraft:charcoal"
+   }
+  ]
+ ],
+ "result": {
+  "item": "deadhorizon:steel_blend",
+  "count": 1
+ }
+}

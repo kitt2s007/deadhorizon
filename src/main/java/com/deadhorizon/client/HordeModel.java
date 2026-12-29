@@ -1,0 +1,315 @@
+package com.deadhorizon.client;
+
+import com.deadhorizon.HordeZombie;
+import com.deadhorizon.ZombieType;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
+
+/**
+ * One jointed skeleton (hips, chest, neck, head, jaw, elbows, knees) shared by every zombie.
+ * Shapes differ through cube sizes in create(); movement differs through setupAnim().
+ */
+public class HordeModel extends HierarchicalModel<HordeZombie> {
+    private final ZombieType kind;
+    private final ModelPart root, hips, chest, neck, head, jaw, armR, foreR, armL, foreL, legR, shinR, legL, shinL;
+
+    public HordeModel(ModelPart root, ZombieType kind) {
+        this.kind = kind;
+        this.root = root;
+        this.hips = root.getChild("hips");
+        this.chest = hips.getChild("chest");
+        this.neck = chest.getChild("neck");
+        this.head = neck.getChild("head");
+        this.jaw = head.getChild("jaw");
+        this.armR = chest.getChild("arm_r");
+        this.foreR = armR.getChild("fore_r");
+        this.armL = chest.getChild("arm_l");
+        this.foreL = armL.getChild("fore_l");
+        this.legR = root.getChild("leg_r");
+        this.shinR = legR.getChild("shin_r");
+        this.legL = root.getChild("leg_l");
+        this.shinL = legL.getChild("shin_l");
+    }
+
+    public static LayerDefinition create(ZombieType k) {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        boolean big = k == ZombieType.SMASHER || k == ZombieType.BUTCHER;
+        CubeDeformation none = CubeDeformation.NONE;
+        CubeDeformation chestFat = k == ZombieType.BOMBER ? new CubeDeformation(3F, 1F, 3.5F)
+                : big ? new CubeDeformation(2.5F, 1F, 2F)
+                : k == ZombieType.ARMORED ? new CubeDeformation(1F, 0.4F, 1F)
+                : k == ZombieType.SCREAMER || k == ZombieType.LEAPER ? new CubeDeformation(-0.9F, 0F, -0.5F) : none;
+        CubeDeformation limb = k == ZombieType.SCREAMER || k == ZombieType.LEAPER ? new CubeDeformation(-0.8F, 0.3F, -0.8F) : none;
+        CubeDeformation rightLimb = big ? new CubeDeformation(2F, 1.2F, 2F) : limb;
+        CubeDeformation leftLimb = k == ZombieType.SMASHER ? new CubeDeformation(-0.6F, 0F, -0.6F) : limb;
+        CubeDeformation headSize = k == ZombieType.ARMORED ? new CubeDeformation(0.7F) : big ? new CubeDeformation(-0.8F) : none;
+        float neckLength = k == ZombieType.SCREAMER ? 4F : 0F;
+        float side = big ? 8F : k == ZombieType.BOMBER ? 8.5F : k == ZombieType.SCREAMER || k == ZombieType.LEAPER ? 5F : 6F;
+
+        PartDefinition hips = root.addOrReplaceChild("hips", CubeListBuilder.create().texOffs(24, 16).addBox(-4, -4, -2, 8, 5, 4, big ? new CubeDeformation(1.2F) : none), PartPose.offset(0, 11, 0));
+        CubeListBuilder chestCubes = CubeListBuilder.create().texOffs(0, 16).addBox(-4, -8, -2, 8, 8, 4, chestFat);
+        if (k == ZombieType.SPITTER) chestCubes.texOffs(0, 44).addBox(-4, -9, 1, 8, 6, 5);
+        if (k == ZombieType.SMASHER) chestCubes.texOffs(0, 44).addBox(-11, -12, -3, 8, 6, 6, new CubeDeformation(1.5F));
+        if (k == ZombieType.BOMBER) chestCubes.texOffs(0, 44).addBox(-3, -7, -9, 6, 6, 3);
+        PartDefinition chest = hips.addOrReplaceChild("chest", chestCubes, PartPose.offset(0, -3, 0));
+        CubeListBuilder neckCubes = CubeListBuilder.create();
+        if (neckLength > 0) neckCubes.texOffs(44, 48).addBox(-1.5F, -neckLength - 0.5F, -1.5F, 3, 5, 3);
+        PartDefinition neck = chest.addOrReplaceChild("neck", neckCubes, PartPose.offset(0, -8, 0));
+        PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 7, 8, headSize), PartPose.offset(0, -neckLength, 0));
+        head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(32, 0).addBox(-3, 0, -4, 6, 2, 6), PartPose.offset(0, -1.2F, 0));
+
+        PartDefinition armR = chest.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(0, 32).addBox(-2, -2, -2, 4, 6, 4, rightLimb), PartPose.offset(-side, -6, 0));
+        armR.addOrReplaceChild("fore_r", CubeListBuilder.create().texOffs(16, 32).addBox(-2, 0, -2, 4, 7, 4, rightLimb), PartPose.offset(0, 4, 0));
+        PartDefinition armL = chest.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(0, 32).mirror().addBox(-2, -2, -2, 4, 6, 4, leftLimb), PartPose.offset(side, -6, 0));
+        armL.addOrReplaceChild("fore_l", CubeListBuilder.create().texOffs(16, 32).mirror().addBox(-2, 0, -2, 4, 7, 4, leftLimb), PartPose.offset(0, 4, 0));
+
+        PartDefinition legR = root.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(32, 32).addBox(-2, 0, -2, 4, 6, 4, big ? new CubeDeformation(0.8F) : limb), PartPose.offset(-2.1F, 12, 0));
+        legR.addOrReplaceChild("shin_r", CubeListBuilder.create().texOffs(48, 32).addBox(-2, 0, -2, 4, 6, 4, limb), PartPose.offset(0, 6, 0));
+        PartDefinition legL = root.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(32, 32).mirror().addBox(-2, 0, -2, 4, 6, 4, big ? new CubeDeformation(0.8F) : limb), PartPose.offset(2.1F, 12, 0));
+        legL.addOrReplaceChild("shin_l", CubeListBuilder.create().texOffs(48, 32).mirror().addBox(-2, 0, -2, 4, 6, 4, limb), PartPose.offset(0, 6, 0));
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    @Override
+    public ModelPart root() {
+        return root;
+    }
+
+    @Override
+    public void setupAnim(HordeZombie z, float limbSwing, float swing, float age, float headYaw, float headPitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        int seed = z.getId();
+        float phase = (seed * 37 % 100) / 100F * Mth.TWO_PI;
+        float pace = 0.85F + (seed * 13 % 36) / 100F;
+        float walk = limbSwing * 0.6662F * pace + phase;
+        swing = Math.min(1F, swing);
+
+        head.yRot = headYaw * Mth.DEG_TO_RAD * 0.8F;
+        head.xRot = headPitch * Mth.DEG_TO_RAD * 0.8F;
+        neck.zRot = ((seed * 7 % 31) - 15) * Mth.DEG_TO_RAD;
+
+        // slow breathing, then a sudden snap: the "broken puppet" rhythm
+        float breath = Mth.sin(age * 0.07F + phase);
+        chest.xRot = 0.08F + breath * 0.03F;
+        jaw.xRot = 0.12F + Math.max(0F, breath) * 0.12F;
+        float cycle = (age + seed * 17 % 200) % 110F;
+        if (cycle < 5F) {
+            float snap = Mth.sin(cycle / 5F * Mth.PI);
+            neck.zRot += snap * (seed % 2 == 0 ? 0.7F : -0.7F);
+            chest.zRot += snap * 0.18F;
+        }
+
+        legR.xRot = Mth.cos(walk) * 1.1F * swing;
+        legL.xRot = Mth.cos(walk + Mth.PI) * 1.1F * swing;
+        shinR.xRot = Math.max(0F, Mth.sin(walk)) * 1.2F * swing;
+        shinL.xRot = Math.max(0F, Mth.sin(walk + Mth.PI)) * 1.2F * swing;
+
+        switch (kind) {
+            case WALKER -> {
+                armR.xRot = -0.9F + breath * 0.06F + Mth.cos(walk) * 0.2F * swing;
+                armL.xRot = -0.35F + breath * 0.08F;
+                foreR.xRot = -0.35F;
+                foreL.xRot = -0.2F;
+                legL.xRot *= 0.45F; // dragging leg
+                shinL.xRot *= 0.2F;
+                chest.zRot += Mth.sin(walk) * 0.12F * swing;
+            }
+            case RUNNER, ARMORED -> run(seed % 4, walk, swing, kind == ZombieType.ARMORED ? 0.7F : 1F);
+            case SWARMER -> {
+                if (z.climbing()) climb(age * 1.1F + phase);
+                else run((seed + 1) % 4, walk, swing, 1.05F);
+            }
+            case BOMBER -> {
+                armR.xRot = -1.15F;
+                armR.yRot = -0.55F;
+                foreR.xRot = -0.9F;
+                armL.zRot = -0.5F;
+                chest.zRot += Mth.sin(walk) * 0.25F * swing;
+                chest.xRot -= 0.12F;
+            }
+            case SCREAMER -> scream(z, breath, walk, swing);
+            case SPITTER -> spit(z, age, walk, swing);
+            case LEAPER -> crawl(z, walk, swing, age);
+            case SMASHER -> brute(z, walk, swing, true);
+            case BUTCHER -> brute(z, walk, swing, false);
+        }
+
+        if (attackTime > 0F && kind != ZombieType.LEAPER) {
+            // wind up slowly, strike fast
+            float hit = attackTime < 0.4F ? attackTime / 0.4F : 1F - (attackTime - 0.4F) / 0.6F;
+            float lift = Mth.sin(hit * Mth.HALF_PI);
+            armR.xRot = Mth.lerp(lift, armR.xRot, -2.2F);
+            armL.xRot = Mth.lerp(lift, armL.xRot, -1.9F);
+            chest.xRot += lift * 0.35F;
+            jaw.xRot += lift * 0.5F;
+        }
+        if (z.hurtTime > 0) {
+            float jolt = z.hurtTime / 10F;
+            chest.xRot -= jolt * 0.35F;
+            chest.yRot += jolt * (seed % 2 == 0 ? 0.3F : -0.3F);
+            neck.xRot -= jolt * 0.5F;
+        }
+        if (z.deathTime > 0) {
+            float d = Math.min(1F, z.deathTime / 12F);
+            legR.xRot = d * 0.9F;
+            shinR.xRot = d * 1.4F;
+            armR.zRot += d * 0.9F;
+            armL.zRot -= d * 0.7F;
+            neck.xRot += d * 0.7F;
+        }
+    }
+
+    /** Four ways to run, chosen per zombie. */
+    private void run(int style, float walk, float swing, float power) {
+        chest.xRot += 0.45F * swing * power;
+        neck.xRot -= 0.3F * swing;
+        jaw.xRot += 0.35F * swing;
+        switch (style) {
+            case 0 -> { // arms flung back
+                armR.xRot = 0.9F * swing;
+                armL.xRot = 1.1F * swing;
+                armR.zRot = 0.25F;
+                armL.zRot = -0.25F;
+            }
+            case 1 -> { // flailing
+                armR.xRot = -1.4F + Mth.sin(walk * 1.3F) * 1.1F * swing;
+                armL.xRot = -1.0F + Mth.cos(walk * 1.1F) * 1.2F * swing;
+                foreR.xRot = -0.6F;
+                foreL.xRot = -0.4F;
+            }
+            case 2 -> { // head down charge, one dead arm
+                chest.xRot += 0.35F * swing;
+                neck.xRot -= 0.4F * swing;
+                armR.xRot = -1.5F;
+                foreR.xRot = -0.3F;
+                armL.xRot = Mth.sin(walk) * 0.25F * swing;
+                armL.zRot = -0.1F;
+            }
+            default -> { // fast limp
+                chest.zRot += 0.22F + Mth.sin(walk) * 0.15F * swing;
+                legL.xRot *= 0.6F;
+                armR.xRot = -1.1F + Mth.cos(walk) * 0.5F * swing;
+                armL.xRot = -0.6F;
+                foreL.xRot = -1.2F;
+            }
+        }
+    }
+
+    private void climb(float t) {
+        chest.xRot = -0.15F;
+        neck.xRot = -0.8F;
+        jaw.xRot = 0.7F;
+        armR.xRot = -2.35F + Mth.sin(t) * 0.55F;
+        armL.xRot = -2.35F - Mth.sin(t) * 0.55F;
+        foreR.xRot = -0.2F - Mth.cos(t) * 0.2F;
+        foreL.xRot = -0.2F + Mth.cos(t) * 0.2F;
+        legR.xRot = -0.7F - Mth.sin(t) * 0.7F;
+        legL.xRot = -0.7F + Mth.sin(t) * 0.7F;
+        shinR.xRot = 1.1F;
+        shinL.xRot = 1.1F;
+    }
+
+    private void scream(HordeZombie z, float breath, float walk, float swing) {
+        armR.xRot = -1.3F;
+        armL.xRot = -1.2F;
+        foreR.xRot = -1.7F;
+        foreL.xRot = -1.8F;
+        chest.zRot += Mth.sin(walk * 0.7F) * 0.2F * swing;
+        jaw.xRot = 0.5F + breath * 0.1F;
+        int w = z.windup();
+        if (w <= 0) return;
+        float k = 1F - w / 80F; // 0..1 over four seconds
+        chest.xScale = chest.zScale = 1F + k * 0.35F;
+        armR.xRot = Mth.lerp(k, -1.3F, -0.6F);
+        armL.xRot = Mth.lerp(k, -1.2F, -0.6F);
+        armR.zRot = k * 1.3F;
+        armL.zRot = -k * 1.3F;
+        foreR.xRot = foreL.xRot = Mth.lerp(k, -1.7F, -0.2F);
+        neck.xRot = -k * 0.9F + Mth.sin(w * 1.7F) * 0.05F * k;
+        jaw.xRot = 0.5F + k * 1.0F;
+    }
+
+    private void spit(HordeZombie z, float age, float walk, float swing) {
+        chest.xRot += 0.65F;
+        chest.zRot += 0.15F + Mth.sin(age * 0.05F) * 0.1F;
+        neck.xRot = -0.7F;
+        armR.xRot = -0.6F + Mth.cos(walk) * 0.3F * swing;
+        armL.xRot = -0.4F;
+        jaw.xRot = 0.35F;
+        int w = z.windup();
+        if (w <= 0) return;
+        float k = 1F - w / 20F;
+        if (k < 0.75F) { // pull back
+            chest.xRot -= k * 0.9F;
+            neck.xRot -= k * 0.5F;
+        } else { // whip forward
+            chest.xRot += 0.35F;
+            neck.xRot += 0.5F;
+            jaw.xRot = 1.3F;
+        }
+    }
+
+    private void crawl(HordeZombie z, float walk, float swing, float age) {
+        hips.y = 13F;
+        hips.xRot = 1.25F;
+        chest.xRot = 0.15F + Mth.sin(age * 0.09F) * 0.04F;
+        neck.xRot = -1.35F;
+        neck.zRot = Mth.sin(age * 0.045F) * 0.35F; // listening
+        armR.xRot = -1.35F + Mth.cos(walk) * 0.9F * swing;
+        armL.xRot = -1.35F + Mth.cos(walk + Mth.PI) * 0.9F * swing;
+        armR.zRot = 0.35F;
+        armL.zRot = -0.35F;
+        foreR.xRot = -0.1F;
+        foreL.xRot = -0.1F;
+        legR.z = legL.z = 2F;
+        legR.y = legL.y = 14F;
+        legR.xRot = -0.7F + Mth.cos(walk + Mth.PI) * 0.7F * swing;
+        legL.xRot = -0.7F + Mth.cos(walk) * 0.7F * swing;
+        shinR.xRot = 1.1F;
+        shinL.xRot = 1.1F;
+        jaw.xRot = 0.3F;
+        if (!z.onGround()) { // stretched out in the air
+            armR.xRot = armL.xRot = -2.6F;
+            legR.xRot = legL.xRot = 0.9F;
+            shinR.xRot = shinL.xRot = 0.2F;
+            jaw.xRot = 1.1F;
+        }
+        if (attackTime > 0F) {
+            neck.zRot += Mth.sin(attackTime * 18F) * 0.5F;
+            jaw.xRot = 1F;
+        }
+    }
+
+    private void brute(HordeZombie z, float walk, float swing, boolean lopsided) {
+        chest.xRot += 0.3F;
+        neck.xRot = -0.3F;
+        chest.zRot += (lopsided ? 0.12F : 0F) + Mth.sin(walk) * 0.12F * swing;
+        armR.xRot = Mth.cos(walk) * 0.45F * swing - 0.15F;
+        armL.xRot = Mth.cos(walk + Mth.PI) * 0.4F * swing;
+        armR.zRot = 0.15F;
+        legR.xRot *= 0.6F;
+        legL.xRot *= 0.6F;
+        int w = z.windup();
+        if (w <= 0) return;
+        float k = 1F - w / 20F;
+        if (lopsided) { // kneel and paw the ground
+            root.y += k * 3F;
+            legR.xRot = -1.1F * k;
+            shinR.xRot = 1.6F * k;
+            chest.xRot += 0.6F * k;
+            armL.xRot = -0.8F + Mth.sin(w * 0.9F) * 0.6F;
+        } else { // swing the hook overhead
+            armR.xRot = -2.6F;
+            armR.yRot = Mth.sin(w * 0.8F) * 0.8F;
+            chest.yRot = Mth.sin(w * 0.8F) * 0.35F;
+        }
+    }
+}

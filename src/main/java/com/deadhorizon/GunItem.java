@@ -1,0 +1,249 @@
+package com.deadhorizon;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Hitscan gun. The client only asks to fire; every shot is resolved on the server. */
+public class GunItem extends Item {
+    private static final String AMMO = "Ammo";
+    private static final Map<UUID, Double> NEXT_SHOT = new HashMap<>();
+    private static final Map<UUID, Reload> RELOADS = new HashMap<>();
+
+    private record Reload(int slot, long endTick) {}
+
+    public final GunType gun;
+
+    public GunItem(GunType gun) {
+        super(new Item.Properties().stacksTo(1));
+        this.gun = gun;
+    }
+
+    public static int ammo(ItemStack s) {
+        return s.hasTag() ? s.getTag().getInt(AMMO) : 0;
+    }
+
+    public static void setAmmo(ItemStack s, int n) {
+        s.getOrCreateTag().putInt(AMMO, n);
+    }
+
+    public static void clearState() {
+        NEXT_SHOT.clear();
+        RELOADS.clear();
+    }
+
+    // ---------------------------------------------------------------- firing
+
+    public static void fire(ServerPlayer p, boolean aiming) {
+        ItemStack stack = p.getMainHandItem();
+        if (!(stack.getItem() instanceof GunItem item) || p.isSpectator() || !p.isAlive() || RELOADS.containsKey(p.getUUID())) return;
+        GunType g = item.gun;
+        double now = p.server.getTickCount();
+        double next = Math.max(NEXT_SHOT.getOrDefault(p.getUUID(), 0.0), now);
+        if (next > now + g.ticksPerShot() * 2 + 40) next = now; // stale value from another world
+        int shots = 0;
+        while (next < now + 1 && shots < 3) {
+            if (ammo(stack) <= 0) {
+                if (shots == 0) startReload(p);
+                break;
+            }
+            shoot(p, g, aiming);
+            if (!p.getAbilities().instabuild) setAmmo(stack, ammo(stack) - 1);
+            next += g.ticksPerShot();
+            shots++;
+        }
+        NEXT_SHOT.put(p.getUUID(), next);
+    }
+
+    private static void shoot(ServerPlayer p, GunType g, boolean aiming) {
+        ServerLevel level = p.serverLevel();
+        Vec3 from = p.getEyePosition();
+        float spread = g.spread * (aiming ? 0.35F : 1F);
+        Map<LivingEntity, Float> damage = new HashMap<>();
+        Map<LivingEntity, Boolean> heads = new HashMap<>();
+        for (int i = 0; i < g.pellets; i++) {
+            float pitch = p.getXRot() + (float) level.random.nextGaussian() * spread * 0.5F;
+            float yaw = p.getYRot() + (float) level.random.nextGaussian() * spread * 0.5F;
+            Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
+            Vec3 to = from.add(dir.scale(g.range));
+            HitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
+            List<Hit> hits = new ArrayList<>();
+            for (Entity e : level.getEntities(p, new AABB(from, to).inflate(1.0))) {
+                if (!(e instanceof LivingEntity le) || !le.isAlive() || e instanceof Player) continue;
+                Optional<Vec3> at = e.getBoundingBox().inflate(0.12).clip(from, to);
+                at.ifPresent(v -> hits.add(new Hit(le, v, from.distanceToSqr(v))));
+            }
+            hits.sort(Comparator.comparingDouble(Hit::dist));
+            Vec3 end = to;
+            for (int h = 0; h < hits.size() && h <= g.pierce; h++) {
+                Hit hit = hits.get(h);
+                boolean head = hit.at.y > hit.target.getY() + hit.target.getBbHeight() * 0.76;
+                damage.merge(hit.target, g.damage * (head ? g.headMultiplier : 1F), Float::sum);
+                heads.merge(hit.target, head, Boolean::logicalOr);
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, hit.at.x, hit.at.y, hit.at.z, 1, 0.05, 0.05, 0.05, 0.05);
+                if (h == g.pierce) end = hit.at;
+            }
+            Vec3 muzzle = from.add(dir.scale(1.2)).add(0, -0.15, 0);
+            if (i < 3) {
+                double len = Math.min(end.distanceTo(muzzle), 24);
+                for (double d = 1; d < len; d += 4) {
+                    Vec3 q = muzzle.add(dir.scale(d));
+                    level.sendParticles(ParticleTypes.CRIT, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                }
+            }
+            if (i == 0) level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
+        }
+        damage.forEach((target, amount) -> {
+            if (target instanceof HordeZombie z) z.headshot = heads.get(target);
+            target.invulnerableTime = 0;
+            target.hurt(level.damageSources().playerAttack(p), amount);
+            target.invulnerableTime = 0;
+            if (g.pellets > 1) target.knockback(0.9, p.getX() - target.getX(), p.getZ() - target.getZ());
+        });
+        if (g == GunType.BOLT) {
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.7F, 1.0F);
+        } else {
+            float volume = g == GunType.K45 ? 0.6F : 2.0F;
+            float pitch = g.damage * g.pellets >= 24 ? 0.6F : 1.3F;
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, volume, pitch);
+        }
+        WaveManager.addNoise(level, p.blockPosition(), g.noise * g.ticksPerShot() / 20.0);
+    }
+
+    private record Hit(LivingEntity target, Vec3 at, double dist) {}
+
+    // ---------------------------------------------------------------- reloading
+
+    public static void startReload(ServerPlayer p) {
+        ItemStack stack = p.getMainHandItem();
+        if (!(stack.getItem() instanceof GunItem item) || RELOADS.containsKey(p.getUUID())) return;
+        if (ammo(stack) >= item.gun.magazine) return;
+        if (!p.getAbilities().instabuild && count(p, item.gun.ammo.get()) == 0) {
+            p.displayClientMessage(Component.translatable("msg.deadhorizon.no_ammo", item.gun.ammo.get().getDescription()), true);
+            return;
+        }
+        int ticks = item.gun.reloadTicks();
+        RELOADS.put(p.getUUID(), new Reload(p.getInventory().selected, p.server.getTickCount() + ticks));
+        p.getCooldowns().addCooldown(item, ticks);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.6F, 1.5F);
+    }
+
+    /** Called once per tick for each player. */
+    public static void tickReload(ServerPlayer p) {
+        Reload r = RELOADS.get(p.getUUID());
+        if (r == null) return;
+        ItemStack stack = p.getMainHandItem();
+        if (p.getInventory().selected != r.slot || !(stack.getItem() instanceof GunItem item) || !p.isAlive()) {
+            RELOADS.remove(p.getUUID());
+            return;
+        }
+        if (p.server.getTickCount() < r.endTick) return;
+        RELOADS.remove(p.getUUID());
+        int need = item.gun.magazine - ammo(stack);
+        int got = p.getAbilities().instabuild ? need : take(p, item.gun.ammo.get(), need);
+        setAmmo(stack, ammo(stack) + got);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.6F, 1.6F);
+    }
+
+    /** Oak planks, white wool and cobblestone stand for any planks, wool or basic stone. */
+    private static boolean matches(ItemStack s, Item what) {
+        if (what == Items.OAK_PLANKS) return s.is(ItemTags.PLANKS);
+        if (what == Items.WHITE_WOOL) return s.is(ItemTags.WOOL);
+        if (what == Items.COBBLESTONE) return s.is(ItemTags.STONE_CRAFTING_MATERIALS);
+        return s.is(what);
+    }
+
+    public static int count(Player p, Item what) {
+        int n = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (matches(s, what)) n += s.getCount();
+        }
+        return n;
+    }
+
+    public static int take(Player p, Item what, int max) {
+        int got = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize() && got < max; i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (!matches(s, what)) continue;
+            int n = Math.min(max - got, s.getCount());
+            s.shrink(n);
+            got += n;
+        }
+        return got;
+    }
+
+    // ---------------------------------------------------------------- item behaviour
+
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return false;
+    }
+
+    @Override
+    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
+        return true;
+    }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        return true;
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.round(13F * ammo(stack) / gun.magazine);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return 0xF2B632;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tip.deadhorizon.gun1", gun.pellets > 1 ? gun.pellets + "x" + (int) gun.damage : "" + (int) gun.damage,
+                gun.rpm, Math.round(gun.damage * gun.pellets * gun.rpm / 60F)).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tip.deadhorizon.gun2", ammo(stack), gun.magazine, gun.ammo.get().getDescription()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tip.deadhorizon.gun3", gun.range, gun.noise).withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

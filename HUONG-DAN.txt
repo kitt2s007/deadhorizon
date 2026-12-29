@@ -1,0 +1,30 @@
+DEAD HORIZON 0.1.0 - Minecraft Java 1.20.1 + Forge 47.4
+
+CACH 1: TU TAO FILE JAR TREN MAY (Windows)
+ 1. Cai Java 17 (JDK 64-bit), vi du Eclipse Temurin 17.
+ 2. Giai nen thu muc nay vao duong dan ngan, khong dau, vi du C:\deadhorizon
+ 3. Bam dup build.bat. Lan dau can mang va mat kha lau vi phai tai Forge.
+ 4. Xong thi lay file trong build\libs\deadhorizon-1.20.1-0.1.0.jar
+ 5. Bo file do vao thu muc mods cua ban Forge 1.20.1 (47.4.0 tro len).
+ Neu bao loi: gui file build-log.txt.
+
+CACH 2: CHAY THU NGAY, KHONG CAN CAI FORGE
+ Bam dup run-test.bat (van can Java 17).
+
+CACH 3: TAO FILE JAR BANG GITHUB, KHONG CAN CAI JAVA
+ Day thu muc nay len mot repo GitHub, vao the Actions, cho chay xong roi tai deadhorizon-jar.
+
+CHOI 2 NGUOI: ca hai cai cung file jar. Mot nguoi mo the gioi, bam Esc > Open to LAN (hoac dung server Forge).
+
+PHIM: chuot trai ban, chuot phai ngam, R thay dan.
+
+LENH TEST (can bat cheat):
+ /deadhorizon kit            nhan bo do thu
+ /deadhorizon wave 1..4      goi song (phai dat Loi truoc)
+ /deadhorizon boss           goi The Butcher
+ /deadhorizon stop           dung song, xoa zombie
+ /deadhorizon infect         tu nhiem benh
+ /deadhorizon corelevel 3    doi cap Loi
+ /deadhorizon removeplayer T xoa nguoi choi T khoi the gioi
+
+GAME BI VANG: gui file moi nhat trong thu muc crash-reports, hoac logs\latest.log

@@ -1,0 +1,27 @@
+package com.deadhorizon;
+
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = DeadHorizon.ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModEvents {
+    private ModEvents() {}
+
+    @SubscribeEvent
+    public static void attributes(EntityAttributeCreationEvent e) {
+        for (ZombieType z : ZombieType.values()) e.put(DeadHorizon.ZOMBIES.get(z).get(), HordeZombie.attributes(z).build());
+    }
+
+    @SubscribeEvent
+    public static void placements(SpawnPlacementRegisterEvent e) {
+        for (ZombieType z : ZombieType.values()) {
+            e.register(DeadHorizon.ZOMBIES.get(z).get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        }
+    }
+}

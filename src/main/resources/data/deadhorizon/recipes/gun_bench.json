@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SSS",
+  "PTP",
+  "P P"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "S": {
+   "item": "deadhorizon:steel_ingot"
+  },
+  "T": {
+   "item": "minecraft:crafting_table"
+  }
+ },
+ "result": {
+  "item": "deadhorizon:gun_bench",
+  "count": 1
+ }
+}

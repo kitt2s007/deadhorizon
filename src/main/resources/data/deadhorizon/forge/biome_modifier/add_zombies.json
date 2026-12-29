@@ -1,0 +1,24 @@
+{
+ "type": "forge:add_spawns",
+ "biomes": "#minecraft:is_overworld",
+ "spawners": [
+  {
+   "type": "deadhorizon:walker",
+   "weight": 90,
+   "minCount": 2,
+   "maxCount": 4
+  },
+  {
+   "type": "deadhorizon:runner",
+   "weight": 25,
+   "minCount": 1,
+   "maxCount": 3
+  },
+  {
+   "type": "deadhorizon:leaper",
+   "weight": 3,
+   "minCount": 1,
+   "maxCount": 1
+  }
+ ]
+}

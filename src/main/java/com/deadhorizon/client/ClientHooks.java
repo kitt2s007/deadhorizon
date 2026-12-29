@@ -1,0 +1,16 @@
+package com.deadhorizon.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+
+public final class ClientHooks {
+    private ClientHooks() {}
+
+    public static void openCore() {
+        Minecraft.getInstance().setScreen(new CoreScreen());
+    }
+
+    public static void openBench(String station, BlockPos pos) {
+        Minecraft.getInstance().setScreen(new BenchScreen(station, pos));
+    }
+}

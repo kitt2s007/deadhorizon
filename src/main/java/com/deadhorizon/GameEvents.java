@@ -1,0 +1,194 @@
+package com.deadhorizon;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+import java.util.UUID;
+
+@Mod.EventBusSubscriber(modid = DeadHorizon.ID)
+public final class GameEvents {
+    private GameEvents() {}
+
+    @SubscribeEvent
+    public static void levelTick(TickEvent.LevelTickEvent e) {
+        if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s && DeadHorizon.isOverworld(s)) WaveManager.tick(s);
+    }
+
+    @SubscribeEvent
+    public static void playerTick(TickEvent.PlayerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        GunItem.tickReload(p);
+        if (p.tickCount % 20 == 0) Infection.tick(p);
+        if (p.tickCount % 10 == 0) Net.sendState(p);
+    }
+
+    /** Only the first two players ever seen may join a world. */
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        WorldData d = WorldData.get(p.serverLevel());
+        UUID id = p.getUUID();
+        if (d.players.contains(id)) return;
+        if (d.players.size() >= Config.MAX_PLAYERS.get()) {
+            p.connection.disconnect(Component.translatable("msg.deadhorizon.full"));
+            return;
+        }
+        d.players.add(id);
+        d.setDirty();
+        p.sendSystemMessage(Component.translatable("msg.deadhorizon.welcome"));
+    }
+
+    @SubscribeEvent
+    public static void sleep(PlayerSleepInBedEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        WorldData d = WorldData.get(p.serverLevel());
+        if (d.core != null && (d.state != WaveManager.State.IDLE || WaveManager.isWaveNight(WaveManager.day(p.serverLevel())))) {
+            e.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
+            p.displayClientMessage(Component.translatable("msg.deadhorizon.no_sleep"), true);
+        }
+    }
+
+    /** Natural monsters stay out of the base. */
+    @SubscribeEvent
+    public static void naturalSpawn(MobSpawnEvent.PositionCheck e) {
+        if (e.getSpawnType() != net.minecraft.world.entity.MobSpawnType.NATURAL || !(e.getEntity() instanceof Monster)) return;
+        ServerLevel level = e.getLevel().getLevel();
+        if (!DeadHorizon.isOverworld(level)) return;
+        WorldData d = WorldData.get(level);
+        if (d.core == null) return;
+        double r = CoreBlock.radius(d.coreLevel);
+        double dx = e.getX() - d.core.getX(), dz = e.getZ() - d.core.getZ();
+        if (dx * dx + dz * dz < r * r) e.setResult(Event.Result.DENY);
+    }
+
+    /** A player who turned leaves a zombie that carries everything they had. */
+    @SubscribeEvent
+    public static void drops(LivingDropsEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !Infection.consumeTurned(p)) return;
+        ServerLevel level = p.serverLevel();
+        HordeZombie z = WaveManager.spawn(level, ZombieType.WALKER, p.blockPosition(), 2, false);
+        if (z == null) return;
+        ListTag list = new ListTag();
+        for (ItemEntity i : e.getDrops()) list.add(i.getItem().save(new CompoundTag()));
+        z.setStash(list);
+        z.setCustomName(Component.translatable("msg.deadhorizon.survivor", p.getGameProfile().getName()));
+        z.setCustomNameVisible(true);
+        e.getDrops().clear();
+        e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent e) {
+        GunItem.clearState();
+        WaveManager.alive = 0;
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("deadhorizon").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.campTier(WaveManager.day(c.getSource().getLevel())), false))
+                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "tier"), false))))
+                .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 2, true)))
+                .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
+                .then(Commands.literal("infect").executes(c -> {
+                    Infection.infect(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException())))
+                .then(Commands.literal("corelevel").then(Commands.argument("level", IntegerArgumentType.integer(1, 5)).executes(c -> {
+                    WorldData d = WorldData.get(c.getSource().getLevel());
+                    d.coreLevel = IntegerArgumentType.getInteger(c, "level");
+                    d.coreHp = CoreBlock.hp(d.coreLevel);
+                    d.setDirty();
+                    return 1;
+                })))
+                .then(Commands.literal("removeplayer").then(Commands.argument("name", StringArgumentType.word()).executes(c -> removePlayer(c.getSource(), StringArgumentType.getString(c, "name"))))));
+    }
+
+    private static int wave(CommandSourceStack s, int tier, boolean boss) {
+        ServerLevel level = s.getServer().overworld();
+        if (WorldData.get(level).core == null) {
+            s.sendFailure(Component.translatable("msg.deadhorizon.no_core"));
+            return 0;
+        }
+        WaveManager.cancel(level);
+        WaveManager.start(level, tier, boss ? 0.6 : 1.0, boss);
+        WorldData.get(level).timer = 100;
+        return 1;
+    }
+
+    private static int stop(CommandSourceStack s) {
+        ServerLevel level = s.getServer().overworld();
+        WaveManager.cancel(level);
+        List<HordeZombie> found = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.Entity x : level.getAllEntities()) if (x instanceof HordeZombie z) found.add(z);
+        found.forEach(HordeZombie::discard);
+        return found.size();
+    }
+
+    private static int kit(ServerPlayer p) {
+        give(p, DeadHorizon.CORE.get(), 1);
+        give(p, DeadHorizon.GUN_BENCH.get(), 1);
+        give(p, DeadHorizon.SCRAP_BENCH.get(), 1);
+        give(p, DeadHorizon.MED_BENCH.get(), 1);
+        give(p, DeadHorizon.WALLS[0].get(), 64);
+        give(p, DeadHorizon.SENTRY.get(), 2);
+        give(p, DeadHorizon.WRENCH.get(), 1);
+        for (GunType g : new GunType[]{GunType.A5, GunType.PUMP, GunType.LR7}) {
+            ItemStack gun = new ItemStack(DeadHorizon.GUNS.get(g).get());
+            GunItem.setAmmo(gun, g.magazine);
+            if (!p.getInventory().add(gun)) p.drop(gun, false);
+        }
+        give(p, DeadHorizon.AMMO_556.get(), 64);
+        give(p, DeadHorizon.AMMO_556.get(), 64);
+        give(p, DeadHorizon.AMMO_556.get(), 64);
+        give(p, DeadHorizon.AMMO_12GA.get(), 64);
+        give(p, DeadHorizon.AMMO_762.get(), 64);
+        give(p, DeadHorizon.MEDKIT.get(), 4);
+        give(p, DeadHorizon.SERUM.get(), 2);
+        give(p, Items.COOKED_BEEF, 32);
+        return 1;
+    }
+
+    private static void give(ServerPlayer p, ItemLike item, int count) {
+        ItemStack s = new ItemStack(item, count);
+        if (!p.getInventory().add(s)) p.drop(s, false);
+    }
+
+    private static int removePlayer(CommandSourceStack s, String name) {
+        WorldData d = WorldData.get(s.getLevel());
+        var profile = s.getServer().getProfileCache() == null ? java.util.Optional.<com.mojang.authlib.GameProfile>empty() : s.getServer().getProfileCache().get(name);
+        boolean removed = profile.isPresent() && d.players.remove(profile.get().getId());
+        if (removed) {
+            d.setDirty();
+            s.sendSuccess(() -> Component.translatable("msg.deadhorizon.removed", name), true);
+        } else s.sendFailure(Component.translatable("msg.deadhorizon.not_found", name));
+        return removed ? 1 : 0;
+    }
+}
