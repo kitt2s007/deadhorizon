@@ -1,0 +1,68 @@
+package com.deadhorizon;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+
+import java.util.Map;
+
+/** Notices loot places as players come near and shares them with both maps. */
+public final class Pois {
+    public static final class Poi {
+        public final String id;
+        public final int x, z;
+        public boolean found;
+
+        public Poi(String id, int x, int z, boolean found) {
+            this.id = id;
+            this.x = x;
+            this.z = z;
+            this.found = found;
+        }
+    }
+
+    private Pois() {}
+
+    public static void scan(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!DeadHorizon.isOverworld(level)) return;
+        WorldData d = WorldData.get(level);
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        int cx = p.chunkPosition().x, cz = p.chunkPosition().z;
+        boolean changed = false;
+        String news = "";
+        for (int x = cx - 10; x <= cx + 10; x++) {
+            for (int z = cz - 10; z <= cz + 10; z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) continue;
+                for (Map.Entry<Structure, StructureStart> e : chunk.getAllStarts().entrySet()) {
+                    if (!e.getValue().isValid()) continue;
+                    ResourceLocation key = registry.getKey(e.getKey());
+                    if (key == null || !key.getNamespace().equals(DeadHorizon.ID)) continue;
+                    BlockPos c = e.getValue().getBoundingBox().getCenter();
+                    Poi poi = null;
+                    for (Poi q : d.pois) if (q.x == c.getX() && q.z == c.getZ()) poi = q;
+                    if (poi == null) {
+                        d.pois.add(poi = new Poi(key.getPath(), c.getX(), c.getZ(), false));
+                        changed = true;
+                    }
+                    double dx = c.getX() - p.getX(), dz = c.getZ() - p.getZ();
+                    if (!poi.found && dx * dx + dz * dz < 40 * 40) {
+                        poi.found = true;
+                        changed = true;
+                        news = poi.id;
+                    }
+                }
+            }
+        }
+        if (changed) {
+            d.setDirty();
+            for (ServerPlayer o : p.server.getPlayerList().getPlayers()) Net.sendPois(o, d, news);
+        }
+    }
+}

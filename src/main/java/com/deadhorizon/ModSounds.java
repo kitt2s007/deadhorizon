@@ -1,0 +1,32 @@
+package com.deadhorizon;
+
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class ModSounds {
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, DeadHorizon.ID);
+    private static final Map<String, RegistryObject<SoundEvent>> ALL = new HashMap<>();
+
+    static {
+        for (ZombieType z : ZombieType.values()) for (String k : new String[]{"ambient", "attack", "hurt", "death"}) add(z.id + "." + k);
+        for (String s : ("step.drag step.run step.armor step.crawl step.wet step.heavy screamer.inhale screamer.scream swarmer.climb leaper.leap smasher.charge "
+                + "butcher.hook butcher.roar spitter.spit zombie.alert gun.pistol gun.magnum gun.smg gun.rifle gun.battle gun.sniper gun.heavy gun.shotgun gun.minigun "
+                + "gun.suppressed gun.crossbow gun.reload_out gun.reload_in gun.empty skin.crystal skin.dragon skin.neon skin.frost siren ambient.wind ambient.far heartbeat "
+                + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level").split(" ")) add(s);
+    }
+
+    private ModSounds() {}
+
+    private static void add(String id) {
+        ALL.put(id, SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(DeadHorizon.rl(id))));
+    }
+
+    public static SoundEvent get(String id) {
+        return ALL.get(id).get();
+    }
+}

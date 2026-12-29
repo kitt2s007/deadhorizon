@@ -85,6 +85,14 @@ public class DeadHorizon {
     public static final RegistryObject<Item> SERUM = item("serum", () -> new MedItem(MedItem.Kind.SERUM));
     public static final RegistryObject<Item> VACCINE = item("vaccine", () -> new MedItem(MedItem.Kind.VACCINE));
 
+    public static final RegistryObject<Item> BACKPACK = item("backpack", BackpackItem::new);
+
+    // ---- skins ----
+    public static final Map<Skin, RegistryObject<Item>> SKINS = new EnumMap<>(Skin.class);
+    static {
+        for (Skin s : Skin.values()) SKINS.put(s, item("skin_" + s.id, () -> new SkinItem(s)));
+    }
+
     // ---- guns ----
     public static final Map<GunType, RegistryObject<Item>> GUNS = new EnumMap<>(GunType.class);
     static {
@@ -113,6 +121,8 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SPIKES = block("spikes", () -> new TrapBlock(false, metal(1.5F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> BARBED_WIRE = block("barbed_wire", () -> new TrapBlock(true, metal(1.5F).noOcclusion().noCollission()));
 
+    public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
+
     public static final RegistryObject<BlockEntityType<SentryBlockEntity>> SENTRY_BE = BLOCK_ENTITIES.register("sentry",
             () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get()).build(null));
 
@@ -140,6 +150,8 @@ public class DeadHorizon {
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);
         TABS.register(bus);
+        ModSounds.SOUNDS.register(bus);
+        WorldGen.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Net.register();
     }

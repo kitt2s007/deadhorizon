@@ -1,0 +1,262 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "min": 5,
+    "max": 8
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_556",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 24,
+        "max": 60
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_762",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 20,
+        "max": 40
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_12ga",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 8,
+        "max": 16
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:ammo_50",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 4,
+        "max": 10
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:steel_ingot",
+     "weight": 7,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 4,
+        "max": 10
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:gun_frame_3",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:microchip",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:battery",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:medkit",
+     "weight": 4
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.7
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:r44_judge",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:3}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:v9_wasp",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:15}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:k45_hornet",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:12}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:a5_sentinel",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:15}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:w14_warden",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:10}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:n7_nomad",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:15}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:breaker_auto_12",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:5}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:lr7_longshot",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:2}"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:mg7_bulwark",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_nbt",
+       "tag": "{Ammo:50}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.05
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:skin_crystal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:skin_dragon",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:skin_neon",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:skin_frost",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

@@ -7,9 +7,10 @@ import com.deadhorizon.GunItem;
 import com.deadhorizon.GunType;
 import com.deadhorizon.Net;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -17,16 +18,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BenchScreen extends Screen {
-    private static final int W = 300, H = 196, ROWS = 8, ROW = 20;
+    private static final int W = 356, H = 224, ROWS = 8, ROW = 21, LIST = 164;
     private final BlockPos pos;
+    private final String station;
     private final List<Integer> ids = new ArrayList<>();
-    private int scroll, selected;
-    private Button craft;
+    private final List<Ui.FlatButton> tabs = new ArrayList<>();
+    private int scroll, selected, tab;
+    private Ui.FlatButton craft;
 
     public BenchScreen(String station, BlockPos pos) {
         super(Component.translatable("block.deadhorizon." + station));
+        this.station = station;
         this.pos = pos;
-        for (int i = 0; i < BenchRecipes.all().size(); i++) if (BenchRecipes.all().get(i).station().equals(station)) ids.add(i);
+        fill();
+    }
+
+    /** 0 all, 1 guns, 2 ammo, 3 everything else */
+    private void fill() {
+        ids.clear();
+        for (int i = 0; i < BenchRecipes.all().size(); i++) {
+            BenchRecipes.Recipe r = BenchRecipes.all().get(i);
+            if (!r.station().equals(station)) continue;
+            String id = BuiltInRegistries.ITEM.getKey(r.result()).getPath();
+            int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") ? 2 : 3;
+            if (tab == 0 || tab == kind) ids.add(i);
+        }
+        scroll = selected = 0;
     }
 
     private int left() {
@@ -37,64 +54,112 @@ public class BenchScreen extends Screen {
         return (height - H) / 2;
     }
 
+    private int listTop() {
+        return top() + (station.equals("gun_bench") ? 44 : 27);
+    }
+
     @Override
     protected void init() {
-        craft = addRenderableWidget(Button.builder(Component.translatable("gui.deadhorizon.craft"), b -> {
+        tabs.clear();
+        if (station.equals("gun_bench")) {
+            String[] names = {"all", "guns", "ammo", "other"};
+            for (int i = 0; i < 4; i++) {
+                final int n = i;
+                Ui.FlatButton b = addRenderableWidget(new Ui.FlatButton(left() + 10 + i * 41, top() + 25, 39, 15, Component.translatable("gui.deadhorizon." + names[i]), Ui.AMBER, x -> {
+                    tab = n;
+                    fill();
+                }));
+                tabs.add(b);
+            }
+        }
+        craft = addRenderableWidget(new Ui.FlatButton(left() + LIST + 22, top() + H - 28, W - LIST - 32, 20, Component.translatable("gui.deadhorizon.craft"), Ui.GREEN, b -> {
             if (!ids.isEmpty()) Net.toServer(new Net.Craft(ids.get(selected), pos));
-        }).bounds(left() + 158, top() + H - 28, 132, 20).build());
+        }));
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
-        int x = left(), y = top();
-        Hud.panel(g, x, y, W, H, 0xFF606060);
-        g.drawString(font, title, x + 10, y + 8, 0xFFFFFF);
-        for (int i = 0; i < ROWS && i + scroll < ids.size(); i++) {
+        int x = left(), y = top(), ly = listTop(), rows = Math.min(ROWS, (y + H - 8 - ly) / ROW);
+        Ui.window(g, x, y, W, H, title);
+        for (int i = 0; i < tabs.size(); i++) tabs.get(i).selected = i == tab;
+        Ui.inset(g, x + 8, ly - 1, LIST + 6, rows * ROW + 2);
+        for (int i = 0; i < rows && i + scroll < ids.size(); i++) {
             int n = i + scroll;
             BenchRecipes.Recipe r = BenchRecipes.all().get(ids.get(n));
-            int ry = y + 24 + i * ROW;
-            boolean hover = mx >= x + 8 && mx < x + 148 && my >= ry && my < ry + ROW - 1;
-            g.fill(x + 8, ry, x + 148, ry + ROW - 1, n == selected ? 0xFF2F4A66 : hover ? 0xFF33373D : 0xFF24272B);
-            g.renderItem(new ItemStack(r.result()), x + 10, ry + 1);
+            int ry = ly + i * ROW;
+            boolean hover = mx >= x + 9 && mx < x + 9 + LIST && my >= ry && my < ry + ROW - 1;
+            g.fillGradient(x + 9, ry, x + 9 + LIST, ry + ROW - 1, n == selected ? 0xFF5A4720 : hover ? 0xFF39424B : 0xFF272D34, n == selected ? 0xFF33290F : hover ? 0xFF2A3138 : 0xFF1D2227);
+            if (n == selected) g.fill(x + 9, ry, x + 11, ry + ROW - 1, Ui.AMBER);
+            g.renderItem(new ItemStack(r.result()), x + 14, ry + 2);
             String name = r.result().getDescription().getString() + (r.count() > 1 ? " x" + r.count() : "");
-            g.drawString(font, font.plainSubstrByWidth(name, 116), x + 30, ry + 6, locked(r) ? 0x808080 : 0xFFFFFF);
+            g.drawString(font, font.plainSubstrByWidth(name, 118), x + 35, ry + 6, locked(r) ? 0xFF757D85 : Ui.TEXT);
+            boolean ok = ready(r);
+            g.fill(x + 9 + LIST - 7, ry + 8, x + 9 + LIST - 3, ry + 12, locked(r) ? 0xFF50565C : ok ? Ui.GREEN : 0xFF8A3A34);
         }
-        if (ids.size() > ROWS) {
-            int track = ROWS * ROW, size = Math.max(12, track * ROWS / ids.size());
-            int sy = y + 24 + (track - size) * scroll / (ids.size() - ROWS);
-            g.fill(x + 150, y + 24, x + 152, y + 24 + track, 0xFF24272B);
-            g.fill(x + 150, sy, x + 152, sy + size, 0xFF909090);
+        if (ids.size() > rows) {
+            int track = rows * ROW, size = Math.max(14, track * rows / ids.size()), sy = ly + (track - size) * scroll / (ids.size() - rows);
+            g.fill(x + LIST + 11, sy, x + LIST + 13, sy + size, Ui.AMBER);
         }
         if (!ids.isEmpty() && minecraft != null && minecraft.player != null) {
             BenchRecipes.Recipe r = BenchRecipes.all().get(ids.get(selected));
-            boolean free = minecraft.player.getAbilities().instabuild;
-            boolean ok = free || !locked(r);
-            int dx = x + 160, dy = y + 24;
-            for (var line : font.split(r.result().getDescription(), 130)) {
-                g.drawString(font, line, dx, dy, 0xFFFFFF);
-                dy += 10;
+            int dx = x + LIST + 22, dw = W - LIST - 32, dy = y + 27;
+            Ui.inset(g, dx, dy, dw, 48);
+            ItemStack shown = new ItemStack(r.result());
+            Ui.icon(g, shown, dx + 4, dy + 4, 40);
+            int ty = dy + 5;
+            for (var line : font.split(shown.getHoverName(), dw - 52)) {
+                g.drawString(font, line, dx + 48, ty, Ui.TEXT);
+                ty += 10;
             }
-            dy += 4;
+            if (r.count() > 1) g.drawString(font, "x" + r.count(), dx + 48, ty, Ui.AMBER);
+            else if (r.result() instanceof GunItem gun) g.drawString(font, "Tier " + gun.gun.tier, dx + 48, ty, Ui.AMBER);
+            dy += 53;
+            if (r.result() instanceof GunItem gun) {
+                GunType t = gun.gun;
+                float[] v = {t.damage * t.pellets * t.rpm / 60F / 150F, t.range / 180F, t.magazine / 100F, t.noise / 45F};
+                String[] k = {"DPS " + Math.round(t.damage * t.pellets * t.rpm / 60F), t.range + "m", "x" + t.magazine, "dB " + t.noise};
+                for (int i = 0; i < 4; i++) {
+                    int bx = dx + i % 2 * (dw / 2), yy = dy + i / 2 * 13;
+                    Ui.small(g, font, Component.literal(k[i]), bx, yy, 0.75F, Ui.DIM);
+                    Ui.bar(g, bx + 1, yy + 7, dw / 2 - 8, 2, v[i], i == 3 ? Ui.RED : Ui.AMBER);
+                }
+                dy += 28;
+            } else {
+                String key = "tip.deadhorizon." + BuiltInRegistries.ITEM.getKey(r.result()).getPath() + ".info";
+                if (I18n.exists(key)) for (var line : font.split(Component.translatable(key), (int) (dw / 0.75F))) {
+                    g.pose().pushPose();
+                    g.pose().translate(dx, dy, 0);
+                    g.pose().scale(0.75F, 0.75F, 1F);
+                    g.drawString(font, line, 0, 0, Ui.DIM);
+                    g.pose().popPose();
+                    dy += 8;
+                }
+                dy += 4;
+            }
             if (r.coreLevel() > 1) {
-                g.drawString(font, Component.translatable("gui.deadhorizon.need_core", r.coreLevel()), dx, dy, locked(r) ? 0xE07070 : 0x7CD67F);
+                g.drawString(font, Component.translatable("gui.deadhorizon.need_core", r.coreLevel()), dx, dy, locked(r) ? 0xFFF08A80 : 0xFF8BE08F);
                 dy += 12;
             }
             for (Cost c : r.costs()) {
-                int have = GunItem.count(minecraft.player, c.item());
-                boolean enough = free || have >= c.count();
-                ok &= enough;
-                g.drawString(font, font.plainSubstrByWidth(have + "/" + c.count() + " " + c.item().getDescription().getString(), 132), dx, dy, enough ? 0x7CD67F : 0xE07070);
-                dy += 11;
+                int have = Cost.have(minecraft.player, c.item());
+                boolean enough = minecraft.player.getAbilities().instabuild || have >= c.count();
+                Ui.icon(g, new ItemStack(c.item()), dx, dy - 2, 12);
+                g.drawString(font, font.plainSubstrByWidth(have + "/" + c.count() + " " + c.item().getDescription().getString(), dw - 16), dx + 15, dy, enough ? 0xFF8BE08F : 0xFFF08A80);
+                dy += 13;
             }
-            if (r.result() instanceof GunItem gun) {
-                GunType t = gun.gun;
-                dy += 4;
-                g.drawString(font, Component.translatable("gui.deadhorizon.gun_stats", Math.round(t.damage * t.pellets * t.rpm / 60F), t.magazine, t.range), dx, dy, 0xA0A0A0);
-            }
-            craft.active = ok;
+            craft.active = ready(r);
+            Ui.small(g, font, Component.translatable("gui.deadhorizon.near_core"), dx, y + H - 37, 0.7F, 0xFF77808A);
         }
         super.render(g, mx, my, partial);
+    }
+
+    private boolean ready(BenchRecipes.Recipe r) {
+        if (minecraft == null || minecraft.player == null) return false;
+        if (minecraft.player.getAbilities().instabuild) return true;
+        if (locked(r)) return false;
+        for (Cost c : r.costs()) if (Cost.have(minecraft.player, c.item()) < c.count()) return false;
+        return true;
     }
 
     private boolean locked(BenchRecipes.Recipe r) {
@@ -104,8 +169,8 @@ public class BenchScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (mx >= left() + 8 && mx < left() + 148 && my >= top() + 24) {
-            int i = (int) ((my - top() - 24) / ROW);
+        if (mx >= left() + 9 && mx < left() + 9 + LIST && my >= listTop()) {
+            int i = (int) ((my - listTop()) / ROW);
             if (i < ROWS && i + scroll < ids.size()) {
                 selected = i + scroll;
                 return true;
@@ -116,7 +181,8 @@ public class BenchScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
-        scroll = Math.max(0, Math.min(Math.max(0, ids.size() - ROWS), scroll - (int) Math.signum(delta)));
+        int rows = Math.min(ROWS, (top() + H - 8 - listTop()) / ROW);
+        scroll = Math.max(0, Math.min(Math.max(0, ids.size() - rows), scroll - (int) Math.signum(delta)));
         return true;
     }
 

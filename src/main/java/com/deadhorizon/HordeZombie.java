@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -50,6 +49,7 @@ import javax.annotation.Nullable;
 public class HordeZombie extends Monster {
     /** Ticks left in a special move; the client uses it to pose the model. */
     private static final EntityDataAccessor<Integer> WINDUP = SynchedEntityData.defineId(HordeZombie.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(HordeZombie.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(HordeZombie.class, EntityDataSerializers.BOOLEAN);
 
     public final ZombieType kind;
@@ -96,6 +96,7 @@ public class HordeZombie extends Monster {
         super.defineSynchedData();
         this.entityData.define(WINDUP, 0);
         this.entityData.define(CLIMBING, false);
+        this.entityData.define(ASLEEP, false);
     }
 
     public int windup() {
@@ -104,6 +105,36 @@ public class HordeZombie extends Monster {
 
     public boolean climbing() {
         return this.entityData.get(CLIMBING);
+    }
+
+    public boolean asleep() {
+        return this.entityData.get(ASLEEP);
+    }
+
+    public void setAsleep(boolean v) {
+        this.entityData.set(ASLEEP, v);
+        this.setNoAi(v);
+    }
+
+    public void wake() {
+        if (!asleep()) return;
+        setAsleep(false);
+        playSound(ModSounds.get("zombie.alert"), 1.2F, getVoicePitch());
+        Player near = level().getNearestPlayer(this, 24);
+        if (near != null && !near.isCreative() && !near.isSpectator()) setTarget(near);
+    }
+
+    /** Gunfire and shouting rouse everything asleep within the radius. */
+    public static void wakeAround(ServerLevel level, net.minecraft.world.phys.Vec3 at, double radius) {
+        for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, new net.minecraft.world.phys.AABB(at, at).inflate(radius), HordeZombie::asleep))
+            if (z.position().distanceTo(at) < radius) z.wake();
+    }
+
+    private void listen() {
+        Player p = level().getNearestPlayer(this, 12);
+        if (p == null || p.isCreative() || p.isSpectator()) return;
+        double hearing = p.isCrouching() ? 2.2 : p.isSprinting() ? 11 : 6;
+        if (distanceTo(p) < hearing) wake();
     }
 
     public boolean isWave() {
@@ -122,7 +153,7 @@ public class HordeZombie extends Monster {
         double[] dmg = {1.0, 1.2, 1.5, 2.0};
         if (kind == ZombieType.BUTCHER) {
             // Minecraft caps max health at 1024, so extra boss health becomes damage reduction.
-            this.damageDivisor = 1.5F * (players > 1 ? 1.7F : 1F);
+            this.damageDivisor = 3.5F * (players > 1 ? 1.7F : 1F);
         } else {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(kind.health * hp[tier - 1]);
         }
@@ -150,8 +181,11 @@ public class HordeZombie extends Monster {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && asleep() && (tickCount + getId()) % 10 == 0) listen();
         if (!level().isClientSide && kind == ZombieType.SWARMER) {
-            this.entityData.set(CLIMBING, this.horizontalCollision && (getTarget() != null || wave));
+            boolean climb = this.horizontalCollision && (getTarget() != null || wave);
+            if (climb && tickCount % 14 == 0) playSound(ModSounds.get("swarmer.climb"), 0.7F, getVoicePitch());
+            this.entityData.set(CLIMBING, climb);
         }
     }
 
@@ -205,21 +239,23 @@ public class HordeZombie extends Monster {
     private void begin(int ticks, int nextCooldown) {
         this.entityData.set(WINDUP, ticks);
         this.cooldown = nextCooldown;
-        if (kind == ZombieType.SMASHER || kind == ZombieType.BUTCHER) playSound(SoundEvents.RAVAGER_ROAR, 1.2F, 0.7F);
-        if (kind == ZombieType.SCREAMER) playSound(SoundEvents.WARDEN_SNIFF, 2F, 1.6F);
+        if (kind == ZombieType.SMASHER) playSound(ModSounds.get("smasher.charge"), 1.6F, 1F);
+        if (kind == ZombieType.BUTCHER) playSound(ModSounds.get(random.nextInt(3) == 0 ? "butcher.roar" : "butcher.hook"), 2F, 1F);
+        if (kind == ZombieType.SCREAMER) playSound(ModSounds.get("screamer.inhale"), 1.6F, 1F);
     }
 
     private void release(ServerLevel level, @Nullable LivingEntity target) {
         switch (kind) {
             case SCREAMER -> {
-                playSound(SoundEvents.GHAST_SCREAM, 4F, 0.6F);
+                playSound(ModSounds.get("screamer.scream"), 2.5F, 1F);
+                wakeAround(level, position(), 48);
                 level.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 1, 0, 0, 0, 0);
                 WaveManager.addNoise(level, blockPosition(), 150);
                 WaveManager.spawnRunnersAround(level, blockPosition(), 8, tier);
             }
             case SPITTER -> {
                 if (target == null) return;
-                playSound(SoundEvents.LLAMA_SPIT, 1.5F, 0.6F);
+                playSound(ModSounds.get("spitter.spit"), 1.5F, 1F);
                 Vec3 from = getEyePosition();
                 Vec3 to = target.position();
                 for (int i = 1; i <= 10; i++) {
@@ -246,7 +282,7 @@ public class HordeZombie extends Monster {
                 target.setDeltaMovement(v.x, 0.35, v.z);
                 target.hurtMarked = true;
                 target.hurt(damageSources().mobAttack(this), 4F);
-                playSound(SoundEvents.CHAIN_BREAK, 2F, 0.6F);
+                playSound(ModSounds.get("butcher.hook"), 2F, 0.8F);
             }
             default -> {
             }
@@ -255,6 +291,7 @@ public class HordeZombie extends Monster {
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        playSound(ModSounds.get(kind.id + ".attack"), 1F, getVoicePitch());
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof ServerPlayer p) Infection.roll(p, kind.infection);
         return hit;
@@ -263,6 +300,7 @@ public class HordeZombie extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean head = headshot;
+        if (!level().isClientSide) wake();
         if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker) {
             if (kind == ZombieType.ARMORED && !head) amount *= 0.5F;
             if (kind == ZombieType.SMASHER) {
@@ -300,6 +338,8 @@ public class HordeZombie extends Monster {
         if (kind.mutant() || random.nextFloat() < 0.08F) spawnAtLocation(DeadHorizon.TISSUE.get());
         if (kind.mutant() && random.nextFloat() < 0.30F) spawnAtLocation(DeadHorizon.PARTS.get());
         if (kind == ZombieType.BUTCHER) {
+            Skin[] skins = Skin.values();
+            spawnAtLocation(DeadHorizon.SKINS.get(skins[random.nextInt(skins.length)]).get());
             spawnAtLocation(DeadHorizon.GENE_CORE.get());
             spawnAtLocation(DeadHorizon.FRAME2.get());
             spawnAtLocation(new ItemStack(DeadHorizon.STEEL.get(), 12));
@@ -337,35 +377,51 @@ public class HordeZombie extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return switch (kind) {
-            case SMASHER, BUTCHER -> SoundEvents.RAVAGER_AMBIENT;
-            case LEAPER -> SoundEvents.SPIDER_AMBIENT;
-            case BOMBER -> SoundEvents.CREEPER_PRIMED;
-            case SCREAMER -> SoundEvents.ENDERMAN_STARE;
-            case ARMORED -> SoundEvents.HUSK_AMBIENT;
-            default -> SoundEvents.ZOMBIE_AMBIENT;
-        };
+        return ModSounds.get(kind.id + ".ambient");
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return asleep() ? 420 : getTarget() != null ? 70 : 130;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ZOMBIE_HURT;
+        return ModSounds.get(kind.id + ".hurt");
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ZOMBIE_DEATH;
+        return ModSounds.get(kind.id + ".death");
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        boolean heavy = kind == ZombieType.SMASHER || kind == ZombieType.BUTCHER;
+        playSound(ModSounds.get(kind.step), heavy ? 1.4F : 0.45F, 0.9F + random.nextFloat() * 0.2F);
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return asleep() ? 0.35F : 1F;
+    }
+
+    @Override
+    public void jumpFromGround() {
+        super.jumpFromGround();
+        if (kind == ZombieType.LEAPER) playSound(ModSounds.get("leaper.leap"), 1F, getVoicePitch());
     }
 
     @Override
     public float getVoicePitch() {
-        return (kind == ZombieType.SMASHER || kind == ZombieType.BUTCHER ? 0.6F : 0.8F) + random.nextFloat() * 0.25F;
+        return 0.88F + random.nextFloat() * 0.24F;
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("DhTier", tier);
+        tag.putBoolean("DhAsleep", asleep());
         tag.putBoolean("DhWave", wave);
         tag.putFloat("DhDivisor", damageDivisor);
         tag.put("DhStash", stash);
@@ -376,6 +432,7 @@ public class HordeZombie extends Monster {
         super.readAdditionalSaveData(tag);
         if (tag.contains("DhTier")) tier = tag.getInt("DhTier");
         wave = tag.getBoolean("DhWave");
+        setAsleep(tag.getBoolean("DhAsleep"));
         if (tag.contains("DhDivisor")) damageDivisor = tag.getFloat("DhDivisor");
         stash = tag.getList("DhStash", Tag.TAG_COMPOUND);
     }

@@ -6,6 +6,10 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -36,11 +40,60 @@ public class WorldData extends SavedData {
     public double angle;
     public double noise;
     public int ambushCooldown;
+    public final List<Pois.Poi> pois = new ArrayList<>();
+    public long nextDrop;
+    @Nullable
+    public BlockPos dropPos;
+    /** Bumped on every change so clients can be told. */
+    public int storageVersion = 1;
+    public final SimpleContainer storage = new SimpleContainer(54) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            storageVersion++;
+            setDirty();
+        }
+
+        @Override
+        public boolean stillValid(Player p) {
+            return core != null && p.blockPosition().distSqr(core) < 100;
+        }
+    };
     private final Map<Long, Integer> damage = new HashMap<>();
 
     public static WorldData get(ServerLevel any) {
         ServerLevel level = any.getServer().getLevel(Level.OVERWORLD);
         return (level == null ? any : level).getDataStorage().computeIfAbsent(WorldData::load, WorldData::new, "deadhorizon");
+    }
+
+    public boolean inBase(Player p) {
+        return core != null && DeadHorizon.isOverworld(p.level()) && p.blockPosition().distSqr(core) < Math.pow(CoreBlock.radius(coreLevel), 2);
+    }
+
+    public int countStored(Item what) {
+        int n = 0;
+        for (int i = 0; i < storage.getContainerSize(); i++) if (GunItem.matches(storage.getItem(i), what)) n += storage.getItem(i).getCount();
+        return n;
+    }
+
+    public void takeStored(Item what, int count) {
+        for (int i = 0; i < storage.getContainerSize() && count > 0; i++) {
+            ItemStack s = storage.getItem(i);
+            if (!GunItem.matches(s, what)) continue;
+            int n = Math.min(count, s.getCount());
+            storage.removeItem(i, n);
+            count -= n;
+        }
+    }
+
+    /** The price of losing the core. */
+    public void loseStorage(net.minecraft.util.RandomSource r, float share) {
+        for (int i = 0; i < storage.getContainerSize(); i++) {
+            ItemStack s = storage.getItem(i);
+            int lost = 0;
+            for (int k = 0; k < s.getCount(); k++) if (r.nextFloat() < share) lost++;
+            if (lost > 0) storage.removeItem(i, lost);
+        }
     }
 
     public int damageAt(BlockPos p) {
@@ -75,6 +128,16 @@ public class WorldData extends SavedData {
         d.angle = t.getDouble("Angle");
         d.noise = t.getDouble("Noise");
         d.ambushCooldown = t.getInt("AmbushCooldown");
+        for (Tag x : t.getList("Storage", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            d.storage.setItem(c.getInt("Slot"), ItemStack.of(c));
+        }
+        for (Tag x : t.getList("Pois", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            d.pois.add(new Pois.Poi(c.getString("Id"), c.getInt("X"), c.getInt("Z"), c.getBoolean("Found")));
+        }
+        d.nextDrop = t.getLong("NextDrop");
+        if (t.contains("DropPos")) d.dropPos = BlockPos.of(t.getLong("DropPos"));
         long[] keys = t.getLongArray("DamagePos");
         int[] vals = t.getIntArray("DamageVal");
         for (int i = 0; i < Math.min(keys.length, vals.length); i++) d.damage.put(keys[i], vals[i]);
@@ -103,12 +166,32 @@ public class WorldData extends SavedData {
         t.putDouble("Angle", angle);
         t.putDouble("Noise", noise);
         t.putInt("AmbushCooldown", ambushCooldown);
+        ListTag stored = new ListTag();
+        for (int i = 0; i < storage.getContainerSize(); i++) {
+            if (storage.getItem(i).isEmpty()) continue;
+            CompoundTag c = storage.getItem(i).save(new CompoundTag());
+            c.putInt("Slot", i);
+            stored.add(c);
+        }
+        t.put("Storage", stored);
+        ListTag places = new ListTag();
+        for (Pois.Poi p : pois) {
+            CompoundTag c = new CompoundTag();
+            c.putString("Id", p.id);
+            c.putInt("X", p.x);
+            c.putInt("Z", p.z);
+            c.putBoolean("Found", p.found);
+            places.add(c);
+        }
+        t.put("Pois", places);
+        t.putLong("NextDrop", nextDrop);
+        if (dropPos != null) t.putLong("DropPos", dropPos.asLong());
         long[] keys = new long[damage.size()];
         int[] vals = new int[damage.size()];
-        int i = 0;
+        int n = 0;
         for (Map.Entry<Long, Integer> e : damage.entrySet()) {
-            keys[i] = e.getKey();
-            vals[i++] = e.getValue();
+            keys[n] = e.getKey();
+            vals[n++] = e.getValue();
         }
         t.putLongArray("DamagePos", keys);
         t.putIntArray("DamageVal", vals);

@@ -1,6 +1,1 @@
-{
- "parent": "minecraft:item/generated",
- "textures": {
-  "layer0": "deadhorizon:item/gun_frame_2"
- }
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"deadhorizon:item/gun_frame_2"}}

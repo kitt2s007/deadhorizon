@@ -35,9 +35,9 @@ public final class WaveManager {
         return day < 4 ? 1 : day < 10 ? 2 : day < 21 ? 3 : 4;
     }
 
-    /** Zombies on a given night for one player: 12, 16, 20 ... up to 110. */
+    /** Zombies on a given night for one player: 6, 10, 14 ... up to 110. */
     public static int nightSize(int night) {
-        return Math.min(110, 8 + 4 * Math.max(1, night));
+        return Math.min(110, 2 + 4 * Math.max(1, night));
     }
 
     /** True while tonight's wave has not happened yet. */
@@ -68,6 +68,7 @@ public final class WaveManager {
             level.setDayTime(level.getDayTime() - 1); // time stands still on an empty server
             return;
         }
+        Airdrop.tick(level, d, players);
         if (level.getGameTime() % 20 == 0) {
             if (d.state == State.IDLE) d.noise = Math.max(0, d.noise - 5);
             if (d.ambushCooldown > 0) d.ambushCooldown--;
@@ -143,7 +144,7 @@ public final class WaveManager {
                 Component.translatable("dir.deadhorizon." + compass(d.angle))).withStyle(ChatFormatting.GOLD));
     }
 
-    private static String compass(double angle) {
+    static String compass(double angle) {
         double dx = Math.cos(angle), dz = Math.sin(angle);
         return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
     }
@@ -239,10 +240,11 @@ public final class WaveManager {
         d.setDirty();
         BlockPos p = d.core;
         if (d.coreHp > 0) {
-            if (level.random.nextInt(4) == 0) level.playSound(null, p, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, 0.6F);
+            if (level.random.nextInt(4) == 0) level.playSound(null, p, ModSounds.get("core.hit"), SoundSource.BLOCKS, 1.5F, 1F);
             return;
         }
         d.coreLevel = Math.max(1, d.coreLevel - 1);
+        d.loseStorage(level.random, 0.4F);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0, 0, 0, 0);
         level.playSound(null, p, SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 1F, 0.8F);
         say(level, Component.translatable("msg.deadhorizon.core_lost").withStyle(ChatFormatting.DARK_RED));
@@ -264,11 +266,16 @@ public final class WaveManager {
         ServerLevel level = p.serverLevel();
         WorldData d = WorldData.get(level);
         if (d.core == null || !DeadHorizon.isOverworld(level) || p.blockPosition().distSqr(d.core) > 64) return;
+        if (action == 2) {
+            p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, inv, d.storage),
+                    Component.translatable("gui.deadhorizon.storage")));
+            return;
+        }
         if (action == 0 && d.coreLevel < 5) {
             if (!Cost.pay(p, upgradeCost(d.coreLevel + 1))) return;
             d.coreLevel++;
             d.coreHp = CoreBlock.hp(d.coreLevel);
-            level.playSound(null, d.core, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1F, 1F);
+            level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1F, 1F);
         } else if (action == 1 && d.coreHp < CoreBlock.hp(d.coreLevel)) {
             if (!Cost.pay(p, Cost.of(DeadHorizon.SCRAP.get(), 5))) return;
             d.coreHp = Math.min(CoreBlock.hp(d.coreLevel), d.coreHp + 150);
@@ -297,8 +304,7 @@ public final class WaveManager {
     }
 
     private static void siren(ServerLevel level, BlockPos p) {
-        level.playSound(null, p, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 6F, 0.5F);
-        level.playSound(null, p, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.5F);
+        level.playSound(null, p, ModSounds.get("siren"), SoundSource.HOSTILE, 8F, 1F);
     }
 
     private static void say(ServerLevel level, Component c) {

@@ -5,7 +5,10 @@ import com.deadhorizon.DeadHorizon;
 import com.deadhorizon.GunItem;
 import com.deadhorizon.GunType;
 import com.deadhorizon.Net;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -45,6 +48,10 @@ public final class ClientEvents {
         LocalPlayer p = mc.player;
         if (p == null || mc.isPaused()) return;
         clock++;
+        MapCache.tick();
+        Ambience.tick();
+        while (ClientSetup.MAP.consumeClick()) if (mc.screen == null) mc.setScreen(new MapScreen());
+        p.setForcedPose(ClientState.current != null && ClientState.current.downed() > 0 ? net.minecraft.world.entity.Pose.SWIMMING : null);
         while (ClientSetup.RELOAD.consumeClick()) Net.toServer(new Net.Reload());
         ItemStack stack = p.getMainHandItem();
         if (mc.screen != null || !(stack.getItem() instanceof GunItem item) || !mc.options.keyAttack.isDown()) return;
@@ -53,6 +60,7 @@ public final class ClientEvents {
         GunType g = item.gun;
         if (GunItem.ammo(stack) > 0 && clock >= nextShot) {
             nextShot = Math.max(clock, nextShot) + g.ticksPerShot();
+            GunFx.shot(g);
             float kick = Math.min(3.5F, 0.25F + g.damage * g.pellets * 0.035F) * (aiming() ? 0.6F : 1F);
             p.setXRot(p.getXRot() - kick);
             p.setYRot(p.getYRot() + (p.getRandom().nextFloat() - 0.5F) * kick * 0.5F);
@@ -65,8 +73,34 @@ public final class ClientEvents {
             e.setNewFovModifier(e.getNewFovModifier() * (g.gun.range >= 90 ? 0.3F : 0.65F));
     }
 
+    /** Hides the gun behind a scope and keeps the aim animation running. */
+    @SubscribeEvent
+    public static void hand(net.minecraftforge.client.event.RenderHandEvent e) {
+        if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) GunFx.frame();
+        if (GunFx.scoped()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void crosshair(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) {
+        if (e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()) && (GunFx.scoped() || aiming())) e.setCanceled(true);
+    }
+
+    /** What it does, how to use it, where to find it. */
+    @SubscribeEvent
+    public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
+        if (!id.getNamespace().equals(DeadHorizon.ID)) return;
+        String k = "tip.deadhorizon." + id.getPath();
+        var lines = e.getToolTip();
+        int at = Math.min(1, lines.size());
+        if (I18n.exists(k + ".info")) lines.add(at++, Component.translatable(k + ".info").withStyle(ChatFormatting.GRAY));
+        if (I18n.exists(k + ".use")) lines.add(at++, Component.translatable("tip.deadhorizon.use", Component.translatable(k + ".use")).withStyle(ChatFormatting.DARK_AQUA));
+        if (I18n.exists(k + ".from")) lines.add(at, Component.translatable("tip.deadhorizon.from", Component.translatable(k + ".from")).withStyle(ChatFormatting.GOLD));
+    }
+
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
-        ClientState.current = null;
+        ClientState.clear();
+        MapCache.clear();
     }
 }

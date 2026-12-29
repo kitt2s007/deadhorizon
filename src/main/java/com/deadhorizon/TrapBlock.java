@@ -32,6 +32,6 @@ public class TrapBlock extends Block {
         if (!(entity instanceof LivingEntity)) return;
         if (slows) entity.makeStuckInBlock(state, new Vec3(0.5, 0.75, 0.5));
         if (level.isClientSide || entity instanceof Player) return;
-        entity.hurt(level.damageSources().cactus(), slows ? 1F : 6F);
+        entity.hurt(level.damageSources().cactus(), slows ? 2F : 9F);
     }
 }

@@ -1,0 +1,1121 @@
+{
+ "walker.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:walker/ambient0"
+   },
+   {
+    "name": "deadhorizon:walker/ambient1"
+   },
+   {
+    "name": "deadhorizon:walker/ambient2"
+   },
+   {
+    "name": "deadhorizon:walker/ambient3"
+   }
+  ]
+ },
+ "runner.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/ambient0"
+   },
+   {
+    "name": "deadhorizon:runner/ambient1"
+   },
+   {
+    "name": "deadhorizon:runner/ambient2"
+   },
+   {
+    "name": "deadhorizon:runner/ambient3"
+   }
+  ]
+ },
+ "swarmer.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:swarmer/ambient0"
+   },
+   {
+    "name": "deadhorizon:swarmer/ambient1"
+   },
+   {
+    "name": "deadhorizon:swarmer/ambient2"
+   },
+   {
+    "name": "deadhorizon:swarmer/ambient3"
+   }
+  ]
+ },
+ "armored.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/ambient0"
+   },
+   {
+    "name": "deadhorizon:armored/ambient1"
+   },
+   {
+    "name": "deadhorizon:armored/ambient2"
+   },
+   {
+    "name": "deadhorizon:armored/ambient3"
+   }
+  ]
+ },
+ "screamer.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/ambient0"
+   },
+   {
+    "name": "deadhorizon:screamer/ambient1"
+   },
+   {
+    "name": "deadhorizon:screamer/ambient2"
+   },
+   {
+    "name": "deadhorizon:screamer/ambient3"
+   }
+  ]
+ },
+ "spitter.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/ambient0"
+   },
+   {
+    "name": "deadhorizon:spitter/ambient1"
+   },
+   {
+    "name": "deadhorizon:spitter/ambient2"
+   },
+   {
+    "name": "deadhorizon:spitter/ambient3"
+   }
+  ]
+ },
+ "leaper.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/ambient0"
+   },
+   {
+    "name": "deadhorizon:leaper/ambient1"
+   },
+   {
+    "name": "deadhorizon:leaper/ambient2"
+   },
+   {
+    "name": "deadhorizon:leaper/ambient3"
+   }
+  ]
+ },
+ "bomber.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:bomber/ambient0"
+   },
+   {
+    "name": "deadhorizon:bomber/ambient1"
+   },
+   {
+    "name": "deadhorizon:bomber/ambient2"
+   },
+   {
+    "name": "deadhorizon:bomber/ambient3"
+   }
+  ]
+ },
+ "smasher.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/ambient0"
+   },
+   {
+    "name": "deadhorizon:smasher/ambient1"
+   },
+   {
+    "name": "deadhorizon:smasher/ambient2"
+   },
+   {
+    "name": "deadhorizon:smasher/ambient3"
+   }
+  ]
+ },
+ "butcher.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/ambient0"
+   },
+   {
+    "name": "deadhorizon:butcher/ambient1"
+   },
+   {
+    "name": "deadhorizon:butcher/ambient2"
+   },
+   {
+    "name": "deadhorizon:butcher/ambient3"
+   }
+  ]
+ },
+ "walker.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:walker/attack0"
+   },
+   {
+    "name": "deadhorizon:walker/attack1"
+   },
+   {
+    "name": "deadhorizon:walker/attack2"
+   }
+  ]
+ },
+ "walker.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:walker/hurt0"
+   },
+   {
+    "name": "deadhorizon:walker/hurt1"
+   },
+   {
+    "name": "deadhorizon:walker/hurt2"
+   }
+  ]
+ },
+ "walker.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:walker/death0"
+   },
+   {
+    "name": "deadhorizon:walker/death1"
+   }
+  ]
+ },
+ "runner.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/attack0"
+   },
+   {
+    "name": "deadhorizon:runner/attack1"
+   },
+   {
+    "name": "deadhorizon:runner/attack2"
+   }
+  ]
+ },
+ "runner.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/hurt0"
+   },
+   {
+    "name": "deadhorizon:runner/hurt1"
+   },
+   {
+    "name": "deadhorizon:runner/hurt2"
+   }
+  ]
+ },
+ "runner.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/death0"
+   },
+   {
+    "name": "deadhorizon:runner/death1"
+   }
+  ]
+ },
+ "swarmer.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:swarmer/attack0"
+   },
+   {
+    "name": "deadhorizon:swarmer/attack1"
+   },
+   {
+    "name": "deadhorizon:swarmer/attack2"
+   }
+  ]
+ },
+ "swarmer.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:swarmer/hurt0"
+   },
+   {
+    "name": "deadhorizon:swarmer/hurt1"
+   },
+   {
+    "name": "deadhorizon:swarmer/hurt2"
+   }
+  ]
+ },
+ "swarmer.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:swarmer/death0"
+   },
+   {
+    "name": "deadhorizon:swarmer/death1"
+   }
+  ]
+ },
+ "armored.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/attack0"
+   },
+   {
+    "name": "deadhorizon:armored/attack1"
+   },
+   {
+    "name": "deadhorizon:armored/attack2"
+   }
+  ]
+ },
+ "armored.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/hurt0"
+   },
+   {
+    "name": "deadhorizon:armored/hurt1"
+   },
+   {
+    "name": "deadhorizon:armored/hurt2"
+   }
+  ]
+ },
+ "armored.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/death0"
+   },
+   {
+    "name": "deadhorizon:armored/death1"
+   }
+  ]
+ },
+ "screamer.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/attack0"
+   },
+   {
+    "name": "deadhorizon:screamer/attack1"
+   },
+   {
+    "name": "deadhorizon:screamer/attack2"
+   }
+  ]
+ },
+ "screamer.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/hurt0"
+   },
+   {
+    "name": "deadhorizon:screamer/hurt1"
+   },
+   {
+    "name": "deadhorizon:screamer/hurt2"
+   }
+  ]
+ },
+ "screamer.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/death0"
+   },
+   {
+    "name": "deadhorizon:screamer/death1"
+   }
+  ]
+ },
+ "spitter.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/attack0"
+   },
+   {
+    "name": "deadhorizon:spitter/attack1"
+   },
+   {
+    "name": "deadhorizon:spitter/attack2"
+   }
+  ]
+ },
+ "spitter.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/hurt0"
+   },
+   {
+    "name": "deadhorizon:spitter/hurt1"
+   },
+   {
+    "name": "deadhorizon:spitter/hurt2"
+   }
+  ]
+ },
+ "spitter.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/death0"
+   },
+   {
+    "name": "deadhorizon:spitter/death1"
+   }
+  ]
+ },
+ "leaper.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/attack0"
+   },
+   {
+    "name": "deadhorizon:leaper/attack1"
+   },
+   {
+    "name": "deadhorizon:leaper/attack2"
+   }
+  ]
+ },
+ "leaper.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/hurt0"
+   },
+   {
+    "name": "deadhorizon:leaper/hurt1"
+   },
+   {
+    "name": "deadhorizon:leaper/hurt2"
+   }
+  ]
+ },
+ "leaper.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/death0"
+   },
+   {
+    "name": "deadhorizon:leaper/death1"
+   }
+  ]
+ },
+ "bomber.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:bomber/attack0"
+   },
+   {
+    "name": "deadhorizon:bomber/attack1"
+   },
+   {
+    "name": "deadhorizon:bomber/attack2"
+   }
+  ]
+ },
+ "bomber.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:bomber/hurt0"
+   },
+   {
+    "name": "deadhorizon:bomber/hurt1"
+   },
+   {
+    "name": "deadhorizon:bomber/hurt2"
+   }
+  ]
+ },
+ "bomber.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:bomber/death0"
+   },
+   {
+    "name": "deadhorizon:bomber/death1"
+   }
+  ]
+ },
+ "smasher.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/attack0"
+   },
+   {
+    "name": "deadhorizon:smasher/attack1"
+   },
+   {
+    "name": "deadhorizon:smasher/attack2"
+   }
+  ]
+ },
+ "smasher.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/hurt0"
+   },
+   {
+    "name": "deadhorizon:smasher/hurt1"
+   },
+   {
+    "name": "deadhorizon:smasher/hurt2"
+   }
+  ]
+ },
+ "smasher.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/death0"
+   },
+   {
+    "name": "deadhorizon:smasher/death1"
+   }
+  ]
+ },
+ "butcher.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/attack0"
+   },
+   {
+    "name": "deadhorizon:butcher/attack1"
+   },
+   {
+    "name": "deadhorizon:butcher/attack2"
+   }
+  ]
+ },
+ "butcher.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/hurt0"
+   },
+   {
+    "name": "deadhorizon:butcher/hurt1"
+   },
+   {
+    "name": "deadhorizon:butcher/hurt2"
+   }
+  ]
+ },
+ "butcher.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/death0"
+   },
+   {
+    "name": "deadhorizon:butcher/death1"
+   }
+  ]
+ },
+ "step.drag": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/drag0"
+   },
+   {
+    "name": "deadhorizon:step/drag1"
+   },
+   {
+    "name": "deadhorizon:step/drag2"
+   },
+   {
+    "name": "deadhorizon:step/drag3"
+   },
+   {
+    "name": "deadhorizon:step/drag4"
+   }
+  ]
+ },
+ "step.run": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/run0"
+   },
+   {
+    "name": "deadhorizon:step/run1"
+   },
+   {
+    "name": "deadhorizon:step/run2"
+   },
+   {
+    "name": "deadhorizon:step/run3"
+   },
+   {
+    "name": "deadhorizon:step/run4"
+   }
+  ]
+ },
+ "step.armor": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/armor0"
+   },
+   {
+    "name": "deadhorizon:step/armor1"
+   },
+   {
+    "name": "deadhorizon:step/armor2"
+   },
+   {
+    "name": "deadhorizon:step/armor3"
+   },
+   {
+    "name": "deadhorizon:step/armor4"
+   }
+  ]
+ },
+ "step.crawl": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/crawl0"
+   },
+   {
+    "name": "deadhorizon:step/crawl1"
+   },
+   {
+    "name": "deadhorizon:step/crawl2"
+   },
+   {
+    "name": "deadhorizon:step/crawl3"
+   },
+   {
+    "name": "deadhorizon:step/crawl4"
+   }
+  ]
+ },
+ "step.wet": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/wet0"
+   },
+   {
+    "name": "deadhorizon:step/wet1"
+   },
+   {
+    "name": "deadhorizon:step/wet2"
+   },
+   {
+    "name": "deadhorizon:step/wet3"
+   },
+   {
+    "name": "deadhorizon:step/wet4"
+   }
+  ]
+ },
+ "step.heavy": {
+  "sounds": [
+   {
+    "name": "deadhorizon:step/heavy0"
+   },
+   {
+    "name": "deadhorizon:step/heavy1"
+   },
+   {
+    "name": "deadhorizon:step/heavy2"
+   },
+   {
+    "name": "deadhorizon:step/heavy3"
+   },
+   {
+    "name": "deadhorizon:step/heavy4"
+   }
+  ]
+ },
+ "screamer.inhale": {
+  "subtitle": "sub.deadhorizon.inhale",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/inhale0"
+   },
+   {
+    "name": "deadhorizon:screamer/inhale1"
+   }
+  ]
+ },
+ "screamer.scream": {
+  "subtitle": "sub.deadhorizon.scream",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/scream0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:screamer/scream1",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "swarmer.climb": {
+  "subtitle": "sub.deadhorizon.climb",
+  "sounds": [
+   {
+    "name": "deadhorizon:swarmer/climb0"
+   },
+   {
+    "name": "deadhorizon:swarmer/climb1"
+   }
+  ]
+ },
+ "leaper.leap": {
+  "subtitle": "sub.deadhorizon.leap",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/leap0"
+   },
+   {
+    "name": "deadhorizon:leaper/leap1"
+   }
+  ]
+ },
+ "smasher.charge": {
+  "subtitle": "sub.deadhorizon.charge",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/charge0",
+    "attenuation_distance": 40
+   },
+   {
+    "name": "deadhorizon:smasher/charge1",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "butcher.hook": {
+  "subtitle": "sub.deadhorizon.hook",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/hook0",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "deadhorizon:butcher/hook1",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "butcher.roar": {
+  "subtitle": "sub.deadhorizon.roar",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/roar0",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "deadhorizon:butcher/roar1",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "spitter.spit": {
+  "subtitle": "sub.deadhorizon.spit",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/spit0"
+   },
+   {
+    "name": "deadhorizon:spitter/spit1"
+   }
+  ]
+ },
+ "zombie.alert": {
+  "subtitle": "sub.deadhorizon.alert",
+  "sounds": [
+   {
+    "name": "deadhorizon:zombie/alert0"
+   },
+   {
+    "name": "deadhorizon:zombie/alert1"
+   }
+  ]
+ },
+ "gun.pistol": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/pistol0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/pistol1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/pistol2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.magnum": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/magnum0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/magnum1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/magnum2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.smg": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/smg0",
+    "attenuation_distance": 40
+   },
+   {
+    "name": "deadhorizon:gun/smg1",
+    "attenuation_distance": 40
+   },
+   {
+    "name": "deadhorizon:gun/smg2",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gun.rifle": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/rifle0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/rifle1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/rifle2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.battle": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/battle0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/battle1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/battle2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.sniper": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/sniper0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/sniper1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/sniper2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.heavy": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/heavy0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/heavy1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/heavy2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.shotgun": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/shotgun0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/shotgun1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:gun/shotgun2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "gun.minigun": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/minigun0",
+    "attenuation_distance": 40
+   },
+   {
+    "name": "deadhorizon:gun/minigun1",
+    "attenuation_distance": 40
+   },
+   {
+    "name": "deadhorizon:gun/minigun2",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gun.suppressed": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/suppressed0"
+   },
+   {
+    "name": "deadhorizon:gun/suppressed1"
+   },
+   {
+    "name": "deadhorizon:gun/suppressed2"
+   }
+  ]
+ },
+ "gun.crossbow": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/crossbow0"
+   },
+   {
+    "name": "deadhorizon:gun/crossbow1"
+   },
+   {
+    "name": "deadhorizon:gun/crossbow2"
+   }
+  ]
+ },
+ "skin.crystal": {
+  "sounds": [
+   {
+    "name": "deadhorizon:skin/crystal0"
+   },
+   {
+    "name": "deadhorizon:skin/crystal1"
+   },
+   {
+    "name": "deadhorizon:skin/crystal2"
+   }
+  ]
+ },
+ "skin.dragon": {
+  "sounds": [
+   {
+    "name": "deadhorizon:skin/dragon0"
+   },
+   {
+    "name": "deadhorizon:skin/dragon1"
+   },
+   {
+    "name": "deadhorizon:skin/dragon2"
+   }
+  ]
+ },
+ "skin.neon": {
+  "sounds": [
+   {
+    "name": "deadhorizon:skin/neon0"
+   },
+   {
+    "name": "deadhorizon:skin/neon1"
+   },
+   {
+    "name": "deadhorizon:skin/neon2"
+   }
+  ]
+ },
+ "skin.frost": {
+  "sounds": [
+   {
+    "name": "deadhorizon:skin/frost0"
+   },
+   {
+    "name": "deadhorizon:skin/frost1"
+   },
+   {
+    "name": "deadhorizon:skin/frost2"
+   }
+  ]
+ },
+ "gun.reload_out": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/reload_out0"
+   }
+  ]
+ },
+ "gun.reload_in": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/reload_in0"
+   }
+  ]
+ },
+ "gun.empty": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/empty0"
+   }
+  ]
+ },
+ "siren": {
+  "subtitle": "sub.deadhorizon.siren",
+  "sounds": [
+   {
+    "name": "deadhorizon:siren0",
+    "attenuation_distance": 160
+   }
+  ]
+ },
+ "ambient.wind": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ambient/wind0",
+    "stream": true
+   },
+   {
+    "name": "deadhorizon:ambient/wind1",
+    "stream": true
+   },
+   {
+    "name": "deadhorizon:ambient/wind2",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.far": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ambient/far0"
+   },
+   {
+    "name": "deadhorizon:ambient/far1"
+   },
+   {
+    "name": "deadhorizon:ambient/far2"
+   }
+  ]
+ },
+ "heartbeat": {
+  "sounds": [
+   {
+    "name": "deadhorizon:heartbeat0"
+   }
+  ]
+ },
+ "airdrop.plane": {
+  "subtitle": "sub.deadhorizon.plane",
+  "sounds": [
+   {
+    "name": "deadhorizon:airdrop/plane0",
+    "attenuation_distance": 200
+   }
+  ]
+ },
+ "airdrop.land": {
+  "sounds": [
+   {
+    "name": "deadhorizon:airdrop/land0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "ui.craft": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ui/craft0"
+   }
+  ]
+ },
+ "ui.equip": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ui/equip0"
+   }
+  ]
+ },
+ "core.hit": {
+  "sounds": [
+   {
+    "name": "deadhorizon:core/hit0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:core/hit1",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "core.level": {
+  "sounds": [
+   {
+    "name": "deadhorizon:core/level0"
+   }
+  ]
+ }
+}

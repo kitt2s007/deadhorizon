@@ -42,6 +42,9 @@ public final class GameEvents {
     public static void playerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         GunItem.tickReload(p);
+        Downed.tick(p);
+        if (p.tickCount % 20 == 7) Net.syncStorage(p);
+        if (p.tickCount % 60 == 11) Pois.scan(p);
         if (p.tickCount % 20 == 0) Infection.tick(p);
         if (p.tickCount % 10 == 0) Net.sendState(p);
     }
@@ -61,11 +64,12 @@ public final class GameEvents {
             d.setDirty();
             p.sendSystemMessage(Component.translatable("msg.deadhorizon.welcome"));
         }
+        Net.forget(p);
+        Net.sendPois(p, d, "");
         if (Config.STARTER_KIT.get() && !d.kits.contains(id)) {
-            boolean first = d.kits.isEmpty();
             d.kits.add(id);
             d.setDirty();
-            kit(p, first && d.core == null);
+            starter(p);
             p.sendSystemMessage(Component.translatable("msg.deadhorizon.kit"));
         }
     }
@@ -109,8 +113,38 @@ public final class GameEvents {
         e.setCanceled(true);
     }
 
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.getPersistentData().getBoolean("dhTurned")) return;
+        if (Downed.tryDown(p)) e.setCanceled(true);
+        else Downed.clear(p);
+    }
+
+    /** A downed player cannot be finished off, only bleed out. */
+    @SubscribeEvent
+    public static void attacked(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && Downed.is(p) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true);
+        if (e.getSource().getEntity() instanceof ServerPlayer a && Downed.is(a)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getNewTarget() instanceof ServerPlayer p && Downed.is(p)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void interact(net.minecraftforge.event.entity.player.PlayerInteractEvent e) {
+        if (e.isCancelable() && e.getEntity() instanceof ServerPlayer p && Downed.is(p)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && Downed.is(p)) Downed.clear(p);
+    }
+
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
+        Airdrop.reset();
         GunItem.clearState();
         WaveManager.alive = 0;
     }
@@ -132,11 +166,15 @@ public final class GameEvents {
                     c.getSource().sendSuccess(() -> Component.literal(text), false);
                     return 1;
                 }))
+                .then(Commands.literal("airdrop").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    return Airdrop.launch(p.serverLevel(), WorldData.get(p.serverLevel()), p) ? 1 : 0;
+                }))
                 .then(Commands.literal("infect").executes(c -> {
                     Infection.infect(c.getSource().getPlayerOrException());
                     return 1;
                 }))
-                .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException(), true)))
+                .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("corelevel").then(Commands.argument("level", IntegerArgumentType.integer(1, 5)).executes(c -> {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     d.coreLevel = IntegerArgumentType.getInteger(c, "level");
@@ -168,13 +206,23 @@ public final class GameEvents {
         return found.size();
     }
 
-    private static int kit(ServerPlayer p, boolean base) {
-        if (base) {
-            give(p, DeadHorizon.CORE.get(), 1);
-            give(p, DeadHorizon.GUN_BENCH.get(), 1);
-            give(p, DeadHorizon.SCRAP_BENCH.get(), 1);
-            give(p, DeadHorizon.MED_BENCH.get(), 1);
-        }
+    /** Just enough to stay alive until the first loot run. */
+    private static void starter(ServerPlayer p) {
+        ItemStack gun = new ItemStack(DeadHorizon.GUNS.get(GunType.P9).get());
+        GunItem.setAmmo(gun, GunType.P9.magazine);
+        if (!p.getInventory().add(gun)) p.drop(gun, false);
+        give(p, Items.WOODEN_AXE, 1);
+        give(p, DeadHorizon.AMMO_9MM.get(), 45);
+        give(p, DeadHorizon.SENTRY.get(), 1);
+        give(p, DeadHorizon.AMMO_556.get(), 60);
+    }
+
+    /** Everything needed to try the mod out, from /deadhorizon kit. */
+    private static int kit(ServerPlayer p) {
+        give(p, DeadHorizon.CORE.get(), 1);
+        give(p, DeadHorizon.GUN_BENCH.get(), 1);
+        give(p, DeadHorizon.SCRAP_BENCH.get(), 1);
+        give(p, DeadHorizon.MED_BENCH.get(), 1);
         give(p, DeadHorizon.WALLS[0].get(), 64);
         give(p, DeadHorizon.SENTRY.get(), 2);
         give(p, DeadHorizon.WRENCH.get(), 1);

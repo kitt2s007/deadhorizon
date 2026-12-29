@@ -1,0 +1,39 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:police",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:school",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:garage",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:construction",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:radio_station",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:church",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:subway",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 15,
+  "separation": 6,
+  "salt": 71202,
+  "min_distance": 300
+ }
+}

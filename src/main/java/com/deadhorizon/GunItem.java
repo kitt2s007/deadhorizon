@@ -6,7 +6,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
@@ -63,7 +62,7 @@ public class GunItem extends Item {
 
     public static void fire(ServerPlayer p, boolean aiming) {
         ItemStack stack = p.getMainHandItem();
-        if (!(stack.getItem() instanceof GunItem item) || p.isSpectator() || !p.isAlive() || RELOADS.containsKey(p.getUUID())) return;
+        if (!(stack.getItem() instanceof GunItem item) || p.isSpectator() || !p.isAlive() || Downed.is(p) || RELOADS.containsKey(p.getUUID())) return;
         GunType g = item.gun;
         double now = p.server.getTickCount();
         double next = Math.max(NEXT_SHOT.getOrDefault(p.getUUID(), 0.0), now);
@@ -86,6 +85,7 @@ public class GunItem extends Item {
         ServerLevel level = p.serverLevel();
         Vec3 from = p.getEyePosition();
         float spread = g.spread * (aiming ? 0.35F : 1F);
+        Skin skin = Skin.of(p.getMainHandItem());
         Map<LivingEntity, Float> damage = new HashMap<>();
         Map<LivingEntity, Boolean> heads = new HashMap<>();
         for (int i = 0; i < g.pellets; i++) {
@@ -114,9 +114,9 @@ public class GunItem extends Item {
             Vec3 muzzle = from.add(dir.scale(1.2)).add(0, -0.15, 0);
             if (i < 3) {
                 double len = Math.min(end.distanceTo(muzzle), 24);
-                for (double d = 1; d < len; d += 4) {
+                for (double d = 1; d < len; d += skin == null ? 4 : 1.5) {
                     Vec3 q = muzzle.add(dir.scale(d));
-                    level.sendParticles(ParticleTypes.CRIT, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                    level.sendParticles(skin == null ? ParticleTypes.CRIT : skin.trail, q.x, q.y, q.z, skin == null ? 1 : 2, 0.02, 0.02, 0.02, 0);
                 }
             }
             if (i == 0) level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
@@ -126,16 +126,28 @@ public class GunItem extends Item {
             target.invulnerableTime = 0;
             target.hurt(level.damageSources().playerAttack(p), amount);
             target.invulnerableTime = 0;
+            boolean killed = !target.isAlive();
+            Net.sendHit(p, heads.get(target), killed);
+            if (killed && skin != null) level.sendParticles(skin.trail, target.getX(), target.getY() + 1, target.getZ(), 40, 0.4, 0.7, 0.4, 0.08);
             if (g.pellets > 1) target.knockback(0.9, p.getX() - target.getX(), p.getZ() - target.getZ());
         });
-        if (g == GunType.BOLT) {
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.7F, 1.0F);
-        } else {
-            float volume = g == GunType.K45 ? 0.6F : 2.0F;
-            float pitch = g.damage * g.pellets >= 24 ? 0.6F : 1.3F;
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, volume, pitch);
-        }
+        String voice = switch (g) {
+            case P9 -> "gun.pistol";
+            case BOLT -> "gun.crossbow";
+            case PUMP, BREAKER -> "gun.shotgun";
+            case R44 -> "gun.magnum";
+            case V9 -> "gun.smg";
+            case K45 -> "gun.suppressed";
+            case A5 -> "gun.rifle";
+            case W14, N7, MG7 -> "gun.battle";
+            case LR7 -> "gun.sniper";
+            case B50 -> "gun.heavy";
+            case VULCAN -> "gun.minigun";
+        };
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(voice), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
+        if (skin != null) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("skin." + skin.id), SoundSource.PLAYERS, 0.7F, 1F);
         WaveManager.addNoise(level, p.blockPosition(), g.noise * g.ticksPerShot() / 20.0);
+        HordeZombie.wakeAround(level, p.position(), 2 + g.noise * 1.3);
     }
 
     private record Hit(LivingEntity target, Vec3 at, double dist) {}
@@ -147,13 +159,14 @@ public class GunItem extends Item {
         if (!(stack.getItem() instanceof GunItem item) || RELOADS.containsKey(p.getUUID())) return;
         if (ammo(stack) >= item.gun.magazine) return;
         if (!p.getAbilities().instabuild && count(p, item.gun.ammo.get()) == 0) {
+            if (p.tickCount % 8 == 0) p.level().playSound(null, p.blockPosition(), ModSounds.get("gun.empty"), SoundSource.PLAYERS, 0.6F, 1F);
             p.displayClientMessage(Component.translatable("msg.deadhorizon.no_ammo", item.gun.ammo.get().getDescription()), true);
             return;
         }
         int ticks = item.gun.reloadTicks();
         RELOADS.put(p.getUUID(), new Reload(p.getInventory().selected, p.server.getTickCount() + ticks));
         p.getCooldowns().addCooldown(item, ticks);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.6F, 1.5F);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.reload_out"), SoundSource.PLAYERS, 0.8F, 1F);
     }
 
     /** Called once per tick for each player. */
@@ -170,11 +183,11 @@ public class GunItem extends Item {
         int need = item.gun.magazine - ammo(stack);
         int got = p.getAbilities().instabuild ? need : take(p, item.gun.ammo.get(), need);
         setAmmo(stack, ammo(stack) + got);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.6F, 1.6F);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.reload_in"), SoundSource.PLAYERS, 0.8F, 1F);
     }
 
     /** Oak planks, white wool and cobblestone stand for any planks, wool or basic stone. */
-    private static boolean matches(ItemStack s, Item what) {
+    static boolean matches(ItemStack s, Item what) {
         if (what == Items.OAK_PLANKS) return s.is(ItemTags.PLANKS);
         if (what == Items.WHITE_WOOL) return s.is(ItemTags.WOOL);
         if (what == Items.COBBLESTONE) return s.is(ItemTags.STONE_CRAFTING_MATERIALS);
@@ -205,6 +218,11 @@ public class GunItem extends Item {
     // ---------------------------------------------------------------- item behaviour
 
     @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new com.deadhorizon.client.GunFx());
+    }
+
+    @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return false;
     }
@@ -221,7 +239,7 @@ public class GunItem extends Item {
 
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        return slotChanged || oldStack.getItem() != newStack.getItem();
+        return slotChanged || oldStack.getItem() != newStack.getItem() || Skin.of(oldStack) != Skin.of(newStack);
     }
 
     @Override
@@ -245,5 +263,8 @@ public class GunItem extends Item {
                 gun.rpm, Math.round(gun.damage * gun.pellets * gun.rpm / 60F)).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun2", ammo(stack), gun.magazine, gun.ammo.get().getDescription()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun3", gun.range, gun.noise).withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable("tip.deadhorizon.gun4").withStyle(ChatFormatting.DARK_AQUA));
+        Skin skin = Skin.of(stack);
+        if (skin != null) lines.add(Component.translatable("tip.deadhorizon.skin", Component.translatable("item.deadhorizon.skin_" + skin.id)).withStyle(s -> s.withColor(skin.color)));
     }
 }

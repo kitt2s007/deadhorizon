@@ -1,0 +1,35 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:house_a",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:house_b",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:supermarket",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:gas_station",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:bus",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:survivor_camp",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 8,
+  "separation": 3,
+  "salt": 71201,
+  "min_distance": 0
+ }
+}

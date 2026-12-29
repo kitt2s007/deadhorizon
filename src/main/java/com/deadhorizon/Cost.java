@@ -1,7 +1,9 @@
 package com.deadhorizon;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 import java.util.ArrayList;
@@ -17,9 +19,24 @@ public record Cost(Item item, int count) {
 
     public static boolean pay(Player p, List<Cost> costs) {
         if (p.getAbilities().instabuild) return true;
-        for (Cost c : costs) if (GunItem.count(p, c.item) < c.count) return false;
-        for (Cost c : costs) GunItem.take(p, c.item, c.count);
+        for (Cost c : costs) if (have(p, c.item) < c.count) return false;
+        for (Cost c : costs) {
+            int got = GunItem.take(p, c.item, c.count);
+            if (got < c.count) WorldData.get((ServerLevel) p.level()).takeStored(c.item, c.count - got);
+        }
         return true;
+    }
+
+    /** Counts the player's bag plus the core storage while inside the base. */
+    public static int have(Player p, Item item) {
+        int n = GunItem.count(p, item);
+        if (p.level() instanceof ServerLevel s) {
+            WorldData d = WorldData.get(s);
+            if (d.inBase(p)) n += d.countStored(item);
+        } else {
+            for (java.util.Map.Entry<Item, Integer> e : ClientState.storage.entrySet()) if (GunItem.matches(new ItemStack(e.getKey()), item)) n += e.getValue();
+        }
+        return n;
     }
 
     public static String text(List<Cost> costs) {

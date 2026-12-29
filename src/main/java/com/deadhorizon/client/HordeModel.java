@@ -142,6 +142,20 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
             case BUTCHER -> brute(z, walk, swing, false);
         }
 
+        if (z.asleep()) { // slumped, barely breathing, a twitch now and then
+            float sway = Mth.sin(age * 0.03F + phase) * 0.04F;
+            if (kind != ZombieType.LEAPER) {
+                chest.xRot = 0.55F + sway;
+                neck.xRot = 0.55F;
+                head.yRot = head.xRot = 0F;
+                armR.xRot = armL.xRot = -0.5F + sway;
+                armR.zRot = 0.05F;
+                armL.zRot = -0.05F;
+                foreR.xRot = foreL.xRot = -0.1F;
+            } else neck.xRot = -0.6F;
+            jaw.xRot = 0.35F;
+            return;
+        }
         if (attackTime > 0F && kind != ZombieType.LEAPER) {
             // wind up slowly, strike fast
             float hit = attackTime < 0.4F ? attackTime / 0.4F : 1F - (attackTime - 0.4F) / 0.6F;

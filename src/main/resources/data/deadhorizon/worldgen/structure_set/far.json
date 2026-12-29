@@ -1,0 +1,47 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:hospital",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:military_camp",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:heli_crash",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:lab",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:crater",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:prison",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:amusement_park",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:cargo_ship",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:skyscraper",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 20,
+  "separation": 8,
+  "salt": 71203,
+  "min_distance": 700
+ }
+}

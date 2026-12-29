@@ -42,12 +42,12 @@ public final class BenchRecipes {
         gun(l, GunType.B50, 40, 40, 14, 4, DeadHorizon.FRAME4.get(), 1, Items.SPYGLASS, 1);
         gun(l, GunType.VULCAN, 45, 40, 18, 6, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 2);
         // ammo
-        add(l, "gun_bench", DeadHorizon.AMMO_9MM.get(), 40, 1, copper, 2, scrap, 1, powder, 1);
-        add(l, "gun_bench", DeadHorizon.AMMO_12GA.get(), 16, 1, copper, 1, scrap, 1, Items.PAPER, 2, powder, 2);
+        add(l, "gun_bench", DeadHorizon.AMMO_9MM.get(), 60, 1, copper, 2, scrap, 1, powder, 1);
+        add(l, "gun_bench", DeadHorizon.AMMO_12GA.get(), 24, 1, copper, 1, scrap, 1, Items.PAPER, 2, powder, 2);
         add(l, "gun_bench", DeadHorizon.STEEL_BOLT.get(), 12, 1, steel, 1, Items.STICK, 4);
-        add(l, "gun_bench", DeadHorizon.AMMO_556.get(), 60, 1, copper, 3, scrap, 2, powder, 2);
-        add(l, "gun_bench", DeadHorizon.AMMO_MAGNUM.get(), 18, 2, copper, 2, scrap, 1, powder, 2);
-        add(l, "gun_bench", DeadHorizon.AMMO_762.get(), 40, 2, copper, 3, scrap, 3, powder, 2);
+        add(l, "gun_bench", DeadHorizon.AMMO_556.get(), 64, 1, copper, 3, scrap, 2, powder, 2);
+        add(l, "gun_bench", DeadHorizon.AMMO_MAGNUM.get(), 27, 2, copper, 2, scrap, 1, powder, 2);
+        add(l, "gun_bench", DeadHorizon.AMMO_762.get(), 60, 2, copper, 3, scrap, 3, powder, 2);
         add(l, "gun_bench", DeadHorizon.AMMO_50.get(), 10, 4, steel, 2, copper, 2, powder, 3);
         // frames
         add(l, "gun_bench", DeadHorizon.FRAME2.get(), 1, 2, steel, 8, parts, 4);
@@ -95,7 +95,7 @@ public final class BenchRecipes {
         if (!Cost.pay(p, r.costs)) return;
         ItemStack out = new ItemStack(r.result, r.count);
         if (!p.getInventory().add(out)) p.drop(out, false);
-        p.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.2F);
+        p.level().playSound(null, pos, ModSounds.get("ui.craft"), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.2F);
         p.inventoryMenu.broadcastChanges();
     }
 }
