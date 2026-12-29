@@ -36,6 +36,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void levelTick(TickEvent.LevelTickEvent e) {
         if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s && DeadHorizon.isOverworld(s)) WaveManager.tick(s);
+        if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s) Zones.tick(s);
     }
 
     @SubscribeEvent
@@ -66,6 +67,15 @@ public final class GameEvents {
         }
         Net.forget(p);
         Net.sendPois(p, d, "");
+        d.stat(p, "logins", 1);
+        if (d.over) {
+            Endgame.freeze(p);
+            return;
+        }
+        if (Config.STARTER_KIT.get() && !d.coreGiven && d.core == null) { // the first player carries the only core
+            d.coreGiven = true;
+            give(p, DeadHorizon.CORE.get(), 1);
+        }
         if (Config.STARTER_KIT.get() && !d.kits.contains(id)) {
             d.kits.add(id);
             d.setDirty();
@@ -117,7 +127,51 @@ public final class GameEvents {
     public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.getPersistentData().getBoolean("dhTurned")) return;
         if (Downed.tryDown(p)) e.setCanceled(true);
-        else Downed.clear(p);
+        else {
+            Downed.clear(p);
+            WorldData.get(p.serverLevel()).stat(p, "deaths", 1);
+        }
+    }
+
+    /** Without a bed, players come back next to the core. */
+    @SubscribeEvent
+    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.isEndConquered()) return;
+        WorldData d = WorldData.get(p.serverLevel());
+        if (d.over) Endgame.freeze(p);
+        else if (d.core != null && p.getRespawnPosition() == null) {
+            ServerLevel home = p.server.overworld();
+            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                net.minecraft.core.BlockPos at = d.core.relative(dir, 2);
+                for (int dy = 2; dy >= -2; dy--) {
+                    net.minecraft.core.BlockPos q = at.above(dy);
+                    if (home.getBlockState(q).getCollisionShape(home, q).isEmpty() && home.getBlockState(q.above()).getCollisionShape(home, q.above()).isEmpty() && !home.getBlockState(q.below()).getCollisionShape(home, q.below()).isEmpty()) {
+                        p.teleportTo(home, q.getX() + 0.5, q.getY(), q.getZ() + 0.5, p.getYRot(), 0F);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void openChest(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (e.isCanceled() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || p.isSpectator() || Downed.is(p) || p.isShiftKeyDown()) return;
+        if (!LootShare.open(p, e.getPos())) return;
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void broke(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof ServerLevel s) LootShare.broken(s, e.getPos());
+    }
+
+    /** A gas mask stops poison and the last boss's roar. */
+    @SubscribeEvent
+    public static void gas(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable e) {
+        var kind = e.getEffectInstance().getEffect();
+        if (e.getEntity() instanceof Player p && kind == net.minecraft.world.effect.MobEffects.POISON && GearItems.filtered(p)) e.setResult(Event.Result.DENY);
     }
 
     /** A downed player cannot be finished off, only bleed out. */
@@ -129,7 +183,7 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
-        if (e.getNewTarget() instanceof ServerPlayer p && Downed.is(p)) e.setCanceled(true);
+        if (e.getNewTarget() instanceof ServerPlayer p && (Downed.is(p) || Zones.smoked(p))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -145,6 +199,8 @@ public final class GameEvents {
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
         Airdrop.reset();
+        Zones.clear();
+        Power.reset();
         GunItem.clearState();
         WaveManager.alive = 0;
     }
@@ -156,13 +212,26 @@ public final class GameEvents {
         e.getDispatcher().register(Commands.literal("deadhorizon").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.day(c.getSource().getLevel()), false))
                         .then(Commands.argument("night", IntegerArgumentType.integer(1, 999)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "night"), false))))
-                .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 7, true)))
+                .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 7, true))
+                        .then(Commands.argument("number", IntegerArgumentType.integer(1, 6)).executes(c -> bossWave(c.getSource(), IntegerArgumentType.getInteger(c, "number")))))
+                .then(Commands.literal("difficulty").then(Commands.argument("level", IntegerArgumentType.integer(0, 2)).executes(c -> {
+                    WorldData d = WorldData.get(c.getSource().getLevel());
+                    d.difficulty = IntegerArgumentType.getInteger(c, "level");
+                    d.setDirty();
+                    return 1;
+                })))
+                .then(Commands.literal("corehp").then(Commands.argument("hp", IntegerArgumentType.integer(1, 20000)).executes(c -> {
+                    WorldData d = WorldData.get(c.getSource().getLevel());
+                    d.coreHp = Math.min(CoreBlock.hp(d.coreLevel), IntegerArgumentType.getInteger(c, "hp"));
+                    d.setDirty();
+                    return 1;
+                })))
                 .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
                 .then(Commands.literal("status").executes(c -> {
                     ServerLevel l = c.getSource().getServer().overworld();
                     WorldData d = WorldData.get(l);
                     String text = "day " + WaveManager.day(l) + ", state " + d.state + ", waiting " + d.toSpawn + ", alive " + WaveManager.alive
-                            + ", core level " + d.coreLevel + " hp " + d.coreHp + ", next wave night " + WaveManager.nextWave(l, d);
+                            + ", core level " + d.coreLevel + " hp " + d.coreHp + ", next wave night " + WaveManager.nextWave(l, d) + ", bosses " + d.bosses + ", won " + d.won + ", over " + d.over + ", critical " + d.critical + ", power " + Power.made + "/" + d.load;
                     c.getSource().sendSuccess(() -> Component.literal(text), false);
                     return 1;
                 }))
@@ -192,8 +261,18 @@ public final class GameEvents {
             return 0;
         }
         WaveManager.cancel(level);
-        WaveManager.start(level, night, boss ? 0.6 : 1.0, boss);
+        WaveManager.start(level, night, boss ? 0.6 : 1.0, boss ? ZombieType.BUTCHER : null);
         WorldData.get(level).timer = 100;
+        return 1;
+    }
+
+    private static int bossWave(CommandSourceStack s, int number) {
+        ServerLevel level = s.getServer().overworld();
+        WorldData d = WorldData.get(level);
+        if (d.core == null) return 0;
+        WaveManager.cancel(level);
+        WaveManager.start(level, number * 7, 0.4, ZombieType.values()[ZombieType.BUTCHER.ordinal() + number - 1]);
+        d.timer = 100;
         return 1;
     }
 

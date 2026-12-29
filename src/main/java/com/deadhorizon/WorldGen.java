@@ -159,6 +159,7 @@ public final class WorldGen {
                 else if (roll < 20) rubble(level, r, x, z);
                 else if (roll < 26) lamp(level, x, z);
                 else if (roll < 30) pit(level, r, x, z);
+                else if (roll < 32) fire(level, r, x, z);
             }
             return true;
         }
@@ -174,6 +175,10 @@ public final class WorldGen {
                         BlockState s = level.getBlockState(p);
                         if (s.getBlock() instanceof LeavesBlock) {
                             if (r.nextInt(16) != 0) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        } else if (s.is(Blocks.SNOW)) { // snow that lay on a leaf would hang in the air
+                            BlockState under = level.getBlockState(p.below());
+                            if (under.isAir() || under.getBlock() instanceof LeavesBlock) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                            else break;
                         } else if (!s.isAir() && !s.is(BlockTags.LOGS)) break;
                     }
                 }
@@ -251,6 +256,17 @@ public final class WorldGen {
                     int h = r.nextInt(3) - (i % 3 == 0 && k % 3 == 0 ? 1 : 0);
                     for (int j = 0; j < h; j++) level.setBlock(new BlockPos(x + i, y + j, z + k), kinds[r.nextInt(j == 0 ? 5 : 6)].defaultBlockState(), 2);
                 }
+        }
+
+        /** A smouldering heap whose smoke can be seen from far away. */
+        private static void fire(WorldGenLevel level, RandomSource r, int x, int z) {
+            int y = flat(level, x, z, 3, 3);
+            if (y == -999) return;
+            for (int i = 0; i < 3; i++)
+                for (int k = 0; k < 3; k++)
+                    if (r.nextInt(3) > 0) level.setBlock(new BlockPos(x + i, y, z + k), (r.nextBoolean() ? Blocks.BLACK_TERRACOTTA : Blocks.COBBLESTONE).defaultBlockState(), 2);
+            level.setBlock(new BlockPos(x + 1, y, z + 1), Blocks.HAY_BLOCK.defaultBlockState(), 2);
+            level.setBlock(new BlockPos(x + 1, y + 1, z + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(net.minecraft.world.level.block.CampfireBlock.SIGNAL_FIRE, true), 2);
         }
 
         private static void lamp(WorldGenLevel level, int x, int z) {

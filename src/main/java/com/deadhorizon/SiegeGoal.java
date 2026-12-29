@@ -1,7 +1,6 @@
 package com.deadhorizon;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,7 +18,7 @@ public class SiegeGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return mob.isWave() && mob.getTarget() == null && WorldData.get((ServerLevel) mob.level()).core != null;
+        return mob.isWave() && mob.getTarget() == null && !mob.kind.giant() && mob.goalPos() != null;
     }
 
     @Override
@@ -29,7 +28,7 @@ public class SiegeGoal extends Goal {
 
     @Override
     public void tick() {
-        BlockPos core = WorldData.get((ServerLevel) mob.level()).core;
+        BlockPos core = mob.goalPos();
         if (core == null) return;
         Vec3 center = Vec3.atBottomCenterOf(core);
         if (mob.getNavigation().isDone() && mob.position().distanceTo(center) > 2.2) mob.getMoveControl().setWantedPosition(center.x, mob.getY(), center.z, 1.0);

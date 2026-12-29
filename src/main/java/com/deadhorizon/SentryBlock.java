@@ -21,13 +21,28 @@ import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 
 public class SentryBlock extends BaseEntityBlock implements Sturdy {
-    public SentryBlock(BlockBehaviour.Properties props) {
+    public enum Kind {
+        GUN(24, 300, 0), FLAME(9, 400, 0), TESLA(15, 0, 30);
+
+        public final int range, capacity, power;
+
+        Kind(int range, int capacity, int power) {
+            this.range = range;
+            this.capacity = capacity;
+            this.power = power;
+        }
+    }
+
+    public final Kind kind;
+
+    public SentryBlock(Kind kind, BlockBehaviour.Properties props) {
         super(props);
+        this.kind = kind;
     }
 
     @Override
     public int maxHp() {
-        return 200;
+        return kind == Kind.GUN ? 200 : 350;
     }
 
     @Override
@@ -61,6 +76,7 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
         super.onPlace(state, level, pos, old, moving);
         if (level instanceof ServerLevel s && !old.is(this)) {
             WorldData.get(s).turrets++;
+            Gadgets.wire(s, kind.power);
             WorldData.get(s).setDirty();
         }
     }
@@ -70,9 +86,12 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
         if (level instanceof ServerLevel s && !next.is(this)) {
             WorldData d = WorldData.get(s);
             d.turrets = Math.max(0, d.turrets - 1);
+            Gadgets.wire(s, -kind.power);
             d.clearDamage(pos);
-            if (level.getBlockEntity(pos) instanceof SentryBlockEntity be && be.ammo > 0)
-                popResource(level, pos, new ItemStack(DeadHorizon.AMMO_556.get(), Math.min(64, be.ammo)));
+            if (level.getBlockEntity(pos) instanceof SentryBlockEntity be && be.ammo > 0) {
+                if (kind == Kind.GUN) for (int n = be.ammo; n > 0; n -= 64) popResource(level, pos, new ItemStack(DeadHorizon.AMMO_556.get(), Math.min(64, n)));
+                else if (kind == Kind.FLAME && be.ammo >= 100) popResource(level, pos, new ItemStack(DeadHorizon.FUEL.get(), be.ammo / 100));
+            }
         }
         super.onRemove(state, level, pos, next, moving);
     }
@@ -81,10 +100,16 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || player.getItemInHand(hand).is(DeadHorizon.WRENCH.get())) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof SentryBlockEntity be && !level.isClientSide) {
-            int got = GunItem.take(player, DeadHorizon.AMMO_556.get(), SentryBlockEntity.CAPACITY - be.ammo);
-            be.ammo += got;
+            if (kind == Kind.TESLA) {
+                WorldData d = WorldData.get((ServerLevel) level);
+                player.displayClientMessage(Component.translatable("msg.deadhorizon.power", Power.made, d.load), true);
+                return InteractionResult.CONSUME;
+            }
+            if (kind == Kind.GUN) be.ammo += GunItem.take(player, DeadHorizon.AMMO_556.get(), kind.capacity - be.ammo);
+            else be.ammo += 100 * GunItem.take(player, DeadHorizon.FUEL.get(), (kind.capacity - be.ammo) / 100);
             be.setChanged();
-            player.displayClientMessage(Component.translatable("msg.deadhorizon.sentry_ammo", be.ammo, SentryBlockEntity.CAPACITY), true);
+            level.sendBlockUpdated(pos, state, state, 2);
+            player.displayClientMessage(Component.translatable(kind == Kind.GUN ? "msg.deadhorizon.sentry_ammo" : "msg.deadhorizon.flame_ammo", be.ammo, kind.capacity), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

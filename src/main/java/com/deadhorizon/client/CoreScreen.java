@@ -47,7 +47,9 @@ public class CoreScreen extends Screen {
             g.drawString(font, Component.translatable("gui.deadhorizon.health"), x + 60, y + 33, Ui.DIM);
             g.drawString(font, s.coreHp() + " / " + max, x + 60, y + 44, Ui.TEXT);
             Ui.bar(g, x + 60, y + 56, 94, 5, share, Ui.health(share));
-            Ui.small(g, font, Component.translatable("gui.deadhorizon.radius").append(": " + CoreBlock.radius(s.coreLevel()) + "   ").append(Component.translatable("gui.deadhorizon.turrets")).append(": " + s.turrets() + "/" + CoreBlock.turrets(s.coreLevel())), x + 60, y + 68, 0.75F, Ui.DIM);
+            Ui.small(g, font, Component.translatable("gui.deadhorizon.radius").append(": " + CoreBlock.radius(s.coreLevel()) + "   ").append(Component.translatable("gui.deadhorizon.turrets")).append(": " + s.turrets() + "/" + CoreBlock.turrets(s.coreLevel())), x + 60, y + 65, 0.75F, Ui.DIM);
+            boolean power = s.load() == 0 || s.power() >= s.load();
+            Ui.small(g, font, Component.translatable("gui.deadhorizon.power", s.power(), s.load()), x + 60, y + 75, 0.75F, power ? Ui.DIM : Ui.RED);
             // left: next level
             Ui.inset(g, x + 10, y + 109, 150, 62);
             boolean ok = s.coreLevel() < 5;
@@ -63,8 +65,10 @@ public class CoreScreen extends Screen {
                     cy += 14;
                 }
             } else g.drawString(font, Component.translatable("gui.deadhorizon.max_level"), x + 16, y + 114, Ui.GREEN);
-            upgrade.active = ok;
-            repair.active = s.coreHp() < max && (free || Cost.have(minecraft.player, DeadHorizon.SCRAP.get()) >= 5);
+            upgrade.active = ok && s.phase() == 0;
+            int price = s.critical() > 0 ? CoreBlock.RESCUE : 5;
+            repair.active = s.coreHp() < max && (free || Cost.have(minecraft.player, DeadHorizon.SCRAP.get()) >= price);
+            repair.setMessage(s.critical() > 0 ? Component.translatable("gui.deadhorizon.rescue", s.critical() / 20) : Component.translatable("gui.deadhorizon.repair"));
             // right: tonight and shared storage
             Ui.inset(g, x + 170, y + 28, 150, 30);
             for (int i = 0; i < 2; i++) {
@@ -73,6 +77,13 @@ public class CoreScreen extends Screen {
             }
             Ui.inset(g, x + 170, y + 63, 150, 108);
             g.drawString(font, Component.translatable("gui.deadhorizon.storage"), x + 176, y + 68, Ui.TEXT);
+            for (int i = 0; i < 6; i++) { // bosses beaten so far
+                boolean done = (s.bosses() >> i & 1) != 0;
+                int bx = x + 252 + i * 11;
+                g.fill(bx, y + 68, bx + 9, y + 77, done ? Ui.RED : 0xFF2B3037);
+                g.fill(bx + 2, y + 71, bx + 4, y + 73, done ? 0xFFFFFFFF : 0xFF0C0E11);
+                g.fill(bx + 5, y + 71, bx + 7, y + 73, done ? 0xFFFFFFFF : 0xFF0C0E11);
+            }
             int n = 0;
             for (Map.Entry<Item, Integer> e : ClientState.storage.entrySet()) {
                 if (n >= 24) break;

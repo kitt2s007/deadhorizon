@@ -23,7 +23,18 @@ public final class ClientSetup {
 
     public static final KeyMapping MAP = new KeyMapping("key.deadhorizon.map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.deadhorizon");
 
+    public static final KeyMapping PING = new KeyMapping("key.deadhorizon.ping", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.deadhorizon");
+    public static final KeyMapping LIGHT = new KeyMapping("key.deadhorizon.light", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.deadhorizon");
+    public static final KeyMapping OPTIONS = new KeyMapping("key.deadhorizon.options", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.categories.deadhorizon");
+
     private ClientSetup() {}
+
+    @SubscribeEvent
+    public static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent e) {
+        e.registerSpriteSet(DeadHorizon.BLOOD.get(), Particles.Blood::new);
+        e.registerSpriteSet(DeadHorizon.SHELL.get(), Particles.Shell::new);
+        e.registerSpriteSet(DeadHorizon.BULLET_HOLE.get(), Particles.Holes::new);
+    }
 
     @SubscribeEvent
     public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
@@ -54,11 +65,15 @@ public final class ClientSetup {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         for (ZombieType z : ZombieType.values()) e.registerLayerDefinition(layer(z), () -> HordeModel.create(z));
         e.registerLayerDefinition(SentryRenderer.LAYER, SentryRenderer::create);
+        e.registerLayerDefinition(BicycleRenderer.LAYER, BicycleRenderer::create);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         for (ZombieType z : ZombieType.values()) e.registerEntityRenderer(DeadHorizon.ZOMBIES.get(z).get(), ctx -> new HordeRenderer(ctx, z));
+        e.registerEntityRenderer(DeadHorizon.THROWN.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9F, false));
+        e.registerEntityRenderer(DeadHorizon.BOULDER.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 5F, false));
+        e.registerEntityRenderer(DeadHorizon.BICYCLE_ENTITY.get(), BicycleRenderer::new);
         e.registerBlockEntityRenderer(DeadHorizon.SENTRY_BE.get(), SentryRenderer::new);
     }
 
@@ -71,5 +86,8 @@ public final class ClientSetup {
     public static void keys(RegisterKeyMappingsEvent e) {
         e.register(RELOAD);
         e.register(MAP);
+        e.register(PING);
+        e.register(LIGHT);
+        e.register(OPTIONS);
     }
 }

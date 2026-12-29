@@ -31,6 +31,31 @@ public final class ClientEvents {
         return mc.screen == null && mc.options.keyUse.isDown() && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem;
     }
 
+    /** Looking through binoculars. */
+    public static boolean looking() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p != null && p.isUsingItem() && p.getUseItem().is(DeadHorizon.BINOCULARS.get()) && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+    }
+
+    /** Room for the compass above the boss bars. */
+    @SubscribeEvent
+    public static void bossBarsDown(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) {
+        if (!e.isCanceled() && Hud.compassShown() && e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())) {
+            e.getGuiGraphics().pose().pushPose();
+            e.getGuiGraphics().pose().translate(0, 22, 0);
+            moved = true;
+        }
+    }
+
+    private static boolean moved;
+
+    @SubscribeEvent
+    public static void bossBarsBack(net.minecraftforge.client.event.RenderGuiOverlayEvent.Post e) {
+        if (!moved || !e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())) return;
+        moved = false;
+        e.getGuiGraphics().pose().popPose();
+    }
+
     /** Left click with a gun shoots instead of punching. */
     @SubscribeEvent
     public static void click(InputEvent.InteractionKeyMappingTriggered e) {
@@ -50,6 +75,19 @@ public final class ClientEvents {
         clock++;
         MapCache.tick();
         Ambience.tick();
+        Torch.tick(clock);
+        Shake.tick(p);
+        while (ClientSetup.PING.consumeClick()) Net.toServer(new Net.Key(0));
+        while (ClientSetup.LIGHT.consumeClick()) Net.toServer(new Net.Key(1));
+        while (ClientSetup.OPTIONS.consumeClick()) if (mc.screen == null) mc.setScreen(new OptionsScreen());
+        if (ClientState.pinged) {
+            ClientState.pinged = false;
+            p.playSound(com.deadhorizon.ModSounds.get("ping"), 0.6F, 1F);
+        }
+        if (ClientState.endNew && ClientState.end != null && (mc.screen == null || mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen)) {
+            ClientState.endNew = false;
+            mc.setScreen(new EndScreen(ClientState.end));
+        }
         while (ClientSetup.MAP.consumeClick()) if (mc.screen == null) mc.setScreen(new MapScreen());
         p.setForcedPose(ClientState.current != null && ClientState.current.downed() > 0 ? net.minecraft.world.entity.Pose.SWIMMING : null);
         while (ClientSetup.RELOAD.consumeClick()) Net.toServer(new Net.Reload());
@@ -69,6 +107,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void fov(ComputeFovModifierEvent e) {
+        if (looking()) e.setNewFovModifier(e.getNewFovModifier() * 0.16F);
         if (e.getPlayer().getMainHandItem().getItem() instanceof GunItem g && aiming())
             e.setNewFovModifier(e.getNewFovModifier() * (g.gun.range >= 90 ? 0.3F : 0.65F));
     }
@@ -77,12 +116,12 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void hand(net.minecraftforge.client.event.RenderHandEvent e) {
         if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) GunFx.frame();
-        if (GunFx.scoped()) e.setCanceled(true);
+        if (GunFx.scoped() || looking()) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void crosshair(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) {
-        if (e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()) && (GunFx.scoped() || aiming())) e.setCanceled(true);
+        if (e.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id()) && (GunFx.scoped() || aiming() || looking())) e.setCanceled(true);
     }
 
     /** What it does, how to use it, where to find it. */
@@ -102,5 +141,6 @@ public final class ClientEvents {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         ClientState.clear();
         MapCache.clear();
+        Torch.clear();
     }
 }

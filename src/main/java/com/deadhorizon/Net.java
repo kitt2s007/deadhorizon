@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -51,7 +51,8 @@ public final class Net {
     public record State(boolean hasCore, BlockPos core, int coreLevel, int coreHp, int turrets, int day, int tier, int phase, int zombies,
                         int noise, int infection, int pause, int vaccine, int nextWaveDay, boolean nextBoss,
                         String mate, float mateHp, float mateMax, int mateDistance, boolean mateDown, int mateX, int mateZ,
-                        int downed, int revive, int mateRevive, boolean hasDrop, int dropX, int dropZ, int nextSize) {
+                        int downed, int revive, int mateRevive, boolean hasDrop, int dropX, int dropZ, int nextSize,
+                        int waveDir, int critical, int power, int load, int boss, int bosses, boolean won, int difficulty, boolean host) {
         void write(FriendlyByteBuf b) {
             b.writeBoolean(hasCore);
             b.writeBlockPos(core);
@@ -82,13 +83,23 @@ public final class Net {
             b.writeInt(dropX);
             b.writeInt(dropZ);
             b.writeVarInt(nextSize);
+            b.writeInt(waveDir);
+            b.writeVarInt(critical);
+            b.writeVarInt(power);
+            b.writeVarInt(load);
+            b.writeVarInt(boss);
+            b.writeVarInt(bosses);
+            b.writeBoolean(won);
+            b.writeVarInt(difficulty);
+            b.writeBoolean(host);
         }
 
         static State read(FriendlyByteBuf b) {
             return new State(b.readBoolean(), b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                     b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(),
                     b.readUtf(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readBoolean(), b.readInt(), b.readInt(),
-                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readInt(), b.readInt(), b.readVarInt());
+                    b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readInt(), b.readInt(), b.readVarInt(),
+                    b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readBoolean());
         }
     }
 
@@ -136,6 +147,89 @@ public final class Net {
         static Hit read(FriendlyByteBuf b) { return new Hit(b.readBoolean(), b.readBoolean()); }
     }
 
+    /** One player's line on the summary screen. */
+    public record Row(String name, int kills, int heads, int revives, int downs, int deaths) {}
+
+    public record End(boolean won, int night, int bosses, int best, int wins, List<Row> rows) {
+        void write(FriendlyByteBuf b) {
+            b.writeBoolean(won);
+            b.writeVarInt(night);
+            b.writeVarInt(bosses);
+            b.writeVarInt(best);
+            b.writeVarInt(wins);
+            b.writeCollection(rows, (o, r) -> {
+                o.writeUtf(r.name);
+                o.writeVarInt(r.kills);
+                o.writeVarInt(r.heads);
+                o.writeVarInt(r.revives);
+                o.writeVarInt(r.downs);
+                o.writeVarInt(r.deaths);
+            });
+        }
+
+        static End read(FriendlyByteBuf b) {
+            return new End(b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
+                    b.readList(i -> new Row(i.readUtf(), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readVarInt())));
+        }
+    }
+
+    /** kind 0 = place, 1 = enemy, 2 = loot. The position is ignored on the way up. */
+    public record Ping(net.minecraft.world.phys.Vec3 at, int kind, String who) {
+        void write(FriendlyByteBuf b) {
+            b.writeDouble(at.x);
+            b.writeDouble(at.y);
+            b.writeDouble(at.z);
+            b.writeVarInt(kind);
+            b.writeUtf(who);
+        }
+
+        static Ping read(FriendlyByteBuf b) {
+            return new Ping(new net.minecraft.world.phys.Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readVarInt(), b.readUtf());
+        }
+    }
+
+    /** 0 = mark what I look at, 1 = flashlight, 10..12 = difficulty (host only) */
+    public record Key(int id) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(id); }
+        static Key read(FriendlyByteBuf b) { return new Key(b.readVarInt()); }
+    }
+
+    private static final Map<UUID, Integer> LAST_PING = new HashMap<>();
+
+    private static void key(ServerPlayer p, int id) {
+        if (id == 1) GearItems.Flashlight.toggleAny(p);
+        else if (id >= 10 && id <= 12) {
+            if (!host(p)) return;
+            WorldData d = WorldData.get(p.serverLevel());
+            d.difficulty = id - 10;
+            d.setDirty();
+            WaveManager.say(p.serverLevel(), net.minecraft.network.chat.Component.translatable("msg.deadhorizon.difficulty", net.minecraft.network.chat.Component.translatable("gui.deadhorizon.difficulty" + d.difficulty)));
+        } else if (id == 0) {
+            int now = p.server.getTickCount();
+            if (now - LAST_PING.getOrDefault(p.getUUID(), -100) < 8 && now >= LAST_PING.getOrDefault(p.getUUID(), -100)) return;
+            LAST_PING.put(p.getUUID(), now);
+            var from = p.getEyePosition();
+            var to = from.add(p.getLookAngle().scale(180));
+            var hit = p.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+            var at = hit.getLocation();
+            int kind = p.level().getBlockEntity(hit.getBlockPos()) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity ? 2 : 0;
+            var e = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p.level(), p, from, at, p.getBoundingBox().expandTowards(at.subtract(from)).inflate(1), x -> x instanceof HordeZombie z && z.isAlive(), 0.4F);
+            if (e != null) {
+                at = e.getEntity().getEyePosition().add(0, 0.6, 0);
+                kind = 1;
+            }
+            for (ServerPlayer o : p.server.getPlayerList().getPlayers()) if (o.level() == p.level()) to(o, new Ping(at, kind, p.getGameProfile().getName()));
+        }
+    }
+
+    public static boolean host(ServerPlayer p) {
+        return p.server.isSingleplayerOwner(p.getGameProfile()) || p.hasPermissions(2);
+    }
+
+    public static void to(ServerPlayer p, Object msg) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg);
+    }
+
     public static void register() {
         Optional<NetworkDirection> down = Optional.of(NetworkDirection.PLAY_TO_CLIENT);
         CHANNEL.registerMessage(5, Storage.class, Storage::write, Storage::read, (m, c) -> client(c, () -> ClientState.storage = m.items), down);
@@ -151,7 +245,13 @@ public final class Net {
             ClientState.hitHead = m.head;
             ClientState.hitKill = m.kill;
         }), down);
+        CHANNEL.registerMessage(8, End.class, End::write, End::read, (m, c) -> client(c, () -> {
+            ClientState.end = m;
+            ClientState.endNew = true;
+        }), down);
+        CHANNEL.registerMessage(9, Ping.class, Ping::write, Ping::read, (m, c) -> client(c, () -> ClientState.ping(m)), down);
         Optional<NetworkDirection> up = Optional.of(NetworkDirection.PLAY_TO_SERVER);
+        CHANNEL.registerMessage(10, Key.class, Key::write, Key::read, (m, c) -> server(c, p -> key(p, m.id)), up);
         CHANNEL.registerMessage(0, Fire.class, Fire::write, Fire::read, (m, c) -> server(c, p -> GunItem.fire(p, m.aiming)), up);
         CHANNEL.registerMessage(1, Reload.class, Reload::write, Reload::read, (m, c) -> server(c, GunItem::startReload), up);
         CHANNEL.registerMessage(2, Craft.class, Craft::write, Craft::read, (m, c) -> server(c, p -> BenchRecipes.craft(p, m.index, m.pos)), up);
@@ -217,10 +317,12 @@ public final class Net {
         int tier = Math.max(WaveManager.areaTier(level, p.blockPosition()), WaveManager.campTier(day));
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new State(d.core != null, d.core == null ? BlockPos.ZERO : d.core, d.coreLevel, Math.max(0, d.coreHp),
                 d.turrets, day, tier, d.state.ordinal(), d.toSpawn + Math.max(0, WaveManager.alive), (int) d.noise,
-                Infection.left(p), Math.max(0, Infection.pauseLeft(p)), Infection.vaccineLeft(p), next, WaveManager.isBossNight(next),
+                Infection.left(p), Math.max(0, Infection.pauseLeft(p)), Infection.vaccineLeft(p), next, WaveManager.bossFor(d, next) != null,
                 mate == null ? "" : mate.getGameProfile().getName(), mate == null ? 0 : mate.getHealth(), mate == null ? 1 : mate.getMaxHealth(),
                 mate == null || mate.level() != p.level() ? 9999 : (int) mate.distanceTo(p), mate != null && Downed.is(mate), mate == null ? 0 : mate.getBlockX(), mate == null ? 0 : mate.getBlockZ(),
                 Downed.left(p), Downed.progress(p), mate == null ? 0 : Downed.progress(mate), d.dropPos != null, d.dropPos == null ? 0 : d.dropPos.getX(), d.dropPos == null ? 0 : d.dropPos.getZ(),
-                (int) Math.round(WaveManager.nightSize(next) * (WaveManager.isBossNight(next) ? 0.6 : 1) * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, p.server.getPlayerList().getPlayerCount()) - 1)))));
+                WaveManager.forecast(d, next, p.server.getPlayerList().getPlayerCount()),
+                d.state == WaveManager.State.IDLE ? -999 : (int) Math.toDegrees(d.angle), d.critical, Power.made, d.load,
+                WaveManager.bossFor(d, next) == null ? 0 : WaveManager.bossFor(d, next).ordinal(), d.bosses, d.won, d.difficulty, host(p)));
     }
 }

@@ -78,6 +78,54 @@
      ]
     }
    ]
+  },
+  {
+   "name": "deadhorizon:extra_0_3",
+   "rolls": 2,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:fuel",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:oil",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "deadhorizon:molotov",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }

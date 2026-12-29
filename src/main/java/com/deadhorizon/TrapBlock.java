@@ -29,7 +29,7 @@ public class TrapBlock extends Block {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!(entity instanceof LivingEntity)) return;
+        if (!(entity instanceof LivingEntity) || entity instanceof Bicycle || entity instanceof HordeZombie z && z.kind.giant()) return;
         if (slows) entity.makeStuckInBlock(state, new Vec3(0.5, 0.75, 0.5));
         if (level.isClientSide || entity instanceof Player) return;
         entity.hurt(level.damageSources().cactus(), slows ? 2F : 9F);

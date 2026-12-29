@@ -20,8 +20,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class SentryBlockEntity extends BlockEntity {
-    public static final int CAPACITY = 300;
-    private static final double RANGE = 24;
     public int ammo;
     /** Aim in degrees, sent to clients. */
     public float yaw, pitch;
@@ -35,16 +33,29 @@ public class SentryBlockEntity extends BlockEntity {
         super(DeadHorizon.SENTRY_BE.get(), pos, state);
     }
 
+    public SentryBlock.Kind kind() {
+        return getBlockState().getBlock() instanceof SentryBlock b ? b.kind : SentryBlock.Kind.GUN;
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, SentryBlockEntity be) {
-        if (be.ammo <= 0 || !(level instanceof ServerLevel s)) return;
+        if (!(level instanceof ServerLevel s)) return;
+        SentryBlock.Kind kind = be.kind();
+        if (kind == SentryBlock.Kind.TESLA) { // ammo 1 means "has power", so the client shows it awake
+            int power = Power.on(WorldData.get(s)) ? 1 : 0;
+            if (power != be.ammo) {
+                be.ammo = power;
+                level.sendBlockUpdated(pos, state, state, 2);
+            }
+        }
+        if (be.ammo <= 0) return;
         long t = level.getGameTime() + Math.floorMod(pos.asLong(), 7);
         Vec3 from = Vec3.atBottomCenterOf(pos).add(0, 1.15, 0);
         if (t % 10 == 0 || be.target == null || !be.target.isAlive()) {
             if (t % 5 != 0) return;
             be.target = null;
-            double best = RANGE * RANGE;
-            for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(RANGE), x -> x instanceof Enemy && x.isAlive() && !(x instanceof HordeZombie z && z.asleep()))) {
-                double d = e.distanceToSqr(from);
+            double best = kind.range * kind.range;
+            for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(kind.range), x -> x instanceof Enemy && x.isAlive() && !(x instanceof HordeZombie z && z.asleep()))) {
+                double d = e.getBoundingBox().distanceToSqr(from);
                 if (d < best && sees(s, from, e)) {
                     best = d;
                     be.target = e;
@@ -59,15 +70,25 @@ public class SentryBlockEntity extends BlockEntity {
             }
             return;
         }
-        if (t % 4 != 0) return;
+        if (t % (kind == SentryBlock.Kind.TESLA ? 30 : 4) != 0) return;
         Vec3 at = be.target.getBoundingBox().getCenter();
         Vec3 dir = at.subtract(from).normalize();
         be.yaw = (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90F;
         be.pitch = (float) (-Math.asin(dir.y) * Mth.RAD_TO_DEG);
-        be.ammo--;
+        if (kind != SentryBlock.Kind.TESLA && (kind == SentryBlock.Kind.GUN || t % 8 == 0)) be.ammo--;
         be.shots++;
         be.setChanged();
         level.sendBlockUpdated(pos, state, state, 2);
+        if (kind == SentryBlock.Kind.FLAME) {
+            flames(s, from, dir, 9, 4.5F, null);
+            if (t % 16 == 0) s.playSound(null, pos, ModSounds.get("fire.loop"), SoundSource.BLOCKS, 0.7F, 1F);
+            return;
+        }
+        if (kind == SentryBlock.Kind.TESLA) {
+            chain(s, from, be.target, 5, 24F, null);
+            s.playSound(null, pos, ModSounds.get("tesla.zap"), SoundSource.BLOCKS, 0.9F, 1F);
+            return;
+        }
         Vec3 muzzle = from.add(dir.scale(0.9));
         s.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
         for (int i = 2; i < 8; i++) s.sendParticles(ParticleTypes.CRIT, from.x + dir.x * i, from.y + dir.y * i, from.z + dir.z * i, 1, 0, 0, 0, 0);
@@ -75,6 +96,53 @@ public class SentryBlockEntity extends BlockEntity {
         be.target.hurt(s.damageSources().generic(), 9F);
         be.target.invulnerableTime = 0;
         s.playSound(null, pos, ModSounds.get("gun.smg"), SoundSource.BLOCKS, 0.6F, 1.15F);
+    }
+
+    /** A cone of fire; also used by the flamethrower. */
+    static void flames(ServerLevel s, Vec3 from, Vec3 dir, double range, float damage, @javax.annotation.Nullable net.minecraft.server.level.ServerPlayer owner) {
+        for (int i = 0; i < 5; i++) s.sendParticles(ParticleTypes.FLAME, from.x + dir.x * 0.9, from.y + dir.y * 0.9, from.z + dir.z * 0.9, 0, dir.x + (s.random.nextDouble() - 0.5) * 0.28, dir.y + (s.random.nextDouble() - 0.5) * 0.2, dir.z + (s.random.nextDouble() - 0.5) * 0.28, 0.55);
+        Vec3 mid = from.add(dir.scale(range / 2));
+        for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, new AABB(mid, mid).inflate(range / 2 + 1), x -> x.isAlive() && x instanceof Enemy)) {
+            Vec3 to = e.getBoundingBox().getCenter().subtract(from);
+            double d = Math.sqrt(e.getBoundingBox().distanceToSqr(from));
+            if (d > range || d > 1.5 && to.normalize().dot(dir) < 0.88 || !sees(s, from, e)) continue;
+            e.invulnerableTime = 0;
+            e.hurt(owner == null ? s.damageSources().inFire() : s.damageSources().playerAttack(owner), damage);
+            e.invulnerableTime = 0;
+            e.setSecondsOnFire(4);
+        }
+        Zones.igniteOil(s, from.add(dir.scale(Math.min(5, range))), 1.5);
+    }
+
+    /** Lightning that jumps from one body to the next. */
+    static void chain(ServerLevel s, Vec3 from, LivingEntity first, int jumps, float damage, @javax.annotation.Nullable net.minecraft.server.level.ServerPlayer owner) {
+        java.util.Set<LivingEntity> done = new java.util.HashSet<>();
+        LivingEntity e = first;
+        Vec3 at = from;
+        for (int i = 0; i < jumps && e != null; i++) {
+            Vec3 to = e.getBoundingBox().getCenter();
+            int n = (int) Math.max(4, at.distanceTo(to) * 2.5);
+            for (int k = 0; k <= n; k++) {
+                Vec3 q = at.lerp(to, k / (double) n);
+                s.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.08, 0.08, 0.08, 0);
+            }
+            done.add(e);
+            e.invulnerableTime = 0;
+            e.hurt(owner == null ? s.damageSources().generic() : s.damageSources().playerAttack(owner), damage * (1F - i * 0.12F));
+            e.invulnerableTime = 0;
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 20, 2));
+            at = to;
+            LivingEntity next = null;
+            double best = 36;
+            for (LivingEntity x : s.getEntitiesOfClass(LivingEntity.class, new AABB(to, to).inflate(6), x -> x instanceof Enemy && x.isAlive() && !done.contains(x))) {
+                double d = x.distanceToSqr(to);
+                if (d < best) {
+                    best = d;
+                    next = x;
+                }
+            }
+            e = next;
+        }
     }
 
     private static boolean sees(ServerLevel level, Vec3 from, LivingEntity e) {

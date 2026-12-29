@@ -21,7 +21,7 @@ import net.minecraft.util.Mth;
 /** The turning head of the turret; the base is an ordinary block model. */
 public class SentryRenderer implements BlockEntityRenderer<SentryBlockEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(DeadHorizon.rl("sentry"), "main");
-    private static final ResourceLocation TEXTURE = DeadHorizon.rl("textures/entity/sentry.png");
+    private static final ResourceLocation[] TEXTURES = {DeadHorizon.rl("textures/entity/sentry.png"), DeadHorizon.rl("textures/entity/flame_turret.png"), DeadHorizon.rl("textures/entity/tesla_turret.png")};
     private final ModelPart head, barrels;
 
     public SentryRenderer(BlockEntityRendererProvider.Context ctx) {
@@ -59,7 +59,7 @@ public class SentryRenderer implements BlockEntityRenderer<SentryBlockEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(180F));
         head.xRot = (be.ammo > 0 ? be.shownPitch : 22F) * Mth.DEG_TO_RAD;
         barrels.z = be.kick * 1.8F;
-        head.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay);
+        head.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURES[be.kind().ordinal()])), light, overlay);
         pose.popPose();
     }
 }

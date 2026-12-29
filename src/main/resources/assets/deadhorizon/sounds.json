@@ -1117,5 +1117,382 @@
     "name": "deadhorizon:core/level0"
    }
   ]
+ },
+ "broodmother.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/ambient0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:broodmother/ambient1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:broodmother/ambient2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "broodmother.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/attack0"
+   },
+   {
+    "name": "deadhorizon:broodmother/attack1"
+   },
+   {
+    "name": "deadhorizon:broodmother/attack2"
+   }
+  ]
+ },
+ "broodmother.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/hurt0"
+   },
+   {
+    "name": "deadhorizon:broodmother/hurt1"
+   },
+   {
+    "name": "deadhorizon:broodmother/hurt2"
+   }
+  ]
+ },
+ "broodmother.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/death0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "siren.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/ambient0",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "deadhorizon:siren/ambient1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "deadhorizon:siren/ambient2",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "siren.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/attack0"
+   },
+   {
+    "name": "deadhorizon:siren/attack1"
+   },
+   {
+    "name": "deadhorizon:siren/attack2"
+   }
+  ]
+ },
+ "siren.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/hurt0"
+   },
+   {
+    "name": "deadhorizon:siren/hurt1"
+   },
+   {
+    "name": "deadhorizon:siren/hurt2"
+   }
+  ]
+ },
+ "siren.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/death0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "colossus.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/ambient0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:colossus/ambient1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:colossus/ambient2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "colossus.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/attack0"
+   },
+   {
+    "name": "deadhorizon:colossus/attack1"
+   },
+   {
+    "name": "deadhorizon:colossus/attack2"
+   }
+  ]
+ },
+ "colossus.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/hurt0"
+   },
+   {
+    "name": "deadhorizon:colossus/hurt1"
+   },
+   {
+    "name": "deadhorizon:colossus/hurt2"
+   }
+  ]
+ },
+ "colossus.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/death0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "patient_zero.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:patient_zero/ambient0",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "deadhorizon:patient_zero/ambient1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "deadhorizon:patient_zero/ambient2",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "patient_zero.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:patient_zero/attack0"
+   },
+   {
+    "name": "deadhorizon:patient_zero/attack1"
+   },
+   {
+    "name": "deadhorizon:patient_zero/attack2"
+   }
+  ]
+ },
+ "patient_zero.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:patient_zero/hurt0"
+   },
+   {
+    "name": "deadhorizon:patient_zero/hurt1"
+   },
+   {
+    "name": "deadhorizon:patient_zero/hurt2"
+   }
+  ]
+ },
+ "patient_zero.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:patient_zero/death0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "omega.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/ambient0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:omega/ambient1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:omega/ambient2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "omega.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/attack0"
+   },
+   {
+    "name": "deadhorizon:omega/attack1"
+   },
+   {
+    "name": "deadhorizon:omega/attack2"
+   }
+  ]
+ },
+ "omega.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/hurt0"
+   },
+   {
+    "name": "deadhorizon:omega/hurt1"
+   },
+   {
+    "name": "deadhorizon:omega/hurt2"
+   }
+  ]
+ },
+ "omega.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/death0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "siren.wail": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/wail0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "deadhorizon:siren/wail1",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "omega.roar": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/roar0",
+    "attenuation_distance": 200
+   },
+   {
+    "name": "deadhorizon:omega/roar1",
+    "attenuation_distance": 200
+   }
+  ]
+ },
+ "omega.stomp": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/stomp0",
+    "attenuation_distance": 120
+   },
+   {
+    "name": "deadhorizon:omega/stomp1",
+    "attenuation_distance": 120
+   }
+  ]
+ },
+ "fire.loop": {
+  "sounds": [
+   {
+    "name": "deadhorizon:fire/loop0"
+   },
+   {
+    "name": "deadhorizon:fire/loop1"
+   }
+  ]
+ },
+ "tesla.zap": {
+  "sounds": [
+   {
+    "name": "deadhorizon:tesla/zap0"
+   },
+   {
+    "name": "deadhorizon:tesla/zap1"
+   }
+  ]
+ },
+ "gun.launcher": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/launcher0"
+   },
+   {
+    "name": "deadhorizon:gun/launcher1"
+   }
+  ]
+ },
+ "explosion": {
+  "sounds": [
+   {
+    "name": "deadhorizon:explosion0",
+    "attenuation_distance": 80
+   },
+   {
+    "name": "deadhorizon:explosion1",
+    "attenuation_distance": 80
+   }
+  ]
+ },
+ "saw": {
+  "sounds": [
+   {
+    "name": "deadhorizon:saw0"
+   },
+   {
+    "name": "deadhorizon:saw1"
+   }
+  ]
+ },
+ "lure": {
+  "sounds": [
+   {
+    "name": "deadhorizon:lure0",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "ping": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ping0"
+   }
+  ]
+ },
+ "defeat": {
+  "sounds": [
+   {
+    "name": "deadhorizon:defeat0",
+    "attenuation_distance": 160
+   }
+  ]
+ },
+ "victory": {
+  "sounds": [
+   {
+    "name": "deadhorizon:victory0",
+    "attenuation_distance": 160
+   }
+  ]
+ },
+ "helicopter": {
+  "sounds": [
+   {
+    "name": "deadhorizon:helicopter0",
+    "attenuation_distance": 120
+   }
+  ]
  }
 }

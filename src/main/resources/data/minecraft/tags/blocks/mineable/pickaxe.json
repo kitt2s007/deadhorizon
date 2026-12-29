@@ -1,17 +1,26 @@
 {
  "replace": false,
  "values": [
+  "deadhorizon:barbed_wire",
   "deadhorizon:core",
-  "deadhorizon:scrap_bench",
+  "deadhorizon:electric_fence",
+  "deadhorizon:flame_turret",
+  "deadhorizon:generator",
   "deadhorizon:gun_bench",
+  "deadhorizon:lure",
   "deadhorizon:med_bench",
-  "deadhorizon:workshop",
-  "deadhorizon:wall_stone",
-  "deadhorizon:wall_steel",
-  "deadhorizon:wall_concrete",
-  "deadhorizon:wall_electro",
+  "deadhorizon:mine",
+  "deadhorizon:saw_trap",
+  "deadhorizon:scrap_bench",
   "deadhorizon:sentry",
   "deadhorizon:spikes",
-  "deadhorizon:barbed_wire"
+  "deadhorizon:spotlight",
+  "deadhorizon:steel_door",
+  "deadhorizon:tesla_turret",
+  "deadhorizon:wall_concrete",
+  "deadhorizon:wall_electro",
+  "deadhorizon:wall_steel",
+  "deadhorizon:wall_stone",
+  "deadhorizon:workshop"
  ]
 }

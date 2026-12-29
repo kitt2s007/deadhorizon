@@ -1,6 +1,7 @@
 {
  "replace": false,
  "values": [
+  "deadhorizon:pit_cover",
   "deadhorizon:wall_wood"
  ]
 }

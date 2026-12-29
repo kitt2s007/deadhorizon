@@ -84,6 +84,19 @@ public class GunItem extends Item {
     private static void shoot(ServerPlayer p, GunType g, boolean aiming) {
         ServerLevel level = p.serverLevel();
         Vec3 from = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        if (g == GunType.SALAMANDER) {
+            SentryBlockEntity.flames(level, from.add(0, -0.25, 0), look, g.range, g.damage, p);
+            if (level.getGameTime() % 10 < 2) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("fire.loop"), SoundSource.PLAYERS, 0.8F, 1F);
+            loud(p, g);
+            return;
+        }
+        if (g == GunType.GL6) {
+            Thrown.toss(p, Thrown.Kind.SHELL, new ItemStack(DeadHorizon.GRENADE.get()), 2.4F);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.launcher"), SoundSource.PLAYERS, 1F, 1F);
+            loud(p, g);
+            return;
+        }
         float spread = g.spread * (aiming ? 0.35F : 1F);
         Skin skin = Skin.of(p.getMainHandItem());
         Map<LivingEntity, Float> damage = new HashMap<>();
@@ -108,8 +121,15 @@ public class GunItem extends Item {
                 boolean head = hit.at.y > hit.target.getY() + hit.target.getBbHeight() * 0.76;
                 damage.merge(hit.target, g.damage * (head ? g.headMultiplier : 1F), Float::sum);
                 heads.merge(hit.target, head, Boolean::logicalOr);
-                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, hit.at.x, hit.at.y, hit.at.z, 1, 0.05, 0.05, 0.05, 0.05);
+                if (i < 4) level.sendParticles(DeadHorizon.BLOOD.get(), hit.at.x, hit.at.y, hit.at.z, head ? 9 : 5, 0.06, 0.06, 0.06, 0.14);
+                if (hit.target instanceof HordeZombie z) z.hitHeight = (float) ((hit.at.y - z.getY()) / z.getBbHeight());
                 if (h == g.pierce) end = hit.at;
+            }
+            if (hits.isEmpty() && block instanceof net.minecraft.world.phys.BlockHitResult b && block.getType() != HitResult.Type.MISS) {
+                var n = b.getDirection().getNormal();
+                Vec3 q = to.add(n.getX() * 0.012, n.getY() * 0.012, n.getZ() * 0.012);
+                level.sendParticles(DeadHorizon.BULLET_HOLE.get(), q.x, q.y, q.z, 0, n.getX(), n.getY(), n.getZ(), 1);
+                if (i < 3) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(b.getBlockPos())), q.x, q.y, q.z, 4, 0.03, 0.03, 0.03, 0.05);
             }
             Vec3 muzzle = from.add(dir.scale(1.2)).add(0, -0.15, 0);
             if (i < 3) {
@@ -120,6 +140,15 @@ public class GunItem extends Item {
                 }
             }
             if (i == 0) level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
+        }
+        if (g == GunType.ARC && !damage.isEmpty()) {
+            LivingEntity first = damage.keySet().iterator().next();
+            SentryBlockEntity.chain(level, first.getBoundingBox().getCenter(), first, 4, g.damage * 0.6F, p);
+        }
+        if (g != GunType.BOLT && g != GunType.ARC) {
+            Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90);
+            Vec3 at = from.add(look.scale(0.55)).add(side.scale(0.28)).add(0, -0.24, 0);
+            level.sendParticles(DeadHorizon.SHELL.get(), at.x, at.y, at.z, 0, side.x * 0.12, 0.14, side.z * 0.12, 1);
         }
         damage.forEach((target, amount) -> {
             if (target instanceof HordeZombie z) z.headshot = heads.get(target);
@@ -143,11 +172,16 @@ public class GunItem extends Item {
             case LR7 -> "gun.sniper";
             case B50 -> "gun.heavy";
             case VULCAN -> "gun.minigun";
+            default -> "tesla.zap";
         };
         level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(voice), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
         if (skin != null) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("skin." + skin.id), SoundSource.PLAYERS, 0.7F, 1F);
-        WaveManager.addNoise(level, p.blockPosition(), g.noise * g.ticksPerShot() / 20.0);
-        HordeZombie.wakeAround(level, p.position(), 2 + g.noise * 1.3);
+        loud(p, g);
+    }
+
+    private static void loud(ServerPlayer p, GunType g) {
+        WaveManager.addNoise(p.serverLevel(), p.blockPosition(), g.noise * g.ticksPerShot() / 20.0);
+        HordeZombie.wakeAround(p.serverLevel(), p.position(), 2 + g.noise * 1.3);
     }
 
     private record Hit(LivingEntity target, Vec3 at, double dist) {}
@@ -157,7 +191,7 @@ public class GunItem extends Item {
     public static void startReload(ServerPlayer p) {
         ItemStack stack = p.getMainHandItem();
         if (!(stack.getItem() instanceof GunItem item) || RELOADS.containsKey(p.getUUID())) return;
-        if (ammo(stack) >= item.gun.magazine) return;
+        if (ammo(stack) > item.gun.magazine - Math.max(1, item.gun.perItem() / 2)) return;
         if (!p.getAbilities().instabuild && count(p, item.gun.ammo.get()) == 0) {
             if (p.tickCount % 8 == 0) p.level().playSound(null, p.blockPosition(), ModSounds.get("gun.empty"), SoundSource.PLAYERS, 0.6F, 1F);
             p.displayClientMessage(Component.translatable("msg.deadhorizon.no_ammo", item.gun.ammo.get().getDescription()), true);
@@ -181,8 +215,9 @@ public class GunItem extends Item {
         if (p.server.getTickCount() < r.endTick) return;
         RELOADS.remove(p.getUUID());
         int need = item.gun.magazine - ammo(stack);
-        int got = p.getAbilities().instabuild ? need : take(p, item.gun.ammo.get(), need);
-        setAmmo(stack, ammo(stack) + got);
+        int per = item.gun.perItem();
+        int got = p.getAbilities().instabuild ? need : take(p, item.gun.ammo.get(), Math.max(1, need / per)) * per;
+        setAmmo(stack, Math.min(item.gun.magazine, ammo(stack) + got));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.reload_in"), SoundSource.PLAYERS, 0.8F, 1F);
     }
 

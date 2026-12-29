@@ -63,7 +63,34 @@ public class GunFx implements IClientItemExtensions {
             pose.mulPose(Axis.XP.rotationDegrees(24F * in));
             pose.mulPose(Axis.ZP.rotationDegrees(side * -32F * in));
         }
+        if (com.deadhorizon.Options.HANDS.get() && stack == player.getMainHandItem() && !player.isInvisible()) hands(pose, player, side, item.gun, reload > 0 ? Mth.sin(Mth.clamp((1F - reload) * 1.15F, 0F, 1F) * Mth.PI) : 0F, partial);
         return true;
+    }
+
+    /** Both arms of the player's own skin, holding the grip and the front of the gun. */
+    private static void hands(PoseStack pose, LocalPlayer p, int side, GunType g, float reload, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.getEntityRenderDispatcher().getRenderer(p) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)) return;
+        var buffers = mc.renderBuffers().bufferSource();
+        int light = mc.getEntityRenderDispatcher().getPackedLightCoords(p, partial);
+        boolean pistol = g == GunType.P9 || g == GunType.R44, box = g == GunType.VULCAN;
+        arm(pose, r, p, buffers, light, side > 0, side * 0.015F, pistol ? 0.03F : 0.05F, pistol ? 0.30F : 0.33F, side * 0.42F, -0.62F, 0.80F);
+        float z = pistol ? 0.24F : box ? 0.06F : -0.17F;
+        arm(pose, r, p, buffers, light, side < 0, -side * 0.02F, (pistol ? 0.0F : 0.075F) - reload * 0.34F, z + reload * 0.16F, -side * 0.62F, -0.62F, 0.72F);
+    }
+
+    private static void arm(PoseStack pose, net.minecraft.client.renderer.entity.player.PlayerRenderer r, LocalPlayer p, net.minecraft.client.renderer.MultiBufferSource buffers, int light, boolean right,
+                            float x, float y, float z, float dx, float dy, float dz) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        // the model's arm points down (+y in model space is the hand), so its shoulder is turned towards the given direction
+        pose.mulPose(new org.joml.Quaternionf().rotationTo(0F, -1F, 0F, dx / len, dy / len, dz / len));
+        pose.scale(0.5F, 0.72F, 0.5F);
+        pose.translate(right ? 6 / 16F : -6 / 16F, -11 / 16F, 0);
+        if (right) r.renderRightHand(pose, buffers, light, p);
+        else r.renderLeftHand(pose, buffers, light, p);
+        pose.popPose();
     }
 
     @Override

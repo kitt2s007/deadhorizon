@@ -24,7 +24,14 @@ import net.minecraftforge.fml.common.Mod;
 public final class Ambience {
     private static int wind = 100, scream = 1200, heart;
 
+    private static float red;
+
     private Ambience() {}
+
+    /** The dust is gone once the last boss is dead. */
+    private static boolean clear() {
+        return ClientState.current != null && ClientState.current.won();
+    }
 
     private static boolean outside() {
         Minecraft mc = Minecraft.getInstance();
@@ -33,9 +40,10 @@ public final class Ambience {
 
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog e) {
-        if (!outside() || e.getType() != FogType.NONE) return;
+        if (!outside() || e.getType() != FogType.NONE || com.deadhorizon.Options.FOG.get() == 0 || clear()) return;
+        float reach = com.deadhorizon.Options.FOG.get() == 1 ? 240 : 150;
         double depth = Math.max(0, Math.min(1, (e.getCamera().getPosition().y - 40) / 20)); // caves stay clear
-        float far = Math.min(e.getFarPlaneDistance(), (float) (e.getFarPlaneDistance() * (1 - depth) + 150 * depth));
+        float far = Math.min(e.getFarPlaneDistance(), (float) (e.getFarPlaneDistance() * (1 - depth) + reach * depth));
         e.setNearPlaneDistance(far * 0.12F);
         e.setFarPlaneDistance(far);
         e.setCanceled(true);
@@ -44,10 +52,20 @@ public final class Ambience {
     @SubscribeEvent
     public static void color(ViewportEvent.ComputeFogColor e) {
         if (!outside() || e.getCamera().getFluidInCamera() != FogType.NONE) return;
+        if (clear()) return;
         float day = Math.max(0.05F, Math.min(1F, (e.getRed() + e.getGreen() + e.getBlue()) / 2F));
         e.setRed(e.getRed() * 0.35F + 0.56F * day * 0.65F);
         e.setGreen(e.getGreen() * 0.35F + 0.52F * day * 0.65F);
         e.setBlue(e.getBlue() * 0.35F + 0.44F * day * 0.65F);
+        Net.State s = ClientState.current;
+        long time = Minecraft.getInstance().level.getDayTime() % 24000L;
+        float target = s != null && s.nextBoss() && s.nextWaveDay() == s.day() && time > 11000 && time < 23500 || s != null && s.phase() != 0 && s.boss() > 0 && s.nextBoss() ? 1F : 0F;
+        red += (target - red) * 0.01F;
+        if (red > 0.01F) {
+            e.setRed(e.getRed() * (1 - red) + red * (0.12F + e.getRed() * 0.9F));
+            e.setGreen(e.getGreen() * (1 - red * 0.72F));
+            e.setBlue(e.getBlue() * (1 - red * 0.75F));
+        }
     }
 
     public static void tick() {
@@ -61,7 +79,7 @@ public final class Ambience {
             p.playSound(ModSounds.get("heartbeat"), 0.7F, 1F);
         }
         if (!outside()) return;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 5 && !clear(); i++) {
             BlockPos at = BlockPos.containing(p.getX() + (r.nextDouble() - 0.5) * 36, p.getY() + r.nextDouble() * 14 - 3, p.getZ() + (r.nextDouble() - 0.5) * 36);
             if (at.getY() < mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) continue;
             mc.level.addParticle(r.nextInt(3) == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.ASH, at.getX(), at.getY(), at.getZ(), 0.05, 0, 0.02);

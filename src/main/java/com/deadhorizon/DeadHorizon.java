@@ -99,8 +99,27 @@ public class DeadHorizon {
         for (GunType g : GunType.values()) GUNS.put(g, item(g.id, () -> new GunItem(g)));
     }
 
+    // ---- 0.3 gear ----
+    public static final RegistryObject<Item> FUEL = simple("fuel");
+    public static final RegistryObject<Item> GRENADE = item("grenade", () -> new GearItems.Throw(Thrown.Kind.GRENADE));
+    public static final RegistryObject<Item> MOLOTOV = item("molotov", () -> new GearItems.Throw(Thrown.Kind.MOLOTOV));
+    public static final RegistryObject<Item> SMOKE_BOMB = item("smoke_bomb", () -> new GearItems.Throw(Thrown.Kind.SMOKE));
+    public static final RegistryObject<Item> FLASHLIGHT = item("flashlight", GearItems.Flashlight::new);
+    public static final RegistryObject<Item> BINOCULARS = item("binoculars", GearItems.Binoculars::new);
+    public static final RegistryObject<Item> BICYCLE = item("bicycle", GearItems.Bike::new);
+    public static final RegistryObject<Item> GAS_MASK = item("gas_mask", () -> new ArmorItem(GearItems.Armor.GAS_MASK, ArmorItem.Type.HELMET, new Item.Properties()));
+    /** Set id to helmet, chestplate, leggings, boots. */
+    public static final Map<GearItems.Armor, java.util.List<RegistryObject<Item>>> ARMOR = new EnumMap<>(GearItems.Armor.class);
+    static {
+        for (GearItems.Armor a : new GearItems.Armor[]{GearItems.Armor.POLICE, GearItems.Armor.MILITARY, GearItems.Armor.HAZMAT}) {
+            java.util.List<RegistryObject<Item>> set = new java.util.ArrayList<>();
+            for (ArmorItem.Type t : ArmorItem.Type.values()) set.add(item(a.id + "_" + t.getName(), () -> new ArmorItem(a, t, new Item.Properties())));
+            ARMOR.put(a, set);
+        }
+    }
+
     // ---- blocks ----
-    public static final RegistryObject<Block> CORE = block("core", () -> new CoreBlock(metal(5F)));
+    public static final RegistryObject<Block> CORE = block("core", () -> new CoreBlock(BlockBehaviour.Properties.of().strength(5F, 3600000F).sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistryObject<Block> SCRAP_BENCH = block("scrap_bench", () -> new BenchBlock("scrap_bench", metal(2.5F)));
     public static final RegistryObject<Block> GUN_BENCH = block("gun_bench", () -> new BenchBlock("gun_bench", metal(2.5F)));
     public static final RegistryObject<Block> MED_BENCH = block("med_bench", () -> new BenchBlock("med_bench", metal(2.5F)));
@@ -117,22 +136,48 @@ public class DeadHorizon {
                     BlockBehaviour.Properties.of().strength(2F + n, 6F + n * 3).sound(n == 0 ? SoundType.WOOD : n == 1 ? SoundType.STONE : SoundType.METAL)));
         }
     }
-    public static final RegistryObject<Block> SENTRY = block("sentry", () -> new SentryBlock(metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> SENTRY = block("sentry", () -> new SentryBlock(SentryBlock.Kind.GUN, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> FLAME_TURRET = block("flame_turret", () -> new SentryBlock(SentryBlock.Kind.FLAME, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> TESLA_TURRET = block("tesla_turret", () -> new SentryBlock(SentryBlock.Kind.TESLA, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> SPIKES = block("spikes", () -> new TrapBlock(false, metal(1.5F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> BARBED_WIRE = block("barbed_wire", () -> new TrapBlock(true, metal(1.5F).noOcclusion().noCollission()));
+
+    public static final RegistryObject<Block> MINE = block("mine", () -> new Gadgets.Mine(metal(0.8F).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> PIT_COVER = block("pit_cover", () -> new Gadgets.PitCover(BlockBehaviour.Properties.of().strength(1F).sound(SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> OIL = block("oil", () -> new Gadgets.Oil(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.SLIME_BLOCK).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> ELECTRIC_FENCE = block("electric_fence", () -> new Gadgets.Wired(false, 1, metal(1.5F).noOcclusion()));
+    public static final RegistryObject<Block> SAW_TRAP = block("saw_trap", () -> new Gadgets.Wired(true, 4, metal(2F).noOcclusion()));
+    public static final RegistryObject<Block> LURE = block("lure", () -> new Gadgets.Lure(metal(2F)));
+    public static final RegistryObject<Block> SPOTLIGHT = block("spotlight", () -> new Gadgets.Spotlight(metal(1.5F)));
+    public static final RegistryObject<Block> STEEL_DOOR = block("steel_door", () -> new Gadgets.SteelDoor(metal(4F).noOcclusion()));
+    public static final RegistryObject<Block> GENERATOR = block("generator", () -> new Gadgets.Generator(metal(2.5F)));
 
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
     public static final RegistryObject<BlockEntityType<SentryBlockEntity>> SENTRY_BE = BLOCK_ENTITIES.register("sentry",
-            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get()).build(null));
+            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get(), FLAME_TURRET.get(), TESLA_TURRET.get()).build(null));
+    public static final RegistryObject<BlockEntityType<Gadgets.GeneratorEntity>> GENERATOR_BE = BLOCK_ENTITIES.register("generator",
+            () -> BlockEntityType.Builder.of(Gadgets.GeneratorEntity::new, GENERATOR.get()).build(null));
+
+    // ---- particles ----
+    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ID);
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> BLOOD = PARTICLES.register("blood", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> BULLET_HOLE = PARTICLES.register("bullet_hole", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SHELL = PARTICLES.register("shell", () -> new net.minecraft.core.particles.SimpleParticleType(false));
 
     // ---- entities ----
+    public static final RegistryObject<EntityType<Thrown>> THROWN = ENTITIES.register("thrown", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
+            .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5).build(ID + ":thrown"));
+    public static final RegistryObject<EntityType<Thrown>> BOULDER = ENTITIES.register("boulder", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
+            .sized(1.2F, 1.2F).clientTrackingRange(8).updateInterval(5).build(ID + ":boulder"));
+    public static final RegistryObject<EntityType<Bicycle>> BICYCLE_ENTITY = ENTITIES.register("bicycle", () -> EntityType.Builder.of(Bicycle::new, MobCategory.MISC)
+            .sized(0.8F, 1.1F).clientTrackingRange(8).build(ID + ":bicycle"));
     public static final Map<ZombieType, RegistryObject<EntityType<HordeZombie>>> ZOMBIES = new EnumMap<>(ZombieType.class);
     static {
         for (ZombieType z : ZombieType.values()) {
             ZOMBIES.put(z, ENTITIES.register(z.id, () -> EntityType.Builder
                     .<HordeZombie>of((type, level) -> new HordeZombie(type, level, z), MobCategory.MONSTER)
-                    .sized(z.width, z.height).clientTrackingRange(8).build(ID + ":" + z.id)));
+                    .sized(z.width, z.height).clientTrackingRange(z.giant() ? 12 : 8).build(ID + ":" + z.id)));
             item(z.id + "_spawn_egg", () -> new ForgeSpawnEggItem(ZOMBIES.get(z), z.color, 0x7A1010, new Item.Properties()));
         }
     }
@@ -150,9 +195,11 @@ public class DeadHorizon {
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);
         TABS.register(bus);
+        PARTICLES.register(bus);
         ModSounds.SOUNDS.register(bus);
         WorldGen.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, Options.SPEC);
         Net.register();
     }
 

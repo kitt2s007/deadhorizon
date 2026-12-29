@@ -3,7 +3,7 @@ plugins {
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
 }
-version = '0.2.0'
+version = '0.3.0'
 group = 'com.deadhorizon'
 base { archivesName = 'deadhorizon-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -24,7 +24,7 @@ minecraft {
                 create('client' + n) {
                     parent runs.client
                     workingDirectory project.file('run' + n)
-                    args '--username', n == 'One' ? 'Tester' : 'Buddy', '--quickPlayMultiplayer', 'localhost:25565', '--width', '1280', '--height', '720'
+                    args '--username', n == 'One' ? 'Tester' : 'Buddy', System.getenv('DH_SOLO') && n == 'One' ? '--quickPlaySingleplayer' : '--quickPlayMultiplayer', System.getenv('DH_SOLO') && n == 'One' ? 'world' : 'localhost:25565', '--width', '1280', '--height', '720'
                 }
             }
         }

@@ -19,6 +19,21 @@ public final class ClientState {
     public static long hitTime;
     public static boolean hitHead, hitKill;
 
+    @Nullable
+    public static Net.End end;
+    public static boolean endNew;
+    public static final List<Mark> marks = new ArrayList<>();
+
+    public record Mark(Net.Ping ping, long time) {}
+
+    public static void ping(Net.Ping p) {
+        marks.removeIf(m -> m.ping.who().equals(p.who()));
+        marks.add(new Mark(p, System.currentTimeMillis()));
+        pinged = true;
+    }
+
+    public static boolean pinged;
+
     private ClientState() {}
 
     public static void clear() {
@@ -26,5 +41,7 @@ public final class ClientState {
         storage = new HashMap<>();
         pois = new ArrayList<>();
         news = "";
+        end = null;
+        marks.clear();
     }
 }

@@ -20,9 +20,12 @@ import javax.annotation.Nullable;
 
 /** The heart of the base. Its level and health live in {@link WorldData}. */
 public class CoreBlock extends Block {
-    private static final int[] HP = {500, 1000, 2000, 3500, 5000};
+    private static final int[] HP = {1500, 3000, 6000, 10500, 15000};
     private static final int[] RADIUS = {24, 32, 40, 48, 64};
     private static final int[] TURRETS = {3, 6, 10, 14, 20};
+
+    /** Scrap needed to save a core at 0 health. */
+    public static final int RESCUE = 20;
 
     public CoreBlock(BlockBehaviour.Properties props) {
         super(props.lightLevel(s -> 12));
@@ -54,6 +57,11 @@ public class CoreBlock extends Block {
                     ctx.getPlayer().displayClientMessage(Component.translatable(taken ? "msg.deadhorizon.core_exists" : "msg.deadhorizon.core_overworld"), true);
                 return null;
             }
+            int ground = s.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ctx.getClickedPos().getX(), ctx.getClickedPos().getZ());
+            if (WorldData.get(s).over || Math.abs(ctx.getClickedPos().getY() - ground) > 6) {
+                if (ctx.getPlayer() != null) ctx.getPlayer().displayClientMessage(Component.translatable("msg.deadhorizon.core_ground"), true);
+                return null;
+            }
         }
         return super.getStateForPlacement(ctx);
     }
@@ -65,7 +73,7 @@ public class CoreBlock extends Block {
             WorldData d = WorldData.get(s);
             if (d.core != null && !d.core.equals(pos)) return;
             d.core = pos.immutable();
-            d.coreHp = hp(d.coreLevel);
+            d.coreHp = d.coreHp <= 0 ? hp(d.coreLevel) : Math.min(d.coreHp, hp(d.coreLevel));
             d.setDirty();
         }
     }
@@ -75,16 +83,28 @@ public class CoreBlock extends Block {
         if (level instanceof ServerLevel s && !next.is(this)) {
             WorldData d = WorldData.get(s);
             if (pos.equals(d.core)) {
-                d.core = null;
                 WaveManager.cancel(s);
+                d.core = null;
                 d.setDirty();
             }
         }
         super.onRemove(state, level, pos, next, moving);
     }
 
+    /** The core cannot be picked up while a wave is on. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        boolean wave = level instanceof ServerLevel s ? WorldData.get(s).state != WaveManager.State.IDLE : ClientState.current != null && ClientState.current.phase() != 0;
+        return wave ? 0F : Math.min(0.01F, super.getDestroyProgress(state, player, level, pos));
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).is(DeadHorizon.WRENCH.get())) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer p) WaveManager.coreAction(p, 1);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.isClientSide) DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.openCore());
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

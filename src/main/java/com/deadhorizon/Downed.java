@@ -41,6 +41,7 @@ public final class Downed {
         if (t.getInt(COUNT) >= PER_DAY) return false;
         t.putInt(DAY, day);
         t.putInt(COUNT, t.getInt(COUNT) + 1);
+        WorldData.get(p.serverLevel()).stat(p, "downs", 1);
         t.putInt(LEFT, TIME);
         t.putInt(PROGRESS, 0);
         p.setHealth(2F);
@@ -72,6 +73,7 @@ public final class Downed {
         t.putInt(PROGRESS, progress);
         if (helper != null && progress % 10 == 0) p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 0.6, p.getZ(), 3, 0.4, 0.3, 0.4, 0);
         if (progress >= REVIVE) {
+            if (helper != null) WorldData.get(p.serverLevel()).stat(helper, "revives", 1);
             clear(p);
             p.setHealth(8F);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 2, false, false, true));

@@ -29,7 +29,7 @@ public class WorldData extends SavedData {
     @Nullable
     public BlockPos core;
     public int coreLevel = 1;
-    public int coreHp = 500;
+    public int coreHp;
     public int turrets;
     public WaveManager.State state = WaveManager.State.IDLE;
     public int timer;
@@ -59,6 +59,45 @@ public class WorldData extends SavedData {
             return core != null && p.blockPosition().distSqr(core) < 100;
         }
     };
+    // ---- 0.3 ----
+    /** Wave difficulty chosen by the host: 0 easy, 1 normal, 2 hard. */
+    public int difficulty = 1;
+    public boolean coreGiven;
+    /** Bit n is set when boss n is dead (0 Butcher ... 4 Patient Zero, 5 Omega). */
+    public int bosses;
+    public int bossType;
+    public long finalDay;
+    public boolean over, won;
+    public int overNight;
+    /** Ticks left to save a core that reached 0 health. */
+    public int critical;
+    public int criticals;
+    public int warned = 100;
+    /** Power needed by everything wired in the base. */
+    public int load;
+    public boolean forced;
+    @Nullable
+    public BlockPos lure;
+    public long lureUntil;
+    public final Map<UUID, CompoundTag> stats = new java.util.LinkedHashMap<>();
+    /** What is left in a loot chest, per chest and player. */
+    public final Map<String, ListTag> loot = new HashMap<>();
+
+    public double sizeFactor() {
+        return difficulty == 0 ? 0.7 : difficulty == 2 ? 1.3 : 1;
+    }
+
+    public double healthFactor() {
+        return difficulty == 0 ? 0.75 : difficulty == 2 ? 1.3 : 1;
+    }
+
+    public void stat(net.minecraft.server.level.ServerPlayer p, String key, int add) {
+        CompoundTag t = stats.computeIfAbsent(p.getUUID(), u -> new CompoundTag());
+        t.putString("name", p.getGameProfile().getName());
+        t.putInt(key, t.getInt(key) + add);
+        setDirty();
+    }
+
     private final Map<Long, Integer> damage = new HashMap<>();
 
     public static WorldData get(ServerLevel any) {
@@ -83,16 +122,6 @@ public class WorldData extends SavedData {
             int n = Math.min(count, s.getCount());
             storage.removeItem(i, n);
             count -= n;
-        }
-    }
-
-    /** The price of losing the core. */
-    public void loseStorage(net.minecraft.util.RandomSource r, float share) {
-        for (int i = 0; i < storage.getContainerSize(); i++) {
-            ItemStack s = storage.getItem(i);
-            int lost = 0;
-            for (int k = 0; k < s.getCount(); k++) if (r.nextFloat() < share) lost++;
-            if (lost > 0) storage.removeItem(i, lost);
         }
     }
 
@@ -138,6 +167,24 @@ public class WorldData extends SavedData {
         }
         d.nextDrop = t.getLong("NextDrop");
         if (t.contains("DropPos")) d.dropPos = BlockPos.of(t.getLong("DropPos"));
+        d.difficulty = t.contains("Difficulty") ? t.getInt("Difficulty") : 1;
+        d.coreGiven = t.getBoolean("CoreGiven");
+        d.bosses = t.getInt("Bosses");
+        d.bossType = t.getInt("BossType");
+        d.finalDay = t.getLong("FinalDay");
+        d.over = t.getBoolean("Over");
+        d.won = t.getBoolean("Won");
+        d.overNight = t.getInt("OverNight");
+        d.critical = t.getInt("Critical");
+        d.criticals = t.getInt("Criticals");
+        d.load = t.getInt("Load");
+        d.forced = t.getBoolean("Forced");
+        if (t.contains("Lure")) d.lure = BlockPos.of(t.getLong("Lure"));
+        d.lureUntil = t.getLong("LureUntil");
+        CompoundTag st3 = t.getCompound("Stats");
+        for (String k : st3.getAllKeys()) d.stats.put(UUID.fromString(k), st3.getCompound(k));
+        CompoundTag lo = t.getCompound("Loot");
+        for (String k : lo.getAllKeys()) d.loot.put(k, lo.getList(k, Tag.TAG_COMPOUND));
         long[] keys = t.getLongArray("DamagePos");
         int[] vals = t.getIntArray("DamageVal");
         for (int i = 0; i < Math.min(keys.length, vals.length); i++) d.damage.put(keys[i], vals[i]);
@@ -186,6 +233,26 @@ public class WorldData extends SavedData {
         t.put("Pois", places);
         t.putLong("NextDrop", nextDrop);
         if (dropPos != null) t.putLong("DropPos", dropPos.asLong());
+        t.putInt("Difficulty", difficulty);
+        t.putBoolean("CoreGiven", coreGiven);
+        t.putInt("Bosses", bosses);
+        t.putInt("BossType", bossType);
+        t.putLong("FinalDay", finalDay);
+        t.putBoolean("Over", over);
+        t.putBoolean("Won", won);
+        t.putInt("OverNight", overNight);
+        t.putInt("Critical", critical);
+        t.putInt("Criticals", criticals);
+        t.putInt("Load", load);
+        t.putBoolean("Forced", forced);
+        if (lure != null) t.putLong("Lure", lure.asLong());
+        t.putLong("LureUntil", lureUntil);
+        CompoundTag people = new CompoundTag();
+        stats.forEach((u, c) -> people.put(u.toString(), c));
+        t.put("Stats", people);
+        CompoundTag chests = new CompoundTag();
+        loot.forEach(chests::put);
+        t.put("Loot", chests);
         long[] keys = new long[damage.size()];
         int[] vals = new int[damage.size()];
         int n = 0;

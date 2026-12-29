@@ -41,6 +41,9 @@ public final class BenchRecipes {
         gun(l, GunType.MG7, 35, 22, 10, 1, DeadHorizon.FRAME3.get(), 1);
         gun(l, GunType.B50, 40, 40, 14, 4, DeadHorizon.FRAME4.get(), 1, Items.SPYGLASS, 1);
         gun(l, GunType.VULCAN, 45, 40, 18, 6, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 2);
+        gun(l, GunType.SALAMANDER, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.FUEL.get(), 2);
+        gun(l, GunType.GL6, 30, 20, 8, 1, DeadHorizon.FRAME3.get(), 1);
+        gun(l, GunType.ARC, 40, 32, 14, 4, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 3);
         // ammo
         add(l, "gun_bench", DeadHorizon.AMMO_9MM.get(), 60, 1, copper, 2, scrap, 1, powder, 1);
         add(l, "gun_bench", DeadHorizon.AMMO_12GA.get(), 24, 1, copper, 1, scrap, 1, Items.PAPER, 2, powder, 2);
@@ -61,6 +64,31 @@ public final class BenchRecipes {
         add(l, "scrap_bench", DeadHorizon.SPIKED_CLUB.get(), 1, 1, Items.OAK_PLANKS, 3, scrap, 2);
         add(l, "scrap_bench", DeadHorizon.KATANA.get(), 1, 1, steel, 5, Items.STICK, 1, Items.LEATHER, 1);
         add(l, "scrap_bench", DeadHorizon.WORKSHOP.get(), 1, 3, steel, 20, parts, 8, Items.REDSTONE, 4);
+        add(l, "scrap_bench", DeadHorizon.FUEL.get(), 2, 1, Items.COAL, 4, DeadHorizon.CHEMICALS.get(), 1, scrap, 1);
+        add(l, "scrap_bench", DeadHorizon.GRENADE.get(), 3, 1, steel, 1, powder, 3, scrap, 2);
+        add(l, "scrap_bench", DeadHorizon.MOLOTOV.get(), 2, 1, Items.GLASS_BOTTLE, 2, DeadHorizon.FUEL.get(), 1, DeadHorizon.CLOTH.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.SMOKE_BOMB.get(), 2, 1, scrap, 2, powder, 1, Items.COAL, 2);
+        add(l, "scrap_bench", DeadHorizon.OIL.get(), 6, 1, DeadHorizon.FUEL.get(), 1, Items.COAL, 1);
+        add(l, "scrap_bench", DeadHorizon.PIT_COVER.get(), 4, 1, Items.OAK_PLANKS, 4, Items.STICK, 4);
+        add(l, "scrap_bench", DeadHorizon.FLASHLIGHT.get(), 1, 1, scrap, 3, copper, 1, Items.REDSTONE, 2, Items.GLASS, 1);
+        add(l, "scrap_bench", DeadHorizon.BINOCULARS.get(), 1, 1, Items.SPYGLASS, 1, scrap, 4);
+        add(l, "scrap_bench", DeadHorizon.BICYCLE.get(), 1, 1, scrap, 12, parts, 2, Items.LEATHER, 1);
+        add(l, "scrap_bench", DeadHorizon.GAS_MASK.get(), 1, 1, Items.LEATHER, 2, Items.GLASS, 1, Items.COAL, 2, DeadHorizon.CLOTH.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.MINE.get(), 2, 2, steel, 1, powder, 3, Items.REDSTONE, 1);
+        add(l, "scrap_bench", DeadHorizon.STEEL_DOOR.get(), 1, 2, steel, 6);
+        add(l, "scrap_bench", DeadHorizon.LURE.get(), 1, 2, steel, 3, parts, 2, Items.NOTE_BLOCK, 1);
+        add(l, "scrap_bench", DeadHorizon.GENERATOR.get(), 1, 2, steel, 8, parts, 5, Items.REDSTONE, 6);
+        add(l, "scrap_bench", DeadHorizon.SPOTLIGHT.get(), 1, 2, copper, 2, scrap, 2, Items.GLASS, 1, Items.REDSTONE, 2);
+        add(l, "scrap_bench", DeadHorizon.ELECTRIC_FENCE.get(), 4, 2, Items.CHAIN, 2, copper, 2, scrap, 2);
+        add(l, "scrap_bench", DeadHorizon.SAW_TRAP.get(), 1, 2, steel, 5, parts, 2, Items.REDSTONE, 2);
+        add(l, "scrap_bench", DeadHorizon.FLAME_TURRET.get(), 1, 2, steel, 12, parts, 5, DeadHorizon.FUEL.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.TESLA_TURRET.get(), 1, 3, steel, 16, parts, 7, copper, 8, DeadHorizon.BATTERY.get(), 1);
+        int[] sizes = {5, 8, 7, 4};
+        for (int i = 0; i < 4; i++) {
+            add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.POLICE).get(i).get(), 1, 1, steel, sizes[i] / 2 + 1, DeadHorizon.CLOTH.get(), 3, scrap, sizes[i]);
+            add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.HAZMAT).get(i).get(), 1, 1, DeadHorizon.CLOTH.get(), sizes[i], DeadHorizon.CHEMICALS.get(), 1, Items.LEATHER, 1);
+            add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.MILITARY).get(i).get(), 1, 3, steel, sizes[i] * 2, DeadHorizon.CLOTH.get(), 4, parts, 2);
+        }
         // medicine
         add(l, "med_bench", DeadHorizon.BANDAGE.get(), 2, 1, DeadHorizon.CLOTH.get(), 2);
         add(l, "med_bench", DeadHorizon.MEDKIT.get(), 1, 1, DeadHorizon.BANDAGE.get(), 3, Items.HONEY_BOTTLE, 1, DeadHorizon.CHEMICALS.get(), 1);

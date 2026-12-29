@@ -41,6 +41,8 @@ public class BenchScreen extends Screen {
             if (!r.station().equals(station)) continue;
             String id = BuiltInRegistries.ITEM.getKey(r.result()).getPath();
             int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") ? 2 : 3;
+            if (station.equals("scrap_bench")) kind = r.result() instanceof net.minecraft.world.item.BlockItem ? 1
+                    : r.result() instanceof net.minecraft.world.item.ArmorItem || "grenade molotov smoke_bomb flashlight binoculars bicycle".contains(id) ? 2 : 3;
             if (tab == 0 || tab == kind) ids.add(i);
         }
         scroll = selected = 0;
@@ -54,15 +56,19 @@ public class BenchScreen extends Screen {
         return (height - H) / 2;
     }
 
+    private boolean tabbed() {
+        return station.equals("gun_bench") || station.equals("scrap_bench");
+    }
+
     private int listTop() {
-        return top() + (station.equals("gun_bench") ? 44 : 27);
+        return top() + (tabbed() ? 44 : 27);
     }
 
     @Override
     protected void init() {
         tabs.clear();
-        if (station.equals("gun_bench")) {
-            String[] names = {"all", "guns", "ammo", "other"};
+        if (tabbed()) {
+            String[] names = station.equals("gun_bench") ? new String[]{"all", "guns", "ammo", "other"} : new String[]{"all", "defence", "gear", "other"};
             for (int i = 0; i < 4; i++) {
                 final int n = i;
                 Ui.FlatButton b = addRenderableWidget(new Ui.FlatButton(left() + 10 + i * 41, top() + 25, 39, 15, Component.translatable("gui.deadhorizon." + names[i]), Ui.AMBER, x -> {

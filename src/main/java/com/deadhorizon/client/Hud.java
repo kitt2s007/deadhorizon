@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
@@ -26,20 +27,22 @@ public final class Hud {
         Net.State s = ClientState.current;
         if (p == null || s == null || mc.options.hideGui) return;
         Font f = mc.font;
-        if (GunFx.scoped()) scope(g, width, height);
+        if (GunFx.scoped() || ClientEvents.looking()) scope(g, width, height);
         hitMarker(g, width, height);
+        Marks.draw(g, f, p, s, width, height);
+        if (compassShown()) compass(g, f, p, s, width, partial);
         if (mc.options.renderDebug) return;
 
         int y = 8;
         boolean wave = s.phase() != 0;
         if (s.hasCore() && (wave || p.blockPosition().distSqr(s.core()) < 96 * 96)) {
             int max = CoreBlock.hp(s.coreLevel());
-            float share = s.coreHp() / (float) max;
-            Ui.panel(g, 8, y, W, 28, Ui.TEAL);
+            float share = s.critical() > 0 ? s.critical() / 600F : s.coreHp() / (float) max;
+            Ui.panel(g, 8, y, W, 28, s.critical() > 0 && blink(200) ? Ui.RED : Ui.TEAL);
             Ui.icon(g, new ItemStack(DeadHorizon.CORE.get()), 11, y + 6, 16);
             g.drawString(f, Component.translatable("hud.deadhorizon.core", s.coreLevel()), 31, y + 5, Ui.TEXT);
             Ui.bar(g, 31, y + 16, W - 30, 3, share, Ui.health(share));
-            Ui.small(g, f, Component.literal(s.coreHp() + "/" + max), 31, y + 21, 0.6F, Ui.DIM);
+            Ui.small(g, f, s.critical() > 0 ? Component.translatable("hud.deadhorizon.critical", s.critical() / 20) : Component.literal(s.coreHp() + "/" + max), 31, y + 21, 0.6F, s.critical() > 0 ? Ui.RED : Ui.DIM);
             y += 33;
         }
         if (!s.mate().isEmpty()) {
@@ -66,7 +69,8 @@ public final class Hud {
 
         if (wave) {
             Component t = s.phase() == 1 ? Component.translatable("hud.deadhorizon.incoming") : Component.translatable("hud.deadhorizon.left", s.zombies());
-            int w = Math.max(124, f.width(t) + 24), top = 34;
+            int w = Math.max(124, f.width(t) + 24), top = compassShown() ? 26 : 8;
+            if (s.boss() > 0) top += 24;
             Ui.panel(g, width / 2 - w / 2, top, w, 17, s.phase() == 1 && blink(300) ? Ui.AMBER : Ui.RED);
             g.drawCenteredString(f, t, width / 2, top + 5, 0xFFFFD9D2);
         }
@@ -101,7 +105,7 @@ public final class Hud {
         ItemStack stack = p.getMainHandItem();
         if (stack.getItem() instanceof GunItem item) {
             int ammo = GunItem.ammo(stack), max = item.gun.magazine;
-            int reserve = p.getAbilities().instabuild ? 999 : GunItem.count(p, item.gun.ammo.get());
+            int reserve = p.getAbilities().instabuild ? 999 : GunItem.count(p, item.gun.ammo.get()) * item.gun.perItem();
             boolean reloading = p.getCooldowns().isOnCooldown(item);
             int x = width - W - 8, ay = height - 46;
             boolean low = ammo <= max / 5;
@@ -129,6 +133,54 @@ public final class Hud {
 
         if (Infection.stage(s.infection()) == 3) g.fillGradient(0, height - height / 3, width, height, 0x00500000, 0x80500000);
         downed(g, f, s, width, height);
+    }
+
+    static boolean compassShown() {
+        Minecraft mc = Minecraft.getInstance();
+        return com.deadhorizon.Options.COMPASS.get() && ClientState.current != null && !mc.options.hideGui && !mc.options.renderDebug;
+    }
+
+    /** A strip with directions, the core, the friend, the airdrop and the side a wave comes from. */
+    private static void compass(GuiGraphics g, Font f, LocalPlayer p, Net.State s, int width, float partial) {
+        int half = Math.min(110, width / 2 - 130), cx = width / 2;
+        if (half < 50) half = 50;
+        float yaw = p.getViewYRot(partial);
+        g.fillGradient(cx - half, 4, cx + half, 20, 0xB01A1F25, 0x90101316);
+        g.fill(cx - half, 20, cx + half, 21, 0xFF3A424B);
+        String[] names = {"s", "sw", "w", "nw", "n", "ne", "e", "se"};
+        for (int d = 0; d < 360; d += 15) {
+            int x = spot(d, yaw, half);
+            if (x == -999) continue;
+            if (d % 45 == 0) {
+                boolean main = d % 90 == 0;
+                Component t = Component.translatable("hud.deadhorizon.dir_" + names[d / 45]);
+                Ui.small(g, f, t, cx + x - f.width(t) * (main ? 0.5F : 0.35F), main ? 8 : 9, main ? 1F : 0.7F, main ? d == 180 ? Ui.RED : Ui.TEXT : Ui.DIM);
+            } else g.fill(cx + x, 15, cx + x + 1, 19, 0xFF6C747C);
+        }
+        if (s.waveDir() != -999) { // the angle is measured from +x towards +z
+            int x = spot(s.waveDir() - 90, yaw, half);
+            boolean left = Mth.wrapDegrees(s.waveDir() - 90 - yaw) < 0;
+            int at = cx + (x == -999 ? left ? -half + 4 : half - 5 : x);
+            int c = blink(300) ? 0xFFFF5A4A : 0xFFB02A20;
+            for (int i = 0; i < 6; i++) g.fill(at - 5 + i, 21 + i, at + 6 - i, 22 + i, c);
+        }
+        if (s.hasCore()) mark(g, p, s.core().getX() + 0.5, s.core().getZ() + 0.5, yaw, half, cx, Ui.TEAL);
+        if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, p, s.mateX() + 0.5, s.mateZ() + 0.5, yaw, half, cx, s.mateDown() ? Ui.RED : Ui.BLUE);
+        if (s.hasDrop()) mark(g, p, s.dropX() + 0.5, s.dropZ() + 0.5, yaw, half, cx, Ui.GREEN);
+        for (ClientState.Mark m : ClientState.marks) mark(g, p, m.ping().at().x, m.ping().at().z, yaw, half, cx, m.ping().kind() == 1 ? Ui.RED : Ui.AMBER);
+        g.fill(cx, 4, cx + 1, 8, 0xFFFFFFFF);
+    }
+
+    private static int spot(double angle, float yaw, int half) {
+        double d = Mth.wrapDegrees(angle - yaw);
+        return Math.abs(d) > 75 ? -999 : (int) (d / 75 * (half - 6));
+    }
+
+    private static void mark(GuiGraphics g, LocalPlayer p, double x, double z, float yaw, int half, int cx, int color) {
+        double a = Math.toDegrees(Math.atan2(z - p.getZ(), x - p.getX())) - 90, d = Mth.wrapDegrees(a - yaw);
+        int at = cx + (int) (Math.max(-1, Math.min(1, d / 75)) * (half - 6));
+        for (int i = 0; i < 4; i++) g.fill(at - i, 15 + i, at + i + 1, 16 + i, color);
+        g.fill(at - 3, 19, at + 4, 20, color);
     }
 
     private static void downed(GuiGraphics g, Font f, Net.State s, int width, int height) {

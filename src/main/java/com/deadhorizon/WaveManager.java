@@ -42,7 +42,7 @@ public final class WaveManager {
 
     /** True while tonight's wave has not happened yet. */
     public static boolean waveDue(WorldData d, int day) {
-        return d.core != null && d.lastWaveDay != day && isWaveNight(day);
+        return d.core != null && d.lastWaveDay != day && isWaveNight(d, day);
     }
 
     public static int areaTier(ServerLevel level, BlockPos pos) {
@@ -51,12 +51,25 @@ public final class WaveManager {
         return d < 400 ? 1 : d < 1200 ? 2 : d < 2400 ? 3 : 4;
     }
 
-    public static boolean isBossNight(int day) {
-        return day % 7 == 0 && day <= 35;
+    /** The boss of a night, or null. A boss that got away returns on the next boss night. */
+    @javax.annotation.Nullable
+    public static ZombieType bossFor(WorldData d, long day) {
+        ZombieType[] all = ZombieType.values();
+        int first = ZombieType.BUTCHER.ordinal();
+        if (!d.won && (d.bosses & 31) == 31) return day >= d.finalDay ? ZombieType.OMEGA : null;
+        if (day % 7 != 0) return null;
+        if (d.won) return all[first + (int) (day / 7 % 5)];
+        for (int i = 0; i < 5; i++) if ((d.bosses >> i & 1) == 0) return all[first + i];
+        return null;
     }
 
-    public static boolean isWaveNight(int day) {
-        return isBossNight(day) || day % Config.WAVE_INTERVAL.get() == 0;
+    public static boolean isWaveNight(WorldData d, long day) {
+        return bossFor(d, day) != null || day % Config.WAVE_INTERVAL.get() == 0;
+    }
+
+    /** Zombies expected on a night, for the core screen. */
+    public static int forecast(WorldData d, int night, int players) {
+        return (int) Math.round(nightSize(night) * (bossFor(d, night) != null ? 0.6 : 1) * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, players) - 1)));
     }
 
     // ---------------------------------------------------------------- main loop, overworld only
@@ -68,10 +81,22 @@ public final class WaveManager {
             level.setDayTime(level.getDayTime() - 1); // time stands still on an empty server
             return;
         }
+        if (d.over) return;
         Airdrop.tick(level, d, players);
+        if (d.critical > 0) {
+            if (d.critical % 20 == 0 && d.core != null) {
+                level.playSound(null, d.core, ModSounds.get("core.hit"), SoundSource.BLOCKS, 4F, 0.6F);
+                level.sendParticles(ParticleTypes.LARGE_SMOKE, d.core.getX() + 0.5, d.core.getY() + 1.1, d.core.getZ() + 0.5, 20, 0.4, 0.5, 0.4, 0.02);
+            }
+            if (--d.critical == 0) {
+                Endgame.lose(level, d);
+                return;
+            }
+        }
         if (level.getGameTime() % 20 == 0) {
             if (d.state == State.IDLE) d.noise = Math.max(0, d.noise - 5);
             if (d.ambushCooldown > 0) d.ambushCooldown--;
+            Power.tick();
             alive = d.core == null ? 0 : level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(128), z -> z.isWave() && z.isAlive()).size();
             d.setDirty();
         }
@@ -82,6 +107,14 @@ public final class WaveManager {
                 d.setDirty();
                 say(level, Component.translatable("msg.deadhorizon.place_core").withStyle(ChatFormatting.GOLD));
             }
+            // no core is no way out: from the second night on zombies hunt the players instead
+            long now = level.getDayTime() % 24000L;
+            if (today >= 2 && now >= 13000 && now < 18000 && d.lastWaveDay != today) {
+                d.lastWaveDay = today;
+                d.setDirty();
+                for (ServerPlayer p : players) if (p.level() == level && !p.isSpectator()) spawnRunnersAround(level, p.blockPosition(), Math.min(16, 4 + today * 2), campTier(today));
+                say(level, Component.translatable("msg.deadhorizon.hunted").withStyle(ChatFormatting.RED));
+            }
             return;
         }
         switch (d.state) {
@@ -90,8 +123,8 @@ public final class WaveManager {
                 long time = level.getDayTime() % 24000L;
                 if (time >= 13000 && time < 18000 && waveDue(d, day)) {
                     d.lastWaveDay = day;
-                    boolean boss = isBossNight(day);
-                    start(level, day, boss ? 0.6 : 1.0, boss);
+                    ZombieType boss = bossFor(d, day);
+                    start(level, day, boss != null ? 0.6 : 1.0, boss);
                 }
             }
             case WARNING -> {
@@ -107,7 +140,7 @@ public final class WaveManager {
                 if (d.timer % 40 == 0) {
                     int room = Math.min(6, Config.MAX_ZOMBIES.get() - alive);
                     for (int i = 0; i < room && d.toSpawn > 0; i++) {
-                        ZombieType type = d.bossPending ? ZombieType.BUTCHER : pick(level, d.waveTier);
+                        ZombieType type = d.bossPending ? ZombieType.values()[d.bossType] : pick(level, d.waveTier);
                         if (!spawnWave(level, d, type)) break;
                         if (d.bossPending) d.bossPending = false;
                         else d.toSpawn--;
@@ -115,7 +148,7 @@ public final class WaveManager {
                     }
                 }
                 if (d.toSpawn <= 0 && !d.bossPending) d.state = State.CLEANUP;
-                if (d.timer > WAVE_TIMEOUT) finish(level, d, false);
+                if (d.timer > timeout(d)) finish(level, d, false);
             }
             case CLEANUP -> {
                 d.timer++;
@@ -123,25 +156,34 @@ public final class WaveManager {
                     for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(128), HordeZombie::isWave)) z.setGlowingTag(true);
                 }
                 if (alive == 0 && d.timer % 40 == 0) finish(level, d, true);
-                else if (d.timer > WAVE_TIMEOUT) finish(level, d, false);
+                else if (d.timer > timeout(d)) finish(level, d, false);
             }
         }
     }
 
-    public static void start(ServerLevel level, int night, double share, boolean boss) {
+    public static void start(ServerLevel level, int night, double share, @javax.annotation.Nullable ZombieType boss) {
         WorldData d = WorldData.get(level);
         if (d.core == null || d.state != State.IDLE) return;
         int players = Math.max(1, level.getServer().getPlayerList().getPlayerCount());
         d.state = State.WARNING;
         d.timer = 600;
         d.waveTier = campTier(night);
-        d.toSpawn = (int) Math.round(nightSize(night) * share * (1 + Config.PLAYER_SCALE.get() * (players - 1)));
-        d.bossPending = boss;
+        d.toSpawn = (int) Math.round(nightSize(night) * share * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (players - 1)));
+        d.bossPending = boss != null;
+        d.bossType = boss == null ? 0 : boss.ordinal();
+        d.criticals = 0;
+        d.warned = 100;
+        hold(level, d, true);
         d.angle = level.random.nextDouble() * Math.PI * 2;
         d.noise = 0;
         d.setDirty();
-        say(level, Component.translatable(boss ? "msg.deadhorizon.warn_boss" : "msg.deadhorizon.warn_wave",
-                Component.translatable("dir.deadhorizon." + compass(d.angle))).withStyle(ChatFormatting.GOLD));
+        Component dir = Component.translatable("dir.deadhorizon." + compass(d.angle));
+        say(level, (boss == null ? Component.translatable("msg.deadhorizon.warn_wave", dir)
+                : Component.translatable(boss == ZombieType.OMEGA ? "msg.deadhorizon.warn_final" : "msg.deadhorizon.warn_boss", Component.translatable("entity.deadhorizon." + boss.id), dir)).withStyle(ChatFormatting.GOLD));
+    }
+
+    private static int timeout(WorldData d) {
+        return d.bossType > 0 ? WAVE_TIMEOUT * 2 : WAVE_TIMEOUT;
     }
 
     static String compass(double angle) {
@@ -163,16 +205,48 @@ public final class WaveManager {
     }
 
     private static boolean spawnWave(ServerLevel level, WorldData d, ZombieType type) {
-        for (int attempt = 0; attempt < 8; attempt++) {
-            double a = d.angle + (level.random.nextDouble() - 0.5) * 0.9;
-            double r = 42 + level.random.nextDouble() * 14;
+        BlockPos p = ring(level, d);
+        return p != null && spawn(level, type, p, d.waveTier, true) != null;
+    }
+
+    /** A place outside the base on the side the wave comes from. */
+    @javax.annotation.Nullable
+    static BlockPos ring(ServerLevel level, WorldData d) {
+        if (d.core == null) return null;
+        double inner = Math.max(42, CoreBlock.radius(d.coreLevel) + 10);
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double a = d.angle + (level.random.nextDouble() - 0.5) * (attempt < 8 ? 0.9 : 3);
+            double r = inner + level.random.nextDouble() * 12;
             BlockPos p = BlockPos.containing(d.core.getX() + Math.cos(a) * r, d.core.getY(), d.core.getZ() + Math.sin(a) * r);
             if (!level.isLoaded(p)) continue;
             p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
-            if (!level.getFluidState(p.below()).isEmpty() && attempt < 7) continue;
-            return spawn(level, type, p, d.waveTier, true) != null;
+            if (!level.getFluidState(p.below()).isEmpty() && attempt < 11) continue;
+            return p;
         }
-        return false;
+        return null;
+    }
+
+    /** Keeps the base loaded during a wave, so running away does not save it. */
+    private static void hold(ServerLevel level, WorldData d, boolean on) {
+        if (d.core == null || d.forced == on) return;
+        d.forced = on;
+        int r = (Math.max(42, CoreBlock.radius(d.coreLevel) + 10) + 12) / 16 + 1, cx = d.core.getX() >> 4, cz = d.core.getZ() >> 4;
+        for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++) level.setChunkForced(x, z, on);
+    }
+
+    public static void onBossDeath(ServerLevel level, HordeZombie z) {
+        WorldData d = WorldData.get(level);
+        say(level, Component.translatable("msg.deadhorizon.boss_dead", z.getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (d.over || !z.isWave()) return;
+        int n = z.kind.ordinal() - ZombieType.BUTCHER.ordinal();
+        d.bosses |= 1 << n;
+        if (n == 5) {
+            if (!d.won) Endgame.win(level, d);
+        } else if (!d.won && (d.bosses & 31) == 31 && d.finalDay == 0) {
+            d.finalDay = day(level) + 2;
+            say(level, Component.translatable("msg.deadhorizon.final", d.finalDay).withStyle(ChatFormatting.DARK_RED));
+        }
+        d.setDirty();
     }
 
     public static HordeZombie spawn(ServerLevel level, ZombieType type, BlockPos p, int tier, boolean wave) {
@@ -199,6 +273,14 @@ public final class WaveManager {
     }
 
     private static void finish(ServerLevel level, WorldData d, boolean won) {
+        hold(level, d, false);
+        d.critical = 0;
+        if (d.coreHp <= 0) d.coreHp = 1;
+        d.criticals = 0;
+        if (!won && d.core != null) { // the night is over for whoever is still wandering outside
+            level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(128), HordeZombie::isWave).forEach(HordeZombie::discard);
+            if ((d.bosses & 31) == 31 && !d.won) d.finalDay = day(level) + 1;
+        }
         d.state = State.IDLE;
         d.timer = 0;
         d.toSpawn = 0;
@@ -215,7 +297,7 @@ public final class WaveManager {
     public static int nextWave(ServerLevel level, WorldData d) {
         int next = day(level);
         if (d.lastWaveDay == next) next++;
-        while (!isWaveNight(next)) next++;
+        while (!isWaveNight(d, next)) next++;
         return next;
     }
 
@@ -225,6 +307,8 @@ public final class WaveManager {
 
     public static void cancel(ServerLevel level) {
         WorldData d = WorldData.get(level);
+        hold(level, d, false);
+        d.critical = 0;
         d.state = State.IDLE;
         d.toSpawn = 0;
         d.timer = 0;
@@ -235,29 +319,39 @@ public final class WaveManager {
 
     public static void damageCore(ServerLevel level, int amount) {
         WorldData d = WorldData.get(level);
-        if (d.core == null) return;
+        if (d.core == null || d.over || d.critical > 0) return;
         d.coreHp -= amount;
         d.setDirty();
+        int share = d.coreHp * 100 / CoreBlock.hp(d.coreLevel);
+        for (int mark : new int[]{100, 75, 50, 25}) {
+            if (d.warned < mark || share >= mark || d.coreHp <= 0) continue;
+            d.warned = mark - 1;
+            Component c = Component.translatable(mark == 100 ? "msg.deadhorizon.core_attack" : "msg.deadhorizon.core_low", mark).withStyle(mark > 50 ? ChatFormatting.GOLD : ChatFormatting.RED);
+            say(level, c);
+            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.playNotifySound(ModSounds.get("core.hit"), SoundSource.PLAYERS, 1F, 0.7F);
+        }
         BlockPos p = d.core;
         if (d.coreHp > 0) {
             if (level.random.nextInt(4) == 0) level.playSound(null, p, ModSounds.get("core.hit"), SoundSource.BLOCKS, 1.5F, 1F);
             return;
         }
-        d.coreLevel = Math.max(1, d.coreLevel - 1);
-        d.loseStorage(level.random, 0.4F);
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0, 0, 0, 0);
-        level.playSound(null, p, SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 1F, 0.8F);
-        say(level, Component.translatable("msg.deadhorizon.core_lost").withStyle(ChatFormatting.DARK_RED));
-        level.removeBlock(p, false); // CoreBlock.onRemove clears the wave
-        drop(level, p, new ItemStack(DeadHorizon.CORE.get()));
+        d.coreHp = 0;
+        if (d.criticals >= 2) {
+            Endgame.lose(level, d);
+            return;
+        }
+        d.criticals++;
+        d.critical = 600;
+        siren(level, p);
+        say(level, Component.translatable("msg.deadhorizon.critical", CoreBlock.RESCUE).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
     }
 
     public static List<Cost> upgradeCost(int to) {
         return switch (to) {
             case 2 -> Cost.of(Items.COBBLESTONE, 200, DeadHorizon.SCRAP.get(), 80);
             case 3 -> Cost.of(DeadHorizon.STEEL.get(), 100, DeadHorizon.PARTS.get(), 20);
-            case 4 -> Cost.of(DeadHorizon.STEEL.get(), 250, DeadHorizon.MICROCHIP.get(), 10);
-            default -> Cost.of(DeadHorizon.STEEL.get(), 400, DeadHorizon.MICROCHIP.get(), 30, DeadHorizon.GENE_CORE.get(), 1);
+            case 4 -> Cost.of(DeadHorizon.STEEL.get(), 160, DeadHorizon.MICROCHIP.get(), 6);
+            default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.GENE_CORE.get(), 1);
         };
     }
 
@@ -265,20 +359,33 @@ public final class WaveManager {
     public static void coreAction(ServerPlayer p, int action) {
         ServerLevel level = p.serverLevel();
         WorldData d = WorldData.get(level);
-        if (d.core == null || !DeadHorizon.isOverworld(level) || p.blockPosition().distSqr(d.core) > 64) return;
+        if (d.core == null || !DeadHorizon.isOverworld(level) || d.over || p.isSpectator() || p.blockPosition().distSqr(d.core) > 64) return;
         if (action == 2) {
             p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, inv, d.storage),
                     Component.translatable("gui.deadhorizon.storage")));
             return;
         }
-        if (action == 0 && d.coreLevel < 5) {
+        if (d.critical > 0) {
+            List<Cost> price = Cost.of(DeadHorizon.SCRAP.get(), CoreBlock.RESCUE);
+            if (action != 1) return;
+            if (!Cost.pay(p, price)) {
+                p.displayClientMessage(Component.translatable("msg.deadhorizon.need", Cost.text(price)), true);
+                return;
+            }
+            d.critical = 0;
+            d.coreHp = CoreBlock.hp(d.coreLevel) * 15 / 100;
+            d.warned = 24;
+            d.stat(p, "saves", 1);
+            say(level, Component.translatable("msg.deadhorizon.saved", p.getGameProfile().getName()).withStyle(ChatFormatting.GREEN));
+            level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1.5F, 1F);
+        } else if (action == 0 && d.coreLevel < 5 && d.state == State.IDLE) {
             if (!Cost.pay(p, upgradeCost(d.coreLevel + 1))) return;
             d.coreLevel++;
             d.coreHp = CoreBlock.hp(d.coreLevel);
             level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1F, 1F);
         } else if (action == 1 && d.coreHp < CoreBlock.hp(d.coreLevel)) {
             if (!Cost.pay(p, Cost.of(DeadHorizon.SCRAP.get(), 5))) return;
-            d.coreHp = Math.min(CoreBlock.hp(d.coreLevel), d.coreHp + 150);
+            d.coreHp = Math.min(CoreBlock.hp(d.coreLevel), d.coreHp + 300);
             level.playSound(null, d.core, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.5F, 1.3F);
         }
         d.setDirty();
@@ -288,14 +395,14 @@ public final class WaveManager {
 
     public static void addNoise(ServerLevel level, BlockPos at, double points) {
         WorldData d = WorldData.get(level);
-        if (d.state != State.IDLE || d.ambushCooldown > 0 || !DeadHorizon.isOverworld(level)) return;
+        if (d.over || d.state != State.IDLE || d.ambushCooldown > 0 || !DeadHorizon.isOverworld(level)) return;
         d.noise += points;
         if (d.noise < 1000) return;
         d.noise = 0;
         d.ambushCooldown = 600;
         int tier = Math.max(campTier(day(level)), areaTier(level, at));
         if (d.core != null && d.core.distSqr(at) < 96 * 96) {
-            start(level, day(level), 0.5, false);
+            start(level, day(level), 0.5, null);
         } else {
             say(level, Component.translatable("msg.deadhorizon.ambush").withStyle(ChatFormatting.RED));
             siren(level, at);
@@ -307,7 +414,7 @@ public final class WaveManager {
         level.playSound(null, p, ModSounds.get("siren"), SoundSource.HOSTILE, 8F, 1F);
     }
 
-    private static void say(ServerLevel level, Component c) {
+    static void say(ServerLevel level, Component c) {
         level.getServer().getPlayerList().broadcastSystemMessage(c, false);
     }
 }
