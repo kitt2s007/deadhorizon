@@ -1,0 +1,35 @@
+name: Server smoke test
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Start a dedicated server and exercise the mod
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-seed=1\nspawn-protection=0\n' > run/server.properties
+          mkfifo /tmp/in; (sleep 900 > /tmp/in) &
+          ./gradlew runServer < /tmp/in > server.log 2>&1 &
+          for i in $(seq 1 100); do grep -q 'Done (' server.log && break; sleep 5; done
+          say() { echo "$1" > /tmp/in; sleep "${2:-2}"; }
+          say "forceload add -48 -48 48 48" 15
+          say "setblock 0 120 0 deadhorizon:core"
+          say "setblock 2 120 0 deadhorizon:sentry"
+          say "setblock 3 120 0 deadhorizon:wall_steel[crack=2]"
+          for z in walker runner swarmer armored screamer spitter leaper bomber smasher butcher; do say "summon deadhorizon:$z 6 121 6" 1; done
+          say "deadhorizon wave 3" 20
+          say "kill @e[type=deadhorizon:bomber]" 3
+          say "deadhorizon stop" 2
+          say "save-all" 3
+          say "stop" 25
+          true
+      - name: Report
+        if: always()
+        run: |
+          grep -vE 'Mixin|DEBUG' server.log | tail -150
+          ! ls run/crash-reports/*.txt 2>/dev/null || (cat run/crash-reports/*.txt; exit 1)
+          grep -q 'Done (' server.log
