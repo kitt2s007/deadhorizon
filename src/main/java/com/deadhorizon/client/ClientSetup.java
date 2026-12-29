@@ -27,6 +27,8 @@ public final class ClientSetup {
     public static final KeyMapping LIGHT = new KeyMapping("key.deadhorizon.light", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.deadhorizon");
     public static final KeyMapping OPTIONS = new KeyMapping("key.deadhorizon.options", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.categories.deadhorizon");
 
+    public static final KeyMapping RECIPES = new KeyMapping("key.deadhorizon.recipes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.deadhorizon");
+
     private ClientSetup() {}
 
     @SubscribeEvent
@@ -66,6 +68,7 @@ public final class ClientSetup {
         for (ZombieType z : ZombieType.values()) e.registerLayerDefinition(layer(z), () -> HordeModel.create(z));
         e.registerLayerDefinition(SentryRenderer.LAYER, SentryRenderer::create);
         e.registerLayerDefinition(BicycleRenderer.LAYER, BicycleRenderer::create);
+        e.registerLayerDefinition(MotorbikeRenderer.LAYER, MotorbikeRenderer::create);
     }
 
     @SubscribeEvent
@@ -74,6 +77,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(DeadHorizon.THROWN.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9F, false));
         e.registerEntityRenderer(DeadHorizon.BOULDER.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 5F, false));
         e.registerEntityRenderer(DeadHorizon.BICYCLE_ENTITY.get(), BicycleRenderer::new);
+        e.registerEntityRenderer(DeadHorizon.MOTORBIKE_ENTITY.get(), MotorbikeRenderer::new);
         e.registerBlockEntityRenderer(DeadHorizon.SENTRY_BE.get(), SentryRenderer::new);
     }
 
@@ -89,5 +93,6 @@ public final class ClientSetup {
         e.register(PING);
         e.register(LIGHT);
         e.register(OPTIONS);
+        e.register(RECIPES);
     }
 }

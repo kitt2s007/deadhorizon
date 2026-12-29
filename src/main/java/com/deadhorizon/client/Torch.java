@@ -47,6 +47,11 @@ final class Torch {
             double far = world.clip(new ClipContext(from, from.add(dir.scale(16)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getLocation().distanceTo(from);
             for (double d : new double[]{Math.max(0.5, far - 0.7), far * 0.5}) want.add(BlockPos.containing(from.add(dir.scale(d))));
         }
+        for (com.deadhorizon.Motorbike m : world.getEntitiesOfClass(com.deadhorizon.Motorbike.class, mc.player.getBoundingBox().inflate(40), x -> x.isVehicle() && x.fuel() > 0)) {
+            Vec3 from = m.position().add(0, 1.1, 0), dir = Vec3.directionFromRotation(4, m.getYRot());
+            double far = world.clip(new ClipContext(from, from.add(dir.scale(14)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, m)).getLocation().distanceTo(from);
+            for (double d : new double[]{Math.max(0.5, far - 0.7), far * 0.45}) want.add(BlockPos.containing(from.add(dir.scale(d))));
+        }
         if (want.equals(lit)) return;
         for (BlockPos p : lit) if (!want.contains(p) && world.getBlockState(p).is(Blocks.LIGHT)) world.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
         Set<BlockPos> now = new HashSet<>();

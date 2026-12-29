@@ -1494,5 +1494,21 @@
     "attenuation_distance": 120
    }
   ]
+ },
+ "vehicle.engine": {
+  "sounds": [
+   {
+    "name": "deadhorizon:vehicle/engine0",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "vehicle.start": {
+  "sounds": [
+   {
+    "name": "deadhorizon:vehicle/start0",
+    "attenuation_distance": 24
+   }
+  ]
  }
 }

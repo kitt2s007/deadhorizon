@@ -1,0 +1,35 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:field_clinic",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:checkpoint",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:safehouse",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:refugee_center",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:bunker",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 11,
+  "separation": 4,
+  "salt": 71204,
+  "min_distance": 0,
+  "exclusion_zone": {
+   "other_set": "deadhorizon:near",
+   "chunk_count": 3
+  }
+ }
+}

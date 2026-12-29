@@ -106,7 +106,8 @@ public class DeadHorizon {
     public static final RegistryObject<Item> SMOKE_BOMB = item("smoke_bomb", () -> new GearItems.Throw(Thrown.Kind.SMOKE));
     public static final RegistryObject<Item> FLASHLIGHT = item("flashlight", GearItems.Flashlight::new);
     public static final RegistryObject<Item> BINOCULARS = item("binoculars", GearItems.Binoculars::new);
-    public static final RegistryObject<Item> BICYCLE = item("bicycle", GearItems.Bike::new);
+    public static final RegistryObject<Item> BICYCLE = item("bicycle", () -> new GearItems.Bike(false));
+    public static final RegistryObject<Item> MOTORBIKE = item("motorbike", () -> new GearItems.Bike(true));
     public static final RegistryObject<Item> GAS_MASK = item("gas_mask", () -> new ArmorItem(GearItems.Armor.GAS_MASK, ArmorItem.Type.HELMET, new Item.Properties()));
     /** Set id to helmet, chestplate, leggings, boots. */
     public static final Map<GearItems.Armor, java.util.List<RegistryObject<Item>>> ARMOR = new EnumMap<>(GearItems.Armor.class);
@@ -172,6 +173,8 @@ public class DeadHorizon {
             .sized(1.2F, 1.2F).clientTrackingRange(8).updateInterval(5).build(ID + ":boulder"));
     public static final RegistryObject<EntityType<Bicycle>> BICYCLE_ENTITY = ENTITIES.register("bicycle", () -> EntityType.Builder.of(Bicycle::new, MobCategory.MISC)
             .sized(0.8F, 1.1F).clientTrackingRange(8).build(ID + ":bicycle"));
+    public static final RegistryObject<EntityType<Motorbike>> MOTORBIKE_ENTITY = ENTITIES.register("motorbike", () -> EntityType.Builder.of(Motorbike::new, MobCategory.MISC)
+            .sized(1.0F, 1.2F).clientTrackingRange(10).updateInterval(2).build(ID + ":motorbike"));
     public static final Map<ZombieType, RegistryObject<EntityType<HordeZombie>>> ZOMBIES = new EnumMap<>(ZombieType.class);
     static {
         for (ZombieType z : ZombieType.values()) {

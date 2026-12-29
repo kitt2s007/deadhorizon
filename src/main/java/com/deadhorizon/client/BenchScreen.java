@@ -78,9 +78,15 @@ public class BenchScreen extends Screen {
                 tabs.add(b);
             }
         }
+        addRenderableWidget(new Ui.FlatButton(left() + W - 148, top() + 3, 90, 15, Component.translatable("gui.deadhorizon.recipes"), Ui.AMBER, b -> book()));
         craft = addRenderableWidget(new Ui.FlatButton(left() + LIST + 22, top() + H - 28, W - LIST - 32, 20, Component.translatable("gui.deadhorizon.craft"), Ui.GREEN, b -> {
             if (!ids.isEmpty()) Net.toServer(new Net.Craft(ids.get(selected), pos));
         }));
+    }
+
+    /** Opens this bench and the full recipe book next to each other. */
+    private void book() {
+        if (minecraft != null) minecraft.setScreen(new RecipeScreen(this));
     }
 
     @Override

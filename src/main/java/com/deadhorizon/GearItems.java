@@ -183,16 +183,35 @@ public final class GearItems {
     }
 
     public static class Bike extends Item {
-        public Bike() {
+        private final boolean motor;
+
+        public Bike(boolean motor) {
             super(new Item.Properties().stacksTo(1));
+            this.motor = motor;
+        }
+
+        @Override
+        public boolean isBarVisible(ItemStack s) {
+            return motor && s.hasTag() && s.getTag().getInt("Fuel") > 0;
+        }
+
+        @Override
+        public int getBarWidth(ItemStack s) {
+            return s.hasTag() ? Math.round(13F * s.getTag().getInt("Fuel") / Motorbike.TANK) : 0;
+        }
+
+        @Override
+        public int getBarColor(ItemStack s) {
+            return 0xE05046;
         }
 
         @Override
         public InteractionResult useOn(UseOnContext c) {
             if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             BlockPos at = c.getClickedPos().relative(c.getClickedFace());
-            Bicycle b = DeadHorizon.BICYCLE_ENTITY.get().create(level);
+            Bicycle b = motor ? DeadHorizon.MOTORBIKE_ENTITY.get().create(level) : DeadHorizon.BICYCLE_ENTITY.get().create(level);
             if (b == null) return InteractionResult.FAIL;
+            if (b instanceof Motorbike m && c.getItemInHand().hasTag()) m.setFuel(c.getItemInHand().getTag().getInt("Fuel"));
             b.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, c.getRotation(), 0F);
             if (!level.noCollision(b)) return InteractionResult.FAIL;
             level.addFreshEntity(b);

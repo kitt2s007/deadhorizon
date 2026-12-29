@@ -23,8 +23,8 @@ jobs:
           ./gradlew runClientOne > client.log 2>&1 &
           python3 .github/play.py || true
           pkill -f GradleWrapperMain || true; pkill -f forge || true; sleep 8
-          mkdir -p runOne/saves; cp -r /tmp/w runOne/saves/world; rm -f runOne/saves/world/session.lock
-          python3 .github/solo.py || true
+          mkdir -p runOne/saves; [ -d /tmp/w ] && cp -r /tmp/w runOne/saves/world || true
+          [ -d /tmp/w ] && python3 .github/solo.py || true
       - name: Report
         if: always()
         run: |

@@ -17,7 +17,7 @@ public final class ModSounds {
         for (String s : ("step.drag step.run step.armor step.crawl step.wet step.heavy screamer.inhale screamer.scream swarmer.climb leaper.leap smasher.charge "
                 + "butcher.hook butcher.roar spitter.spit zombie.alert gun.pistol gun.magnum gun.smg gun.rifle gun.battle gun.sniper gun.heavy gun.shotgun gun.minigun "
                 + "gun.suppressed gun.crossbow gun.reload_out gun.reload_in gun.empty skin.crystal skin.dragon skin.neon skin.frost siren ambient.wind ambient.far heartbeat "
-                + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level siren.wail omega.roar omega.stomp fire.loop tesla.zap gun.launcher explosion saw lure ping defeat victory helicopter").split(" ")) add(s);
+                + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level siren.wail omega.roar omega.stomp fire.loop tesla.zap gun.launcher explosion saw lure ping defeat victory helicopter vehicle.engine vehicle.start").split(" ")) add(s);
     }
 
     private ModSounds() {}

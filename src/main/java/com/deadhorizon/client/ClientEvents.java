@@ -31,6 +31,13 @@ public final class ClientEvents {
         return mc.screen == null && mc.options.keyUse.isDown() && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem;
     }
 
+    /** The recipe book is one click away from the inventory. */
+    @SubscribeEvent
+    public static void inventory(net.minecraftforge.client.event.ScreenEvent.Init.Post e) {
+        if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen s)) return;
+        e.addListener(new Ui.FlatButton(s.width / 2 - 88, (s.height - 166) / 2 - 20, 90, 17, Component.translatable("gui.deadhorizon.recipes"), Ui.AMBER, b -> Minecraft.getInstance().setScreen(new RecipeScreen(s))));
+    }
+
     /** Looking through binoculars. */
     public static boolean looking() {
         LocalPlayer p = Minecraft.getInstance().player;
@@ -80,6 +87,7 @@ public final class ClientEvents {
         while (ClientSetup.PING.consumeClick()) Net.toServer(new Net.Key(0));
         while (ClientSetup.LIGHT.consumeClick()) Net.toServer(new Net.Key(1));
         while (ClientSetup.OPTIONS.consumeClick()) if (mc.screen == null) mc.setScreen(new OptionsScreen());
+        while (ClientSetup.RECIPES.consumeClick()) if (mc.screen == null) mc.setScreen(new RecipeScreen(null));
         if (ClientState.pinged) {
             ClientState.pinged = false;
             p.playSound(com.deadhorizon.ModSounds.get("ping"), 0.6F, 1F);

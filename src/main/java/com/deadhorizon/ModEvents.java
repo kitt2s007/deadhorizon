@@ -16,6 +16,7 @@ public final class ModEvents {
     public static void attributes(EntityAttributeCreationEvent e) {
         for (ZombieType z : ZombieType.values()) e.put(DeadHorizon.ZOMBIES.get(z).get(), HordeZombie.attributes(z).build());
         e.put(DeadHorizon.BICYCLE_ENTITY.get(), Bicycle.attributes().build());
+        e.put(DeadHorizon.MOTORBIKE_ENTITY.get(), Motorbike.attributes().build());
     }
 
     @SubscribeEvent

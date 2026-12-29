@@ -105,6 +105,14 @@ public final class Hud {
             g.drawString(f, Component.translatable("hud.deadhorizon.vaccine", clock(s.vaccine())), 15, by + 4, Ui.TEXT);
         }
 
+        if (p.getVehicle() instanceof com.deadhorizon.Motorbike m) {
+            float share = m.fuel() / (float) com.deadhorizon.Motorbike.TANK;
+            int kmh = (int) (Math.hypot(m.getX() - m.xo, m.getZ() - m.zo) * 72), bx = width - W - 8, my = height - 80;
+            Ui.panel(g, bx, my, W, 28, share < 0.15F ? Ui.RED : Ui.TEAL);
+            Ui.icon(g, new ItemStack(DeadHorizon.FUEL.get()), bx + 4, my + 6, 16);
+            g.drawString(f, kmh + " km/h", bx + 26, my + 6, Ui.TEXT);
+            Ui.bar(g, bx + 26, my + 18, W - 34, 3, share, share < 0.15F ? Ui.RED : Ui.AMBER);
+        }
         ItemStack stack = p.getMainHandItem();
         if (stack.getItem() instanceof GunItem item) {
             int ammo = GunItem.ammo(stack), max = item.gun.magazine;
