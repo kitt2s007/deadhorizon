@@ -50,6 +50,27 @@ import java.util.Map;
 public final class Relics {
     private Relics() {}
 
+    static BlockPos locate(ServerPlayer p, String place, int reach) {
+        ServerLevel level = p.serverLevel();
+        var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var holder = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place)));
+        if (holder.isEmpty()) return null;
+        var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder.get()), p.blockPosition(), reach, false);
+        return found == null ? null : found.getFirst();
+    }
+
+    static void guide(ServerPlayer p, String place) {
+        BlockPos at = locate(p, place, 10);
+        if (at == null) {
+            p.sendSystemMessage(Component.translatable("msg.deadhorizon.throne_far", Component.translatable("poi.deadhorizon." + place)).withStyle(ChatFormatting.LIGHT_PURPLE));
+            return;
+        }
+        double dx = at.getX() - p.getX(), dz = at.getZ() - p.getZ();
+        Net.to(p, new Net.Way(at.getX() + 8, at.getZ() + 8, place));
+        p.sendSystemMessage(Component.translatable("msg.deadhorizon.throne", Component.translatable("poi.deadhorizon." + place), (int) Math.hypot(dx, dz),
+                Component.translatable("dir.deadhorizon." + WaveManager.compass(Math.atan2(dz, dx)))).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, Player p, String table) {
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withOptionalParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
         List<ItemStack> out = level.getServer().getLootData().getLootTable(DeadHorizon.rl("chests/" + table)).getRandomItems(params);
@@ -311,7 +332,10 @@ public final class Relics {
 
         private static void mark(ServerPlayer p, String place) {
             ServerLevel level = p.serverLevel();
-            if (!DeadHorizon.isOverworld(level)) return;
+            if (!DeadHorizon.isOverworld(level)) {
+                guide(p, level.dimension() == Level.NETHER ? "ash_throne" : "void_throne");
+                return;
+            }
             var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
             var holder = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place)));
             if (holder.isEmpty()) return;

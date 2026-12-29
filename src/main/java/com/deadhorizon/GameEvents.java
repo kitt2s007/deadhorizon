@@ -160,6 +160,15 @@ public final class GameEvents {
         }
     }
 
+    /** Points the way to the throne of the world one just stepped into. */
+    @SubscribeEvent
+    public static void travel(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        boolean nether = e.getTo() == net.minecraft.world.level.Level.NETHER, end = e.getTo() == net.minecraft.world.level.Level.END;
+        Net.to(p, new Net.Way(0, 0, ""));
+        if (nether || end) Relics.guide(p, nether ? "ash_throne" : "void_throne");
+    }
+
     @SubscribeEvent
     public static void openChest(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
         if (e.isCanceled() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || p.isSpectator() || Downed.is(p) || p.isShiftKeyDown()) return;

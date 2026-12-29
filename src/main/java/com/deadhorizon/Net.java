@@ -240,6 +240,19 @@ public final class Net {
         CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.x, at.y, at.z, 64, level.dimension())), new Burst(at, style, color, size));
     }
 
+    /** Sets the pink destination marker; an empty place clears it. */
+    public record Way(int x, int z, String place) {
+        void write(FriendlyByteBuf b) {
+            b.writeInt(x);
+            b.writeInt(z);
+            b.writeUtf(place);
+        }
+
+        static Way read(FriendlyByteBuf b) {
+            return new Way(b.readInt(), b.readInt(), b.readUtf());
+        }
+    }
+
     /** Opens a note on the reader's screen. */
     public record Page(int id) {
         void write(FriendlyByteBuf b) { b.writeVarInt(id); }
@@ -305,6 +318,8 @@ public final class Net {
         CHANNEL.registerMessage(11, Page.class, Page::write, Page::read, (m, c) -> client(c, () -> Relics.openPage(m.id)), down);
         CHANNEL.registerMessage(12, Beam.class, Beam::write, Beam::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.Fx.beam(m))), down);
         CHANNEL.registerMessage(13, Burst.class, Burst::write, Burst::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.Fx.burst(m))), down);
+        CHANNEL.registerMessage(14, Way.class, Way::write, Way::read, (m, c) -> client(c, () -> ClientState.goal = m.place.isEmpty() ? null
+                : new ClientState.Goal(m.x, m.z, net.minecraft.network.chat.Component.translatable("poi.deadhorizon." + m.place))), down);
         CHANNEL.registerMessage(9, Ping.class, Ping::write, Ping::read, (m, c) -> client(c, () -> ClientState.ping(m)), down);
         Optional<NetworkDirection> up = Optional.of(NetworkDirection.PLAY_TO_SERVER);
         CHANNEL.registerMessage(10, Key.class, Key::write, Key::read, (m, c) -> server(c, p -> key(p, m.id)), up);

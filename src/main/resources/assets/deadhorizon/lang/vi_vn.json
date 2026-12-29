@@ -889,5 +889,7 @@
  "poi.deadhorizon.ash_throne": "Ngai Tro",
  "poi.deadhorizon.void_relay": "Trạm Hư Không",
  "poi.deadhorizon.void_lab": "Lab Hư Không",
- "poi.deadhorizon.void_throne": "Ngai Hư Không"
+ "poi.deadhorizon.void_throne": "Ngai Hư Không",
+ "msg.deadhorizon.throne": "Bạn cảm nhận được %s, cách %s block về hướng %s. Dấu hồng sẽ dẫn đường.",
+ "msg.deadhorizon.throne_far": "%s nằm quá xa. Hãy đi tiếp ra các đảo ngoài rồi đọc một ghi chú."
 }

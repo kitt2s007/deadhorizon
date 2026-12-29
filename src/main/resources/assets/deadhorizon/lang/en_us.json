@@ -889,5 +889,7 @@
  "poi.deadhorizon.ash_throne": "Ash Throne",
  "poi.deadhorizon.void_relay": "Void Relay",
  "poi.deadhorizon.void_lab": "Void Lab",
- "poi.deadhorizon.void_throne": "Void Throne"
+ "poi.deadhorizon.void_throne": "Void Throne",
+ "msg.deadhorizon.throne": "You sense the %s, %s blocks to the %s. The pink mark leads the way.",
+ "msg.deadhorizon.throne_far": "The %s is too far. Travel to the outer islands and read a note."
 }
