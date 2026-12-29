@@ -57,22 +57,25 @@ public final class Hud {
             Ui.small(g, f, s.mateDown() ? Component.translatable("hud.deadhorizon.mate_down") : Component.literal(s.mateDistance() >= 9999 ? "?" : s.mateDistance() + " m"), 31, y + 21, 0.6F, s.mateDown() ? Ui.RED : Ui.DIM);
         }
 
-        int rx = width - W - 8;
-        Ui.panel(g, rx, 8, W, 28, s.nextBoss() ? Ui.RED : Ui.AMBER);
-        g.drawString(f, Component.translatable("hud.deadhorizon.day", s.day(), s.tier()), rx + 7, 13, Ui.TEXT);
-        g.drawString(f, Component.translatable(s.nextBoss() ? "hud.deadhorizon.next_boss" : "hud.deadhorizon.next_wave", s.nextWaveDay()), rx + 7, 24, s.nextWaveDay() == s.day() ? Ui.AMBER : Ui.DIM);
+        int rx = width - W - 8, ry = 8;
+        boolean good = false, bad = false; // vanilla draws effect icons in this corner
+        for (var e : p.getActiveEffects()) if (e.showIcon()) if (e.getEffect().isBeneficial()) good = true; else bad = true;
+        if (bad) ry = 56;
+        else if (good) ry = 30;
+        Ui.panel(g, rx, ry, W, 28, s.nextBoss() ? Ui.RED : Ui.AMBER);
+        g.drawString(f, Component.translatable("hud.deadhorizon.day", s.day(), s.tier()), rx + 7, ry + 5, Ui.TEXT);
+        g.drawString(f, Component.translatable(s.nextBoss() ? "hud.deadhorizon.next_boss" : "hud.deadhorizon.next_wave", s.nextWaveDay()), rx + 7, ry + 16, s.nextWaveDay() == s.day() ? Ui.AMBER : Ui.DIM);
         if (s.hasDrop()) {
             int d = (int) Math.hypot(s.dropX() - p.getX(), s.dropZ() - p.getZ());
-            Ui.panel(g, rx, 41, W, 16, Ui.GREEN);
-            g.drawString(f, Component.translatable("hud.deadhorizon.airdrop", d, arrow(p, s.dropX(), s.dropZ())), rx + 7, 45, 0xFFBDE8B4);
+            Ui.panel(g, rx, ry + 33, W, 16, Ui.GREEN);
+            g.drawString(f, Component.translatable("hud.deadhorizon.airdrop", d, arrow(p, s.dropX(), s.dropZ())), rx + 7, ry + 37, 0xFFBDE8B4);
         }
 
-        if (wave) {
+        if (wave) { // on the right, clear of the boss bars
             Component t = s.phase() == 1 ? Component.translatable("hud.deadhorizon.incoming") : Component.translatable("hud.deadhorizon.left", s.zombies());
-            int w = Math.max(124, f.width(t) + 24), top = compassShown() ? 26 : 8;
-            if (s.boss() > 0) top += 24;
-            Ui.panel(g, width / 2 - w / 2, top, w, 17, s.phase() == 1 && blink(300) ? Ui.AMBER : Ui.RED);
-            g.drawCenteredString(f, t, width / 2, top + 5, 0xFFFFD9D2);
+            int top = ry + (s.hasDrop() ? 54 : 33);
+            Ui.panel(g, rx, top, W, 17, s.phase() == 1 && blink(300) ? Ui.AMBER : Ui.RED);
+            g.drawString(f, t, rx + 7, top + 5, 0xFFFFD9D2);
         }
 
         int by = height - 8;

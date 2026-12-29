@@ -80,7 +80,7 @@ public final class Siege {
             else if (st.getDestroySpeed(level, p) < 40) {
                 if (broken++ < 6) level.levelEvent(2001, p, Block.getId(st));
                 if (level.getBlockEntity(p) != null) level.destroyBlock(p.immutable(), true);
-                else level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                else level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             }
             if (broken > 90) return;
         }

@@ -169,8 +169,8 @@ public final class WorldGen {
             for (int x = x0 - 6; x < x0 + 22; x++) {
                 for (int z = z0 - 6; z < z0 + 22; z++) {
                     if (wave(x, z) <= -1.15) continue;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-                    for (int n = 0; n < 34; n++, y--) {
+                    int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1; // counts snow lying on leaves
+                    for (int n = 0; n < 36; n++, y--) {
                         p.set(x, y, z);
                         BlockState s = level.getBlockState(p);
                         if (s.getBlock() instanceof LeavesBlock) {

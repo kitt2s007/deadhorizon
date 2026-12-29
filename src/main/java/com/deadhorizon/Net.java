@@ -323,6 +323,6 @@ public final class Net {
                 Downed.left(p), Downed.progress(p), mate == null ? 0 : Downed.progress(mate), d.dropPos != null, d.dropPos == null ? 0 : d.dropPos.getX(), d.dropPos == null ? 0 : d.dropPos.getZ(),
                 WaveManager.forecast(d, next, p.server.getPlayerList().getPlayerCount()),
                 d.state == WaveManager.State.IDLE ? -999 : (int) Math.toDegrees(d.angle), d.critical, Power.made, d.load,
-                WaveManager.bossFor(d, next) == null ? 0 : WaveManager.bossFor(d, next).ordinal(), d.bosses, d.won, d.difficulty, host(p)));
+                d.state == WaveManager.State.IDLE ? 0 : d.bossType, d.bosses, d.won, d.difficulty, host(p)));
     }
 }

@@ -129,17 +129,20 @@ public class GunItem extends Item {
                 var n = b.getDirection().getNormal();
                 Vec3 q = to.add(n.getX() * 0.012, n.getY() * 0.012, n.getZ() * 0.012);
                 level.sendParticles(DeadHorizon.BULLET_HOLE.get(), q.x, q.y, q.z, 0, n.getX(), n.getY(), n.getZ(), 1);
-                if (i < 3) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(b.getBlockPos())), q.x, q.y, q.z, 4, 0.03, 0.03, 0.03, 0.05);
+                if (i < 2) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(b.getBlockPos())), q.x, q.y, q.z, 2, 0.02, 0.02, 0.02, 0.04);
             }
             Vec3 muzzle = from.add(dir.scale(1.2)).add(0, -0.15, 0);
             if (i < 3) {
                 double len = Math.min(end.distanceTo(muzzle), 24);
-                for (double d = 1; d < len; d += skin == null ? 4 : 1.5) {
+                for (double d = skin == null ? 6 : 3; d < len; d += skin == null ? 5 : 2) {
                     Vec3 q = muzzle.add(dir.scale(d));
                     level.sendParticles(skin == null ? ParticleTypes.CRIT : skin.trail, q.x, q.y, q.z, skin == null ? 1 : 2, 0.02, 0.02, 0.02, 0);
                 }
             }
-            if (i == 0) level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
+            if (i == 0 && !aiming && level.random.nextInt(3) == 0) { // a wisp beside the line of fire, never in front of the sights
+                Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90).scale(0.45);
+                level.sendParticles(ParticleTypes.SMOKE, muzzle.x + side.x, muzzle.y - 0.15, muzzle.z + side.z, 1, 0, 0, 0, 0.005);
+            }
         }
         if (g == GunType.ARC && !damage.isEmpty()) {
             LivingEntity first = damage.keySet().iterator().next();

@@ -59,7 +59,7 @@ public final class Ambience {
         e.setBlue(e.getBlue() * 0.35F + 0.44F * day * 0.65F);
         Net.State s = ClientState.current;
         long time = Minecraft.getInstance().level.getDayTime() % 24000L;
-        float target = s != null && s.nextBoss() && s.nextWaveDay() == s.day() && time > 11000 && time < 23500 || s != null && s.phase() != 0 && s.boss() > 0 && s.nextBoss() ? 1F : 0F;
+        float target = s != null && s.nextBoss() && s.nextWaveDay() == s.day() && time > 11000 && time < 23500 || s != null && s.phase() != 0 && s.boss() > 0 ? 1F : 0F;
         red += (target - red) * 0.01F;
         if (red > 0.01F) {
             e.setRed(e.getRed() * (1 - red) + red * (0.12F + e.getRed() * 0.9F));
