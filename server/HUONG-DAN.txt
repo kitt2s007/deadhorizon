@@ -1,0 +1,25 @@
+DEAD HORIZON - SERVER RIENG
+
+MO SERVER
+1. Giai nen ca thu muc nay ra cho de thay, vi du D:\DeadHorizonServer (dung de trong file zip).
+2. Bam dup MO-SERVER.bat. Lan dau no tu tai Forge, mat vai phut.
+3. Doc dieu khoan Minecraft, neu dong y thi go: dong y
+4. Neu Windows hoi tuong lua, chon Cho phep (tich ca hai o).
+5. Thay chu "Done" la xong. Dung dong cua so den.
+
+VAO CHOI
+- May mo server: Choi mang > Ket noi truc tiep > localhost
+- May khac cung mang Radmin: nhap dia chi 26.x.x.x hien trong cua so den
+- Moi nguoi vao can tai khoan Minecraft Java da mua va cung file mod.
+
+LAM CHU PHONG (de doi do kho bang phim O)
+Go vao cua so den: op TenCuaBan
+
+DUNG THE GIOI DANG CHOI DO
+Tat server, chep thu muc the gioi trong .minecraft\saves vao day va doi ten thanh "world".
+
+CAP NHAT MOD
+Tat server, xoa file cu trong "mods", chep file moi vao.
+
+TAT SERVER
+Go stop roi Enter. Dung bam dau X, de mat phan vua choi.

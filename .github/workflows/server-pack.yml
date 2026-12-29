@@ -1,0 +1,23 @@
+name: Server pack test
+on:
+  push: { paths: ['server/**', '.github/workflows/server-pack.yml'] }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: ./gradlew.bat build -q
+      - shell: pwsh
+        run: |
+          $d = "C:\Dead Horizon Server"; Copy-Item server $d -Recurse; New-Item "$d\mods" -ItemType Directory | Out-Null
+          Copy-Item build\libs\*.jar "$d\mods"
+          $i = New-Object Diagnostics.ProcessStartInfo "cmd.exe", "/c MO-SERVER.bat > out.txt 2>&1"
+          $i.WorkingDirectory = $d; $i.RedirectStandardInput = $true; $i.UseShellExecute = $false
+          $p = [Diagnostics.Process]::Start($i); $p.StandardInput.WriteLine("dong y"); $p.StandardInput.Flush()
+          for ($k = 0; $k -lt 120; $k++) { Start-Sleep 5; if ((Test-Path "$d\logs\latest.log") -and (Select-String -Quiet 'Done \(' "$d\logs\latest.log")) { break }; if ($p.HasExited) { break } }
+          $p.StandardInput.WriteLine("deadhorizon status"); $p.StandardInput.WriteLine("stop"); $p.StandardInput.WriteLine(""); $p.StandardInput.Close(); $p.WaitForExit(90000) | Out-Null
+          Get-Content "$d\out.txt" | Select-Object -First 25; echo ----; Get-Content "$d\logs\latest.log" | Select-Object -Last 25
+          if (-not (Select-String -Quiet 'Done \(' "$d\logs\latest.log")) { exit 1 }
