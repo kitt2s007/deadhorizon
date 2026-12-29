@@ -10,6 +10,10 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new CoreScreen());
     }
 
+    public static void openNote(int id) {
+        Minecraft.getInstance().setScreen(new NoteScreen(id));
+    }
+
     public static void openBench(String station, BlockPos pos) {
         Minecraft.getInstance().setScreen(new BenchScreen(station, pos));
     }

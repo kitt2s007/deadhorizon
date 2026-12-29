@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=x": {
+   "model": "deadhorizon:block/sandbags"
+  },
+  "axis=z": {
+   "model": "deadhorizon:block/sandbags",
+   "y": 90
+  }
+ }
+}

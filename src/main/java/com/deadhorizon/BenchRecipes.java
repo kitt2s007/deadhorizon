@@ -89,6 +89,8 @@ public final class BenchRecipes {
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.HAZMAT).get(i).get(), 1, 1, DeadHorizon.CLOTH.get(), sizes[i], DeadHorizon.CHEMICALS.get(), 1, Items.LEATHER, 1);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.MILITARY).get(i).get(), 1, 3, steel, sizes[i] * 2, DeadHorizon.CLOTH.get(), 4, parts, 2);
         }
+        add(l, "scrap_bench", DeadHorizon.SANDBAGS.get(), 4, 1, Items.SAND, 6, DeadHorizon.CLOTH.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.BARRICADE.get(), 4, 1, Items.OAK_PLANKS, 4, scrap, 1);
         add(l, "scrap_bench", DeadHorizon.MOTORBIKE.get(), 1, 2, steel, 16, parts, 8, scrap, 20, Items.LEATHER, 2, DeadHorizon.FUEL.get(), 1);
         // everything a gun can fire is also made at the gun bench
         add(l, "gun_bench", DeadHorizon.GRENADE.get(), 3, 1, steel, 1, powder, 3, scrap, 2);

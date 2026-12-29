@@ -27,6 +27,18 @@
   {
    "structure": "deadhorizon:subway",
    "weight": 1
+  },
+  {
+   "structure": "deadhorizon:broken_highway",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:train_wreck",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:bank",
+   "weight": 2
   }
  ],
  "placement": {

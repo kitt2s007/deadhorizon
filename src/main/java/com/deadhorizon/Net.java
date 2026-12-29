@@ -194,6 +194,12 @@ public final class Net {
         static Key read(FriendlyByteBuf b) { return new Key(b.readVarInt()); }
     }
 
+    /** Opens a note on the reader's screen. */
+    public record Page(int id) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(id); }
+        static Page read(FriendlyByteBuf b) { return new Page(b.readVarInt()); }
+    }
+
     private static final Map<UUID, Integer> LAST_PING = new HashMap<>();
 
     private static void key(ServerPlayer p, int id) {
@@ -249,6 +255,7 @@ public final class Net {
             ClientState.end = m;
             ClientState.endNew = true;
         }), down);
+        CHANNEL.registerMessage(11, Page.class, Page::write, Page::read, (m, c) -> client(c, () -> Relics.openPage(m.id)), down);
         CHANNEL.registerMessage(9, Ping.class, Ping::write, Ping::read, (m, c) -> client(c, () -> ClientState.ping(m)), down);
         Optional<NetworkDirection> up = Optional.of(NetworkDirection.PLAY_TO_SERVER);
         CHANNEL.registerMessage(10, Key.class, Key::write, Key::read, (m, c) -> server(c, p -> key(p, m.id)), up);

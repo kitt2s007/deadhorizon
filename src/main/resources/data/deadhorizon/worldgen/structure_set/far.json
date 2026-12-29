@@ -35,6 +35,10 @@
   {
    "structure": "deadhorizon:skyscraper",
    "weight": 1
+  },
+  {
+   "structure": "deadhorizon:plane_crash",
+   "weight": 2
   }
  ],
  "placement": {

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "deadhorizon:block/vault_locked",
+  "side": "deadhorizon:block/vault_side",
+  "top": "deadhorizon:block/vault_side"
+ }
+}

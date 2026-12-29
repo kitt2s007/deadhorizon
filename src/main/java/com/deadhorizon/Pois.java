@@ -46,7 +46,7 @@ public final class Pois {
                     if (key == null || !key.getNamespace().equals(DeadHorizon.ID)) continue;
                     BlockPos c = e.getValue().getBoundingBox().getCenter();
                     Poi poi = null;
-                    for (Poi q : d.pois) if (q.x == c.getX() && q.z == c.getZ()) poi = q;
+                    for (Poi q : d.pois) if (q.x == c.getX() && q.z == c.getZ() || q.id.equals(key.getPath()) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56) poi = q;
                     if (poi == null) {
                         d.pois.add(poi = new Poi(key.getPath(), c.getX(), c.getZ(), false));
                         changed = true;

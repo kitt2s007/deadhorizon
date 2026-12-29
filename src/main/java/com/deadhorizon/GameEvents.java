@@ -201,6 +201,7 @@ public final class GameEvents {
     public static void stopped(ServerStoppedEvent e) {
         Airdrop.reset();
         Zones.clear();
+        Relics.Vault.reset();
         Power.reset();
         GunItem.clearState();
         WaveManager.alive = 0;

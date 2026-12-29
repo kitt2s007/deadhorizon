@@ -39,6 +39,8 @@ import java.util.Map;
 public class RecipeScreen extends Screen {
     private static final int W = 384, H = 234, LIST = 150, ROW = 19, ROWS = 9;
     private static final String[] TABS = {"all", "guns", "ammo", "defence", "gear", "meds", "materials", "vanilla"};
+    /** Scenery nobody collects. */
+    private static final java.util.Set<String> HIDDEN = java.util.Set.of("blood_stain", "litter", "poster", "remains", "vault", "military_crate", "supply_crate");
     private static int tab;
     private static String query = "";
 
@@ -92,7 +94,7 @@ public class RecipeScreen extends Screen {
         if (!all.isEmpty() || minecraft == null || minecraft.level == null) return;
         // the mod's own items first and in creative order, also those that can only be found
         DeadHorizon.ALL.values().forEach(r -> {
-            if (!(r.get() instanceof SpawnEggItem)) entry(r.get());
+            if (!(r.get() instanceof SpawnEggItem) && !HIDDEN.contains(BuiltInRegistries.ITEM.getKey(r.get()).getPath())) entry(r.get());
         });
         for (BenchRecipes.Recipe r : BenchRecipes.all()) entry(r.result()).ways.add(new Way("block.deadhorizon." + r.station(), r.coreLevel(), r.count(), r.costs(), null));
         var access = minecraft.level.registryAccess();

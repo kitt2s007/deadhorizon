@@ -1,6 +1,8 @@
 {
  "replace": false,
  "values": [
+  "deadhorizon:barricade",
+  "deadhorizon:military_crate",
   "deadhorizon:pit_cover",
   "deadhorizon:wall_wood"
  ]

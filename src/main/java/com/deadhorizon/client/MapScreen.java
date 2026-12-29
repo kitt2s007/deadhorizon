@@ -86,7 +86,7 @@ public class MapScreen extends Screen {
         Component tip = null;
         for (Pois.Poi p : ClientState.pois) {
             int x = sx(p.x, x0), y = sy(p.z, y0);
-            boolean far = p.found && "hospital military_camp heli_crash lab crater prison amusement_park cargo_ship skyscraper".contains(p.id);
+            boolean far = p.found && "hospital military_camp heli_crash lab crater prison amusement_park cargo_ship skyscraper plane_crash bank".contains(p.id);
             int c = !p.found ? 0xFF8A929A : far ? Ui.RED : Ui.AMBER;
             diamond(g, x, y, 5, 0xFF0B0D0F);
             diamond(g, x, y, 4, c);

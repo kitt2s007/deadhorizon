@@ -119,6 +119,8 @@ public class DeadHorizon {
         }
     }
 
+    public static final RegistryObject<Item> NOTE = item("note", Relics.Note::new);
+
     // ---- blocks ----
     public static final RegistryObject<Block> CORE = block("core", () -> new CoreBlock(BlockBehaviour.Properties.of().strength(5F, 3600000F).sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistryObject<Block> SCRAP_BENCH = block("scrap_bench", () -> new BenchBlock("scrap_bench", metal(2.5F)));
@@ -152,6 +154,18 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SPOTLIGHT = block("spotlight", () -> new Gadgets.Spotlight(metal(1.5F)));
     public static final RegistryObject<Block> STEEL_DOOR = block("steel_door", () -> new Gadgets.SteelDoor(metal(4F).noOcclusion()));
     public static final RegistryObject<Block> GENERATOR = block("generator", () -> new Gadgets.Generator(metal(2.5F)));
+
+    private static BlockBehaviour.Properties loose(SoundType s) {
+        return BlockBehaviour.Properties.of().strength(0.4F).sound(s).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
+    public static final RegistryObject<Block> SANDBAGS = block("sandbags", () -> new Relics.Thin(true, BlockBehaviour.Properties.of().strength(1.2F, 8F).sound(SoundType.SAND).noOcclusion()));
+    public static final RegistryObject<Block> BARRICADE = block("barricade", () -> new Relics.Thin(false, BlockBehaviour.Properties.of().strength(1F, 3F).sound(SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> MILITARY_CRATE = block("military_crate", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> BLOOD_STAIN = block("blood_stain", () -> new Relics.Decal(loose(SoundType.SLIME_BLOCK)));
+    public static final RegistryObject<Block> LITTER = block("litter", () -> new Relics.Decal(loose(SoundType.WOOL)));
+    public static final RegistryObject<Block> POSTER = block("poster", () -> new Relics.Poster(loose(SoundType.WOOL)));
+    public static final RegistryObject<Block> REMAINS = block("remains", () -> new Relics.Remains(loose(SoundType.BONE_BLOCK)));
+    public static final RegistryObject<Block> VAULT = block("vault", () -> new Relics.Vault(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 

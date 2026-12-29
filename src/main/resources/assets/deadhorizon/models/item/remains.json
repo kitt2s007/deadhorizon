@@ -1,0 +1,22 @@
+{
+ "parent": "deadhorizon:block/remains",
+ "display": {
+  "gui": {
+   "rotation": [
+    40,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  }
+ }
+}
