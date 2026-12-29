@@ -12,7 +12,6 @@ def wait(f, t, n):
         time.sleep(4)
     return False
 print("solo in world", wait("solo.log", r"Tester.*joined the game|logged in with entity id", 240)); time.sleep(25); shot("solo")
-sh("xdotool key Escape"); time.sleep(1); shot("solo1"); sh("xdotool key Escape"); time.sleep(1)
 sh("xdotool key o"); time.sleep(1.5); shot("solo_options")
 sh("xdotool mousemove 435 543 click 1"); time.sleep(3); shot("solo_open")
 subprocess.Popen("./gradlew runClientTwo > solo2.log 2>&1", shell=True)
