@@ -126,7 +126,8 @@ public final class GameEvents {
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
     public static void death(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.getPersistentData().getBoolean("dhTurned")) return;
-        if (Downed.tryDown(p)) e.setCanceled(true);
+        boolean certain = e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY); // the void and /kill
+        if (!certain && Downed.tryDown(p)) e.setCanceled(true);
         else {
             Downed.clear(p);
             WorldData.get(p.serverLevel()).stat(p, "deaths", 1);
