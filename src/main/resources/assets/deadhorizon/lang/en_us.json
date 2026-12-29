@@ -556,7 +556,7 @@
  "gui.deadhorizon.found": "%s items. Click an ingredient to see how to make it",
  "gui.deadhorizon.meds": "Medicine",
  "gui.deadhorizon.materials": "Materials",
- "gui.deadhorizon.vanilla": "Minecraft",
+ "gui.deadhorizon.vanilla": "Vanilla",
  "gui.deadhorizon.uses": "Uses: %s (click to see)",
  "gui.deadhorizon.only_found": "Cannot be made, only found",
  "gui.deadhorizon.made_at": "Made at: %s",

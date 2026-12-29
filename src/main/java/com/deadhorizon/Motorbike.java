@@ -84,6 +84,7 @@ public class Motorbike extends Bicycle {
     protected void positionRider(Entity e, Entity.MoveFunction move) {
         int seat = getPassengers().indexOf(e);
         if (seat < 0) return;
+        e.setYBodyRot(getYRot());
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot).scale(seat == 0 ? 0.12 : -0.52);
         move.accept(e, getX() + f.x, getY() + getPassengersRidingOffset() + e.getMyRidingOffset() + (seat == 0 ? 0 : 0.1), getZ() + f.z);
     }
@@ -124,7 +125,7 @@ public class Motorbike extends Bicycle {
         if (moved < 0.22) return;
         for (HordeZombie z : s.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(0.55, 0.1, 0.55), LivingEntity::isAlive)) {
             if (z.kind.heavy() || z.invulnerableTime > 10) continue;
-            z.hurt(damageSources().playerAttack(driver), (float) (moved * 55));
+            z.hurt(damageSources().playerAttack(driver), (float) (moved * 75));
             Vec3 f = Vec3.directionFromRotation(0, getYRot());
             z.push(f.x * 0.8, 0.4, f.z * 0.8);
             z.hurtMarked = true;
