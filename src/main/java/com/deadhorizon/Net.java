@@ -101,9 +101,7 @@ public final class Net {
         ServerLevel level = p.serverLevel();
         WorldData d = WorldData.get(level);
         int day = WaveManager.day(level);
-        int next = day;
-        if (d.lastWaveDay == day) next++;
-        while (!WaveManager.isWaveNight(next)) next++;
+        int next = WaveManager.nextWave(level, d);
         ServerPlayer mate = null;
         for (ServerPlayer o : p.server.getPlayerList().getPlayers()) if (o != p) mate = o;
         int tier = Math.max(WaveManager.areaTier(level, p.blockPosition()), WaveManager.campTier(day));

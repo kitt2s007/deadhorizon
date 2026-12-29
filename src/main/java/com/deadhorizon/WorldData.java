@@ -19,6 +19,9 @@ import java.util.UUID;
 /** One record per world, kept on the overworld. */
 public class WorldData extends SavedData {
     public final List<UUID> players = new ArrayList<>();
+    /** Players who already received the starter kit. */
+    public final List<UUID> kits = new ArrayList<>();
+    public long lastReminderDay;
     @Nullable
     public BlockPos core;
     public int coreLevel = 1;
@@ -56,6 +59,8 @@ public class WorldData extends SavedData {
     public static WorldData load(CompoundTag t) {
         WorldData d = new WorldData();
         for (Tag x : t.getList("Players", Tag.TAG_STRING)) d.players.add(UUID.fromString(x.getAsString()));
+        for (Tag x : t.getList("Kits", Tag.TAG_STRING)) d.kits.add(UUID.fromString(x.getAsString()));
+        d.lastReminderDay = t.getLong("LastReminderDay");
         if (t.contains("Core")) d.core = BlockPos.of(t.getLong("Core"));
         d.coreLevel = Math.max(1, t.getInt("CoreLevel"));
         d.coreHp = t.getInt("CoreHp");
@@ -81,6 +86,10 @@ public class WorldData extends SavedData {
         ListTag list = new ListTag();
         for (UUID u : players) list.add(StringTag.valueOf(u.toString()));
         t.put("Players", list);
+        ListTag kitList = new ListTag();
+        for (UUID u : kits) kitList.add(StringTag.valueOf(u.toString()));
+        t.put("Kits", kitList);
+        t.putLong("LastReminderDay", lastReminderDay);
         if (core != null) t.putLong("Core", core.asLong());
         t.putInt("CoreLevel", coreLevel);
         t.putInt("CoreHp", coreHp);

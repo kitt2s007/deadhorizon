@@ -52,21 +52,29 @@ public final class GameEvents {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         WorldData d = WorldData.get(p.serverLevel());
         UUID id = p.getUUID();
-        if (d.players.contains(id)) return;
-        if (d.players.size() >= Config.MAX_PLAYERS.get()) {
-            p.connection.disconnect(Component.translatable("msg.deadhorizon.full"));
-            return;
+        if (!d.players.contains(id)) {
+            if (d.players.size() >= Config.MAX_PLAYERS.get()) {
+                p.connection.disconnect(Component.translatable("msg.deadhorizon.full"));
+                return;
+            }
+            d.players.add(id);
+            d.setDirty();
+            p.sendSystemMessage(Component.translatable("msg.deadhorizon.welcome"));
         }
-        d.players.add(id);
-        d.setDirty();
-        p.sendSystemMessage(Component.translatable("msg.deadhorizon.welcome"));
+        if (Config.STARTER_KIT.get() && !d.kits.contains(id)) {
+            boolean first = d.kits.isEmpty();
+            d.kits.add(id);
+            d.setDirty();
+            kit(p, first && d.core == null);
+            p.sendSystemMessage(Component.translatable("msg.deadhorizon.kit"));
+        }
     }
 
     @SubscribeEvent
     public static void sleep(PlayerSleepInBedEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         WorldData d = WorldData.get(p.serverLevel());
-        if (d.core != null && (d.state != WaveManager.State.IDLE || WaveManager.isWaveNight(WaveManager.day(p.serverLevel())))) {
+        if (d.core != null && (d.state != WaveManager.State.IDLE || WaveManager.waveDue(d, WaveManager.day(p.serverLevel())))) {
             e.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
             p.displayClientMessage(Component.translatable("msg.deadhorizon.no_sleep"), true);
         }
@@ -112,15 +120,23 @@ public final class GameEvents {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("deadhorizon").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.campTier(WaveManager.day(c.getSource().getLevel())), false))
-                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "tier"), false))))
-                .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 2, true)))
+                .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.day(c.getSource().getLevel()), false))
+                        .then(Commands.argument("night", IntegerArgumentType.integer(1, 999)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "night"), false))))
+                .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 7, true)))
                 .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
+                .then(Commands.literal("status").executes(c -> {
+                    ServerLevel l = c.getSource().getServer().overworld();
+                    WorldData d = WorldData.get(l);
+                    String text = "day " + WaveManager.day(l) + ", state " + d.state + ", waiting " + d.toSpawn + ", alive " + WaveManager.alive
+                            + ", core level " + d.coreLevel + " hp " + d.coreHp + ", next wave night " + WaveManager.nextWave(l, d);
+                    c.getSource().sendSuccess(() -> Component.literal(text), false);
+                    return 1;
+                }))
                 .then(Commands.literal("infect").executes(c -> {
                     Infection.infect(c.getSource().getPlayerOrException());
                     return 1;
                 }))
-                .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException())))
+                .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException(), true)))
                 .then(Commands.literal("corelevel").then(Commands.argument("level", IntegerArgumentType.integer(1, 5)).executes(c -> {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     d.coreLevel = IntegerArgumentType.getInteger(c, "level");
@@ -131,14 +147,14 @@ public final class GameEvents {
                 .then(Commands.literal("removeplayer").then(Commands.argument("name", StringArgumentType.word()).executes(c -> removePlayer(c.getSource(), StringArgumentType.getString(c, "name"))))));
     }
 
-    private static int wave(CommandSourceStack s, int tier, boolean boss) {
+    private static int wave(CommandSourceStack s, int night, boolean boss) {
         ServerLevel level = s.getServer().overworld();
         if (WorldData.get(level).core == null) {
             s.sendFailure(Component.translatable("msg.deadhorizon.no_core"));
             return 0;
         }
         WaveManager.cancel(level);
-        WaveManager.start(level, tier, boss ? 0.6 : 1.0, boss);
+        WaveManager.start(level, night, boss ? 0.6 : 1.0, boss);
         WorldData.get(level).timer = 100;
         return 1;
     }
@@ -152,11 +168,13 @@ public final class GameEvents {
         return found.size();
     }
 
-    private static int kit(ServerPlayer p) {
-        give(p, DeadHorizon.CORE.get(), 1);
-        give(p, DeadHorizon.GUN_BENCH.get(), 1);
-        give(p, DeadHorizon.SCRAP_BENCH.get(), 1);
-        give(p, DeadHorizon.MED_BENCH.get(), 1);
+    private static int kit(ServerPlayer p, boolean base) {
+        if (base) {
+            give(p, DeadHorizon.CORE.get(), 1);
+            give(p, DeadHorizon.GUN_BENCH.get(), 1);
+            give(p, DeadHorizon.SCRAP_BENCH.get(), 1);
+            give(p, DeadHorizon.MED_BENCH.get(), 1);
+        }
         give(p, DeadHorizon.WALLS[0].get(), 64);
         give(p, DeadHorizon.SENTRY.get(), 2);
         give(p, DeadHorizon.WRENCH.get(), 1);

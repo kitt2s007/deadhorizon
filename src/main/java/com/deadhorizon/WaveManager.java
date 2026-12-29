@@ -35,6 +35,16 @@ public final class WaveManager {
         return day < 4 ? 1 : day < 10 ? 2 : day < 21 ? 3 : 4;
     }
 
+    /** Zombies on a given night for one player: 12, 16, 20 ... up to 110. */
+    public static int nightSize(int night) {
+        return Math.min(110, 8 + 4 * Math.max(1, night));
+    }
+
+    /** True while tonight's wave has not happened yet. */
+    public static boolean waveDue(WorldData d, int day) {
+        return d.core != null && d.lastWaveDay != day && isWaveNight(day);
+    }
+
     public static int areaTier(ServerLevel level, BlockPos pos) {
         BlockPos spawn = level.getSharedSpawnPos();
         double d = Math.sqrt(Math.pow(pos.getX() - spawn.getX(), 2) + Math.pow(pos.getZ() - spawn.getZ(), 2));
@@ -54,7 +64,7 @@ public final class WaveManager {
     public static void tick(ServerLevel level) {
         WorldData d = WorldData.get(level);
         List<ServerPlayer> players = level.getServer().getPlayerList().getPlayers();
-        if (players.isEmpty()) {
+        if (players.isEmpty() && !Boolean.getBoolean("deadhorizon.test")) {
             level.setDayTime(level.getDayTime() - 1); // time stands still on an empty server
             return;
         }
@@ -64,15 +74,23 @@ public final class WaveManager {
             alive = d.core == null ? 0 : level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(128), z -> z.isWave() && z.isAlive()).size();
             d.setDirty();
         }
-        if (d.core == null) return;
+        if (d.core == null) {
+            int today = day(level);
+            if (level.getDayTime() % 24000L >= 11500 && d.lastReminderDay != today) {
+                d.lastReminderDay = today;
+                d.setDirty();
+                say(level, Component.translatable("msg.deadhorizon.place_core").withStyle(ChatFormatting.GOLD));
+            }
+            return;
+        }
         switch (d.state) {
             case IDLE -> {
                 int day = day(level);
                 long time = level.getDayTime() % 24000L;
-                if (time >= 13000 && time < 18000 && d.lastWaveDay != day && isWaveNight(day)) {
+                if (time >= 13000 && time < 18000 && waveDue(d, day)) {
                     d.lastWaveDay = day;
                     boolean boss = isBossNight(day);
-                    start(level, campTier(day), boss ? 0.6 : 1.0, boss);
+                    start(level, day, boss ? 0.6 : 1.0, boss);
                 }
             }
             case WARNING -> {
@@ -109,14 +127,14 @@ public final class WaveManager {
         }
     }
 
-    public static void start(ServerLevel level, int tier, double share, boolean boss) {
+    public static void start(ServerLevel level, int night, double share, boolean boss) {
         WorldData d = WorldData.get(level);
         if (d.core == null || d.state != State.IDLE) return;
         int players = Math.max(1, level.getServer().getPlayerList().getPlayerCount());
         d.state = State.WARNING;
         d.timer = 600;
-        d.waveTier = tier;
-        d.toSpawn = (int) Math.round(BASE[tier - 1] * share * (1 + Config.PLAYER_SCALE.get() * (players - 1)));
+        d.waveTier = campTier(night);
+        d.toSpawn = (int) Math.round(nightSize(night) * share * (1 + Config.PLAYER_SCALE.get() * (players - 1)));
         d.bossPending = boss;
         d.angle = level.random.nextDouble() * Math.PI * 2;
         d.noise = 0;
@@ -187,10 +205,17 @@ public final class WaveManager {
         d.ambushCooldown = 600;
         d.setDirty();
         if (!won || d.core == null) return;
-        say(level, Component.translatable("msg.deadhorizon.wave_clear").withStyle(ChatFormatting.GREEN));
+        say(level, Component.translatable("msg.deadhorizon.wave_clear", nextWave(level, d)).withStyle(ChatFormatting.GREEN));
         drop(level, d.core, new ItemStack(DeadHorizon.SCRAP.get(), 8 + d.waveTier * 6));
         drop(level, d.core, new ItemStack(DeadHorizon.PARTS.get(), 1 + d.waveTier * 2));
         drop(level, d.core, new ItemStack(Items.GUNPOWDER, 2 + d.waveTier * 2));
+    }
+
+    public static int nextWave(ServerLevel level, WorldData d) {
+        int next = day(level);
+        if (d.lastWaveDay == next) next++;
+        while (!isWaveNight(next)) next++;
+        return next;
     }
 
     private static void drop(ServerLevel level, BlockPos p, ItemStack s) {
@@ -263,7 +288,7 @@ public final class WaveManager {
         d.ambushCooldown = 600;
         int tier = Math.max(campTier(day(level)), areaTier(level, at));
         if (d.core != null && d.core.distSqr(at) < 96 * 96) {
-            start(level, tier, 0.5, false);
+            start(level, day(level), 0.5, false);
         } else {
             say(level, Component.translatable("msg.deadhorizon.ambush").withStyle(ChatFormatting.RED));
             siren(level, at);

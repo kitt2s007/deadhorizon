@@ -16,7 +16,13 @@ for z in "walker runner swarmer armored screamer spitter leaper bomber smasher b
     run("summon deadhorizon:%s 3 121 3" % z, 0)
 run("data get entity @e[type=deadhorizon:smasher,limit=1] Health")
 run("kill @e[type=deadhorizon:bomber]", 3)
-run("deadhorizon corelevel 3"); run("deadhorizon wave 3", 25)
-run("execute if entity @e[type=deadhorizon:runner]")
-run("deadhorizon stop", 2); run("deadhorizon boss", 5); run("deadhorizon stop", 2)
-run("setblock 0 120 0 air"); run("save-all", 3); run("stop")
+run("setblock 0 120 0 air"); run("kill @e[type=!player]"); run("gamerule doMobSpawning false")
+run("execute positioned 0 0 0 positioned over world_surface run setblock ~ ~ ~ deadhorizon:core")
+# two nights in a row must start by themselves
+run("time set 12990", 34); run("deadhorizon status", 20); run("deadhorizon status", 30); run("deadhorizon status")
+run("kill @e[type=!player]", 1)
+for _ in range(12):
+    run("kill @e[type=!player]", 2)
+run("deadhorizon status"); run("time add 24000", 34); run("deadhorizon status", 10); run("deadhorizon status")
+run("deadhorizon stop", 2); run("deadhorizon boss", 12); run("execute if entity @e[type=deadhorizon:butcher]"); run("deadhorizon stop", 2)
+run("save-all", 3); run("stop")

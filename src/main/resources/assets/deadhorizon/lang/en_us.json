@@ -122,15 +122,15 @@
  "msg.deadhorizon.warn_wave": "Alarm! A horde is coming from the %s.",
  "msg.deadhorizon.warn_boss": "Boss night! The Butcher is coming from the %s.",
  "msg.deadhorizon.wave_start": "The wave begins: %s zombies!",
- "msg.deadhorizon.wave_clear": "Wave cleared! Your reward is next to the core.",
+ "msg.deadhorizon.wave_clear": "Wave cleared! Your reward is next to the core, and you may sleep now. Next wave: night %s.",
  "msg.deadhorizon.core_lost": "The core has fallen! It loses one level. Place it again.",
  "msg.deadhorizon.ambush": "Too loud! Zombies are ambushing you.",
  "msg.deadhorizon.infected": "You are infected! Find a Serum within 20 minutes.",
  "msg.deadhorizon.med_ok": "Used",
  "msg.deadhorizon.med_no": "Not needed now",
  "msg.deadhorizon.full": "This world is limited to 2 players",
- "msg.deadhorizon.welcome": "Dead Horizon: craft a Camp Core and place it before night 3. Left click shoots, right click aims, R reloads.",
- "msg.deadhorizon.no_sleep": "You cannot sleep tonight, the horde is coming",
+ "msg.deadhorizon.welcome": "Dead Horizon: zombies come every night, more each time. Left click shoots, right click aims, R reloads.",
+ "msg.deadhorizon.no_sleep": "You cannot sleep until tonight's wave is over",
  "msg.deadhorizon.no_core": "There is no core yet",
  "msg.deadhorizon.survivor": "Remains of %s",
  "msg.deadhorizon.removed": "Removed %s from this world",
@@ -138,5 +138,7 @@
  "dir.deadhorizon.north": "north",
  "dir.deadhorizon.south": "south",
  "dir.deadhorizon.east": "east",
- "dir.deadhorizon.west": "west"
+ "dir.deadhorizon.west": "west",
+ "msg.deadhorizon.kit": "You received the starter kit. Place the core before dark!",
+ "msg.deadhorizon.place_core": "Night is coming! Place your Camp Core to start the waves."
 }

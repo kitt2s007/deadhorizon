@@ -122,15 +122,15 @@
  "msg.deadhorizon.warn_wave": "Còi báo động! Đàn zombie đang tới từ hướng %s.",
  "msg.deadhorizon.warn_boss": "Đêm Boss! The Butcher đang tới từ hướng %s.",
  "msg.deadhorizon.wave_start": "Sóng bắt đầu: %s zombie!",
- "msg.deadhorizon.wave_clear": "Đã dọn sạch sóng! Phần thưởng nằm cạnh Lõi.",
+ "msg.deadhorizon.wave_clear": "Đã dọn sạch sóng! Phần thưởng nằm cạnh Lõi, giờ có thể ngủ. Sóng tiếp theo: đêm %s.",
  "msg.deadhorizon.core_lost": "Lõi đã sụp đổ! Lõi tụt một cấp, hãy đặt lại.",
  "msg.deadhorizon.ambush": "Quá ồn! Zombie đang phục kích bạn.",
  "msg.deadhorizon.infected": "Bạn đã bị nhiễm! Tìm Huyết Thanh trong 20 phút.",
  "msg.deadhorizon.med_ok": "Đã dùng",
  "msg.deadhorizon.med_no": "Chưa cần dùng",
  "msg.deadhorizon.full": "Thế giới này chỉ dành cho 2 người",
- "msg.deadhorizon.welcome": "Dead Horizon: chế Lõi Căn Cứ và đặt nó trước đêm 3. Chuột trái bắn, chuột phải ngắm, R thay đạn.",
- "msg.deadhorizon.no_sleep": "Đêm nay có zombie, không ngủ được",
+ "msg.deadhorizon.welcome": "Dead Horizon: đêm nào cũng có zombie, đêm sau đông hơn đêm trước. Chuột trái bắn, chuột phải ngắm, R thay đạn.",
+ "msg.deadhorizon.no_sleep": "Sóng đêm nay chưa xong, chưa ngủ được",
  "msg.deadhorizon.no_core": "Chưa có Lõi Căn Cứ",
  "msg.deadhorizon.survivor": "Xác của %s",
  "msg.deadhorizon.removed": "Đã xóa %s khỏi thế giới",
@@ -138,5 +138,7 @@
  "dir.deadhorizon.north": "Bắc",
  "dir.deadhorizon.south": "Nam",
  "dir.deadhorizon.east": "Đông",
- "dir.deadhorizon.west": "Tây"
+ "dir.deadhorizon.west": "Tây",
+ "msg.deadhorizon.kit": "Bạn đã nhận bộ đồ khởi đầu. Đặt Lõi trước khi trời tối!",
+ "msg.deadhorizon.place_core": "Trời sắp tối! Hãy đặt Lõi Căn Cứ để các sóng zombie bắt đầu."
 }
