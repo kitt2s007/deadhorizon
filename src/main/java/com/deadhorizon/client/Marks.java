@@ -40,6 +40,18 @@ public final class Marks {
             Component t = Component.translatable("hud.deadhorizon.ping" + m.ping().kind()).append(" " + (int) m.ping().at().distanceTo(p.position()) + "m");
             point(g, f, m.ping().at(), color, t, width, height);
         }
+        ClientState.Goal goal = ClientState.goal;
+        if (goal != null) {
+            double far = Math.hypot(goal.x() - p.getX(), goal.z() - p.getZ());
+            if (far < 14) { // there already
+                ClientState.goal = null;
+                p.displayClientMessage(Component.translatable("msg.deadhorizon.arrived", goal.name()), true);
+            } else {
+                // far places are drawn on a ring around the player, so they never fall outside the view distance
+                double k = Math.min(1, 90 / far);
+                point(g, f, new Vec3(p.getX() + (goal.x() - p.getX()) * k, p.getEyeY() + 2, p.getZ() + (goal.z() - p.getZ()) * k), 0xFFFF66D8, Component.literal("").append(goal.name()).append(" " + (int) far + "m"), width, height);
+            }
+        }
         if (s.mate().isEmpty() || s.mateDistance() >= 9999) return;
         Player mate = null;
         for (Player o : Minecraft.getInstance().level.players()) if (o != p && !o.isSpectator()) mate = o;

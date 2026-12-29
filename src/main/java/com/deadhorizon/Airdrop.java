@@ -56,6 +56,44 @@ public final class Airdrop {
         for (ServerPlayer p : level.players()) level.sendParticles(p, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, x, y, z, 1, 0.1, 0.1, 0.1, 0.01);
     }
 
+    /** A flare in the open sky asks for supplies, once per day. */
+    static void signal(ServerLevel level, ServerPlayer p, double x, double z) {
+        if (!DeadHorizon.isOverworld(level)) return;
+        WorldData d = WorldData.get(level);
+        int day = WaveManager.day(level);
+        String no = d.over ? "flare_seen" : falling != null || d.dropPos != null ? "flare_busy" : d.flareDay == day ? "flare_today" : null;
+        BlockPos at = no == null ? spot(level, x, z) : null;
+        if (at == null) {
+            p.sendSystemMessage(Component.translatable("msg.deadhorizon." + (no == null ? "flare_seen" : no)).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        d.flareDay = day;
+        send(level, d, at);
+    }
+
+    @javax.annotation.Nullable
+    private static BlockPos spot(ServerLevel level, double x, double z) {
+        for (int i = 0; i < 16; i++) {
+            BlockPos p = BlockPos.containing(x + level.random.nextGaussian() * 7, 64, z + level.random.nextGaussian() * 7);
+            if (!level.isLoaded(p)) continue;
+            p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, p);
+            if (level.getFluidState(p.below()).isEmpty()) return p;
+        }
+        return null;
+    }
+
+    private static void send(ServerLevel level, WorldData d, BlockPos p) {
+        BlockPos top = p.atY(Math.min(level.getMaxBuildHeight() - 2, p.getY() + 55));
+        falling = FallingBlockEntity.fall(level, top, DeadHorizon.SUPPLY_CRATE.get().defaultBlockState());
+        falling.dropItem = false;
+        d.setDirty();
+        for (ServerPlayer o : level.players()) {
+            level.playSound(null, o.getX(), o.getY() + 20, o.getZ(), ModSounds.get("airdrop.plane"), SoundSource.AMBIENT, 6F, 1F);
+            o.sendSystemMessage(Component.translatable("msg.deadhorizon.airdrop", (int) Math.sqrt(o.distanceToSqr(p.getX(), o.getY(), p.getZ())),
+                    Component.translatable("dir.deadhorizon." + WaveManager.compass(Math.atan2(p.getZ() - o.getZ(), p.getX() - o.getX())))).withStyle(ChatFormatting.GREEN));
+        }
+    }
+
     public static boolean launch(ServerLevel level, WorldData d, ServerPlayer near) {
         for (int i = 0; i < 12; i++) {
             double a = level.random.nextDouble() * Math.PI * 2, r = 60 + level.random.nextDouble() * 45;
@@ -63,16 +101,8 @@ public final class Airdrop {
             if (!level.isLoaded(p)) continue;
             p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, p);
             if (!level.getFluidState(p.below()).isEmpty()) continue;
-            BlockPos top = p.atY(Math.min(level.getMaxBuildHeight() - 2, p.getY() + 55));
-            falling = FallingBlockEntity.fall(level, top, DeadHorizon.SUPPLY_CRATE.get().defaultBlockState());
-            falling.dropItem = false;
             d.nextDrop = level.getGameTime() + 24000 + level.random.nextInt(16000);
-            d.setDirty();
-            for (ServerPlayer o : level.players()) {
-                level.playSound(null, o.getX(), o.getY() + 20, o.getZ(), ModSounds.get("airdrop.plane"), SoundSource.AMBIENT, 6F, 1F);
-                o.sendSystemMessage(Component.translatable("msg.deadhorizon.airdrop", (int) Math.sqrt(o.distanceToSqr(p.getX(), o.getY(), p.getZ())),
-                        Component.translatable("dir.deadhorizon." + WaveManager.compass(Math.atan2(p.getZ() - o.getZ(), p.getX() - o.getX())))).withStyle(ChatFormatting.GREEN));
-            }
+            send(level, d, p);
             return true;
         }
         d.nextDrop = level.getGameTime() + 400;

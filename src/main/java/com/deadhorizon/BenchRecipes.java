@@ -44,7 +44,9 @@ public final class BenchRecipes {
         gun(l, GunType.SALAMANDER, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.FUEL.get(), 2);
         gun(l, GunType.GL6, 30, 20, 8, 1, DeadHorizon.FRAME3.get(), 1);
         gun(l, GunType.ARC, 40, 32, 14, 4, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 3);
+        add(l, "gun_bench", DeadHorizon.GUNS.get(GunType.FLARE).get(), 1, 1, scrap, 12, steel, 3, parts, 2);
         // ammo
+        add(l, "gun_bench", DeadHorizon.FLARE.get(), 2, 1, powder, 4, DeadHorizon.CHEMICALS.get(), 1, Items.REDSTONE, 2, scrap, 2);
         add(l, "gun_bench", DeadHorizon.AMMO_9MM.get(), 60, 1, copper, 2, scrap, 1, powder, 1);
         add(l, "gun_bench", DeadHorizon.AMMO_12GA.get(), 24, 1, copper, 1, scrap, 1, Items.PAPER, 2, powder, 2);
         add(l, "gun_bench", DeadHorizon.STEEL_BOLT.get(), 12, 1, steel, 1, Items.STICK, 4);

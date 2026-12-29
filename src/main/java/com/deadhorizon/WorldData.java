@@ -63,6 +63,8 @@ public class WorldData extends SavedData {
     /** Wave difficulty chosen by the host: 0 easy, 1 normal, 2 hard. */
     public int difficulty = 1;
     public boolean coreGiven;
+    /** Last day a flare brought a plane. */
+    public int flareDay;
     /** Bit n is set when boss n is dead (0 Butcher ... 4 Patient Zero, 5 Omega). */
     public int bosses;
     public int bossType;
@@ -169,6 +171,7 @@ public class WorldData extends SavedData {
         if (t.contains("DropPos")) d.dropPos = BlockPos.of(t.getLong("DropPos"));
         d.difficulty = t.contains("Difficulty") ? t.getInt("Difficulty") : 1;
         d.coreGiven = t.getBoolean("CoreGiven");
+        d.flareDay = t.getInt("FlareDay");
         d.bosses = t.getInt("Bosses");
         d.bossType = t.getInt("BossType");
         d.finalDay = t.getLong("FinalDay");
@@ -235,6 +238,7 @@ public class WorldData extends SavedData {
         if (dropPos != null) t.putLong("DropPos", dropPos.asLong());
         t.putInt("Difficulty", difficulty);
         t.putBoolean("CoreGiven", coreGiven);
+        t.putInt("FlareDay", flareDay);
         t.putInt("Bosses", bosses);
         t.putInt("BossType", bossType);
         t.putLong("FinalDay", finalDay);

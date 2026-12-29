@@ -98,6 +98,12 @@ public class GunItem extends Item {
             return;
         }
         float spread = g.spread * (aiming ? 0.35F : 1F);
+        if (g == GunType.FLARE) {
+            Thrown.toss(p, Thrown.Kind.FLARE, new ItemStack(DeadHorizon.FLARE.get()), 1.9F);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.launcher"), SoundSource.PLAYERS, 1.5F, 1.4F);
+            loud(p, g);
+            return;
+        }
         Skin skin = Skin.of(p.getMainHandItem());
         Map<LivingEntity, Float> damage = new HashMap<>();
         Map<LivingEntity, Boolean> heads = new HashMap<>();

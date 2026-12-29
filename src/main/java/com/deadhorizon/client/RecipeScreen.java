@@ -74,7 +74,7 @@ public class RecipeScreen extends Screen {
         if (!id.getNamespace().equals(DeadHorizon.ID)) return 7;
         String n = id.getPath();
         if (i instanceof GunItem || n.startsWith("gun_frame")) return 1;
-        if (n.startsWith("ammo_") || n.equals("steel_bolt") || n.equals("grenade")) return 2;
+        if (n.startsWith("ammo_") || n.equals("steel_bolt") || n.equals("flare") || n.equals("grenade")) return 2;
         if ("bandage medkit suppressant serum vaccine herb rare_herb tissue chemicals med_bench".contains(n)) return 5;
         if (i instanceof BlockItem) return 3;
         if (i instanceof ArmorItem || "molotov smoke_bomb flashlight binoculars bicycle motorbike gas_mask backpack wrench katana spiked_club steel_pickaxe steel_axe steel_shovel".contains(n) || n.startsWith("skin_")) return 4;

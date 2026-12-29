@@ -81,6 +81,11 @@ public final class GameEvents {
             d.setDirty();
             starter(p);
             p.sendSystemMessage(Component.translatable("msg.deadhorizon.kit"));
+        } else if (Config.STARTER_KIT.get() && d.stats.get(id).getInt("ammo128") == 0) { // worlds started with the smaller kit
+            d.stat(p, "ammo128", 1);
+            give(p, DeadHorizon.AMMO_9MM.get(), 64);
+            give(p, DeadHorizon.AMMO_9MM.get(), 19);
+            p.sendSystemMessage(Component.translatable("msg.deadhorizon.kit_more"));
         }
     }
 
@@ -293,7 +298,9 @@ public final class GameEvents {
         GunItem.setAmmo(gun, GunType.P9.magazine);
         if (!p.getInventory().add(gun)) p.drop(gun, false);
         give(p, Items.WOODEN_AXE, 1);
-        give(p, DeadHorizon.AMMO_9MM.get(), 45);
+        give(p, DeadHorizon.AMMO_9MM.get(), 64);
+        give(p, DeadHorizon.AMMO_9MM.get(), 64);
+        WorldData.get(p.serverLevel()).stat(p, "ammo128", 1);
         give(p, DeadHorizon.SENTRY.get(), 1);
         give(p, DeadHorizon.AMMO_556.get(), 60);
     }

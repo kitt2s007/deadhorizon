@@ -40,7 +40,7 @@ public class BenchScreen extends Screen {
             BenchRecipes.Recipe r = BenchRecipes.all().get(i);
             if (!r.station().equals(station)) continue;
             String id = BuiltInRegistries.ITEM.getKey(r.result()).getPath();
-            int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") ? 2 : 3;
+            int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") || id.equals("flare") ? 2 : 3;
             if (station.equals("scrap_bench")) kind = r.result() instanceof net.minecraft.world.item.BlockItem ? 1
                     : r.result() instanceof net.minecraft.world.item.ArmorItem || "grenade molotov smoke_bomb flashlight binoculars bicycle".contains(id) ? 2 : 3;
             if (tab == 0 || tab == kind) ids.add(i);

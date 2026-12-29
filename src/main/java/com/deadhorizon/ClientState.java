@@ -32,6 +32,11 @@ public final class ClientState {
         pinged = true;
     }
 
+    /** Destination picked on the map, only for this player. */
+    public record Goal(int x, int z, net.minecraft.network.chat.Component name) {}
+
+    @Nullable
+    public static Goal goal;
     public static boolean pinged;
 
     private ClientState() {}
@@ -43,5 +48,6 @@ public final class ClientState {
         news = "";
         end = null;
         marks.clear();
+        goal = null;
     }
 }

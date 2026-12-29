@@ -11,6 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class MapScreen extends Screen {
+    private static final int SIDE = 126, PINK = 0xFFFF66D8;
+
+    /** A row of the list on the right. */
+    private record Place(int x, int z, Component name, int color) {}
+
+    private final java.util.List<Place> places = new java.util.ArrayList<>();
+    private boolean dragged;
     private double cx, cz, zoom = 1.0;
     private int mw, mh, age;
     private boolean dirty = true;
@@ -27,12 +34,26 @@ public class MapScreen extends Screen {
             cx = minecraft.player.getX();
             cz = minecraft.player.getZ();
         }
-        mw = Math.min(width - 40, 420);
+        mw = Math.min(width - 40 - SIDE, 400);
         mh = Math.min(height - 56, 250);
+        addRenderableWidget(new Ui.FlatButton(left() + mw + 8, topY() + mh - 38, SIDE - 8, 17, Component.translatable("gui.deadhorizon.center"), Ui.TEAL, b -> {
+            cx = minecraft.player.getX();
+            cz = minecraft.player.getZ();
+            dirty = true;
+        }));
+        addRenderableWidget(new Ui.FlatButton(left() + mw + 8, topY() + mh - 18, SIDE - 8, 17, Component.translatable("gui.deadhorizon.goal_clear"), Ui.RED, b -> ClientState.goal = null));
         release();
         texture = new DynamicTexture(mw, mh, false);
         id = minecraft.getTextureManager().register("deadhorizon_map", texture);
         dirty = true;
+    }
+
+    private int left() {
+        return (width - mw - SIDE) / 2;
+    }
+
+    private int topY() {
+        return (height - mh) / 2 + 8;
     }
 
     private void release() {
@@ -78,8 +99,8 @@ public class MapScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
-        int x0 = (width - mw) / 2, y0 = (height - mh) / 2 + 8;
-        Ui.window(g, x0 - 6, y0 - 26, mw + 12, mh + 34, title);
+        int x0 = left(), y0 = topY();
+        Ui.window(g, x0 - 6, y0 - 26, mw + SIDE + 12, mh + 34, title);
         if (dirty) paint();
         g.blit(id, x0, y0, 0F, 0F, mw, mh, mw, mh);
         g.enableScissor(x0, y0, x0 + mw, y0 + mh);
@@ -102,17 +123,125 @@ public class MapScreen extends Screen {
         }
         if (minecraft != null && minecraft.player != null) {
             int x = sx(minecraft.player.getX(), x0), y = sy(minecraft.player.getZ(), y0);
+            if (ClientState.goal != null) { // dotted way to the destination
+                int gx = sx(ClientState.goal.x(), x0), gy = sy(ClientState.goal.z(), y0);
+                double len = Math.hypot(gx - x, gy - y);
+                double shift = System.currentTimeMillis() / 90 % 8;
+                for (double t = shift; t < Math.min(len, 1200); t += 8) {
+                    int px = x + (int) ((gx - x) * t / len), py = y + (int) ((gy - y) * t / len);
+                    g.fill(px - 1, py - 1, px + 2, py + 2, 0xFF000000);
+                    g.fill(px, py, px + 1, py + 1, PINK);
+                }
+                diamond(g, gx, gy, 6, 0xFF0B0D0F);
+                diamond(g, gx, gy, 5, PINK);
+                diamond(g, gx, gy, 2, 0xFFFFFFFF);
+            }
+            // where I look: a light cone and a large arrow head
             double a = Math.toRadians(minecraft.player.getYRot() + 90);
-            for (int i = 0; i < 9; i++) g.fill(x + (int) (Math.cos(a) * i), y + (int) (Math.sin(a) * i), x + (int) (Math.cos(a) * i) + 2, y + (int) (Math.sin(a) * i) + 2, 0xFFFFFFFF);
-            g.fill(x - 2, y - 2, x + 4, y + 4, 0xFF000000);
-            g.fill(x - 1, y - 1, x + 3, y + 3, 0xFFFFFFFF);
+            for (int r = 8; r < 34; r += 2) for (double w = -0.38; w <= 0.38; w += 0.05) {
+                int px = x + (int) (Math.cos(a + w) * r), py = y + (int) (Math.sin(a + w) * r);
+                g.fill(px, py, px + 1, py + 1, (0x90 - r * 3) << 24 | 0xFFF2B0);
+            }
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= 14; i++) {
+                double half = (14 - i) * 0.42 + (pass == 0 ? 1.4 : 0);
+                for (double q = -half; q <= half; q += 0.5) {
+                    int px = x + (int) Math.round(Math.cos(a) * (i - 5) - Math.sin(a) * q), py = y + (int) Math.round(Math.sin(a) * (i - 5) + Math.cos(a) * q);
+                    g.fill(px, py, px + 1, py + 1, pass == 0 ? 0xFF000000 : 0xFFFFD23C);
+                }
+            }
         }
         g.disableScissor();
+        // compass letters on the frame, north is always up
+        String[] dirs = {"n", "e", "s", "w"};
+        int[][] at = {{x0 + mw / 2, y0 + 3}, {x0 + mw - 8, y0 + mh / 2 - 4}, {x0 + mw / 2, y0 + mh - 12}, {x0 + 8, y0 + mh / 2 - 4}};
+        for (int i = 0; i < 4; i++) {
+            g.fill(at[i][0] - 7, at[i][1] - 2, at[i][0] + 8, at[i][1] + 10, 0xC0101418);
+            g.drawCenteredString(font, Component.translatable("hud.deadhorizon.dir_" + dirs[i]), at[i][0] + 1, at[i][1], i == 0 ? Ui.RED : 0xFFFFFFFF);
+        }
+        list(g, x0 + mw + 8, y0, mx, my);
         int bx = (int) Math.floor(cx + (mx - x0 - mw / 2.0) / zoom), bz = (int) Math.floor(cz + (my - y0 - mh / 2.0) / zoom);
         Component help = Component.translatable("gui.deadhorizon.map_help").append("   X " + bx + "  Z " + bz);
         Ui.small(g, font, help, x0 + 60, y0 - 16, 0.75F, Ui.DIM);
         if (tip != null) g.renderTooltip(font, tip, mx, my);
         super.render(g, mx, my, partial);
+    }
+
+    /** The nearest places with a distance and the way to turn; a click makes one the destination. */
+    private void list(GuiGraphics g, int x, int y, int mx, int my) {
+        places.clear();
+        Net.State s = ClientState.current;
+        if (s == null || minecraft == null || minecraft.player == null) return;
+        var p = minecraft.player;
+        if (s.hasCore()) places.add(new Place(s.core().getX(), s.core().getZ(), Component.translatable("block.deadhorizon.core"), Ui.TEAL));
+        if (s.hasDrop()) places.add(new Place(s.dropX(), s.dropZ(), Component.translatable("block.deadhorizon.supply_crate"), Ui.GREEN));
+        if (!s.mate().isEmpty() && s.mateDistance() < 9999) places.add(new Place(s.mateX(), s.mateZ(), Component.literal(s.mate()), Ui.BLUE));
+        java.util.List<Pois.Poi> near = new java.util.ArrayList<>(ClientState.pois);
+        near.sort(java.util.Comparator.comparingDouble(q -> Math.hypot(q.x - p.getX(), q.z - p.getZ())));
+        for (Pois.Poi q : near) places.add(new Place(q.x, q.z, q.found ? Component.translatable("poi.deadhorizon." + q.id) : Component.translatable("gui.deadhorizon.unknown"), q.found ? Ui.AMBER : 0xFFB6BEC6));
+        g.drawString(font, Component.translatable("gui.deadhorizon.where"), x, y + 1, Ui.TEXT);
+        int rows = rows();
+        for (int i = 0; i < Math.min(rows, places.size()); i++) {
+            Place q = places.get(i);
+            int ry = y + 13 + i * 15;
+            boolean on = ClientState.goal != null && ClientState.goal.x() == q.x && ClientState.goal.z() == q.z, hot = mx >= x && mx < x + SIDE - 8 && my >= ry && my < ry + 14;
+            g.fill(x, ry, x + SIDE - 8, ry + 14, on ? 0xFF5A2450 : hot ? 0xFF39424B : 0xFF22282F);
+            g.fill(x, ry, x + 2, ry + 14, q.color);
+            String far = Hud.arrow(p, q.x, q.z) + (int) Math.hypot(q.x - p.getX(), q.z - p.getZ());
+            int fw = (int) (font.width(far) * 0.8F);
+            Ui.small(g, font, Component.literal(font.plainSubstrByWidth(q.name.getString(), (int) ((SIDE - 18 - fw) / 0.8F))), x + 5, ry + 4, 0.8F, Ui.TEXT);
+            Ui.small(g, font, Component.literal(far), x + SIDE - 11 - fw, ry + 4, 0.8F, q.color);
+        }
+        if (places.isEmpty()) for (var line : font.split(Component.translatable("gui.deadhorizon.explore"), SIDE - 10)) {
+            g.drawString(font, line, x, y + 16, Ui.DIM);
+            y += 10;
+        }
+    }
+
+    private int rows() {
+        return Math.max(1, (mh - 58) / 15);
+    }
+
+    private void go(int x, int z, Component name) {
+        ClientState.goal = new ClientState.Goal(x, z, name);
+        if (minecraft != null && minecraft.player != null) minecraft.player.playSound(com.deadhorizon.ModSounds.get("ping"), 0.4F, 1.2F);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        dragged = false;
+        if (super.mouseClicked(mx, my, button)) return true;
+        int x = left() + mw + 8, y = topY() + 13;
+        if (button == 0 && mx >= x && mx < x + SIDE - 8 && my >= y) {
+            int i = (int) ((my - y) / 15);
+            if (i < Math.min(rows(), places.size())) {
+                Place q = places.get(i);
+                go(q.x, q.z, q.name);
+                cx = q.x;
+                cz = q.z;
+                dirty = true;
+            }
+        }
+        return true;
+    }
+
+    /** A click without dragging sets the destination, the right button removes it. */
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        int x0 = left(), y0 = topY();
+        if (!dragged && mx >= x0 && mx < x0 + mw && my >= y0 && my < y0 + mh) {
+            if (button == 1) ClientState.goal = null;
+            else if (button == 0) {
+                int wx = (int) Math.floor(cx + (mx - x0 - mw / 2.0) / zoom), wz = (int) Math.floor(cz + (my - y0 - mh / 2.0) / zoom);
+                Component name = Component.translatable("gui.deadhorizon.goal");
+                for (Pois.Poi q : ClientState.pois) if (Math.abs(sx(q.x, x0) - mx) < 8 && Math.abs(sy(q.z, y0) - my) < 8) {
+                    wx = q.x;
+                    wz = q.z;
+                    name = q.found ? Component.translatable("poi.deadhorizon." + q.id) : Component.translatable("gui.deadhorizon.unknown");
+                }
+                go(wx, wz, name);
+            }
+        }
+        return super.mouseReleased(mx, my, button);
     }
 
     private int sx(double x, int x0) {
@@ -136,6 +265,7 @@ public class MapScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        dragged = true;
         cx -= dx / zoom;
         cz -= dy / zoom;
         dirty = true;

@@ -178,6 +178,12 @@ public final class Hud {
         if (s.hasCore()) mark(g, p, s.core().getX() + 0.5, s.core().getZ() + 0.5, yaw, half, cx, Ui.TEAL);
         if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, p, s.mateX() + 0.5, s.mateZ() + 0.5, yaw, half, cx, s.mateDown() ? Ui.RED : Ui.BLUE);
         if (s.hasDrop()) mark(g, p, s.dropX() + 0.5, s.dropZ() + 0.5, yaw, half, cx, Ui.GREEN);
+        if (ClientState.goal != null) {
+            mark(g, p, ClientState.goal.x(), ClientState.goal.z(), yaw, half, cx, 0xFFFF66D8);
+            int far = (int) Math.hypot(ClientState.goal.x() - p.getX(), ClientState.goal.z() - p.getZ());
+            Component t = Component.literal(arrow(p, ClientState.goal.x(), ClientState.goal.z()) + " ").append(ClientState.goal.name()).append(" " + far + "m");
+            Ui.small(g, f, t, cx - f.width(t) * 0.375F, 24, 0.75F, 0xFFFF9CE6);
+        }
         for (ClientState.Mark m : ClientState.marks) mark(g, p, m.ping().at().x, m.ping().at().z, yaw, half, cx, m.ping().kind() == 1 ? Ui.RED : Ui.AMBER);
         g.fill(cx, 4, cx + 1, 8, 0xFFFFFFFF);
     }

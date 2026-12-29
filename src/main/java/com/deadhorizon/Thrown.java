@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Grenades, bottles, launcher shells and the rocks thrown by giants. */
 public class Thrown extends ThrowableItemProjectile {
-    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER }
+    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE }
 
     private Kind kind = Kind.GRENADE;
 
@@ -36,7 +36,7 @@ public class Thrown extends ThrowableItemProjectile {
 
     public static void toss(LivingEntity owner, Kind kind, ItemStack look, float speed) {
         Thrown t = new Thrown(DeadHorizon.THROWN.get(), owner, kind, look.copyWithCount(1));
-        t.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), kind == Kind.SHELL ? 0F : -8F, speed, 0.4F);
+        t.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), kind == Kind.SHELL || kind == Kind.FLARE ? 0F : -8F, speed, 0.4F);
         owner.level().addFreshEntity(t);
     }
 
@@ -59,17 +59,41 @@ public class Thrown extends ThrowableItemProjectile {
 
     @Override
     protected float getGravity() {
-        return kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
+        return kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
     }
 
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel s)) return;
+        if (kind == Kind.FLARE) {
+            burn(s);
+            return;
+        }
         if (kind == Kind.BOULDER || kind == Kind.SHELL) s.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), kind == Kind.BOULDER ? 3 : 1, 0.2, 0.2, 0.2, 0);
         if (kind == Kind.MOLOTOV) s.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 1, 0.02, 0.02, 0.02, 0);
         if (kind == Kind.GRENADE && tickCount >= 45) burst(s, position());
         if (tickCount > 300) discard();
+    }
+
+    /** Climbs, then hangs in the sky for forty seconds, lights up the horde and calls a plane. */
+    private void burn(ServerLevel s) {
+        for (net.minecraft.server.level.ServerPlayer p : s.players()) s.sendParticles(p, ParticleTypes.FLAME, true, getX(), getY(), getZ(), 2, 0.1, 0.1, 0.1, 0.02);
+        if (tickCount % 4 == 0) for (net.minecraft.server.level.ServerPlayer p : s.players()) s.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, true, getX(), getY() + 0.3, getZ(), 1, 0.1, 0.1, 0.1, 0.01);
+        int open = s.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
+        if (tickCount < 25) return;
+        if (tickCount == 25) {
+            s.playSound(null, getX(), getY(), getZ(), ModSounds.get("explosion"), SoundSource.PLAYERS, 3F, 1.7F);
+            if (getY() > open + 12 && getOwner() instanceof net.minecraft.server.level.ServerPlayer p) Airdrop.signal(s, p, getX(), getZ());
+        }
+        setDeltaMovement(getDeltaMovement().x * 0.8, -0.03, getDeltaMovement().z * 0.8);
+        if (tickCount % 40 == 0) {
+            for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(56, 90, 56), LivingEntity::isAlive)) {
+                if (e instanceof HordeZombie) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, false, false));
+                else if (e instanceof net.minecraft.world.entity.player.Player) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 280, 0, false, false, false));
+            }
+        }
+        if (tickCount > 800) discard();
     }
 
     @Override
@@ -98,6 +122,9 @@ public class Thrown extends ThrowableItemProjectile {
         switch (kind) {
             case GRENADE -> Blast.at(s, at, 5, 70, owner, false);
             case SHELL -> Blast.at(s, at, 4.5, GunType.GL6.damage, owner, false);
+            case FLARE -> {
+                if (tickCount < 25) Zones.fire(s, at, 1.8, 120, owner);
+            }
             case SMOKE -> {
                 Zones.smoke(s, at);
                 s.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.5F, 0.7F);

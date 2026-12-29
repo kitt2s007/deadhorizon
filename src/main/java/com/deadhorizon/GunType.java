@@ -22,7 +22,8 @@ public enum GunType {
     VULCAN("vulcan", 4, 6, 1, 1500, 300, 7.0F, 50, 45, 3.5F, 0, 2F, () -> DeadHorizon.AMMO_556.get()),
     SALAMANDER("salamander", 3, 5, 1, 600, 150, 3.5F, 11, 14, 5F, 9, 1F, () -> DeadHorizon.FUEL.get()),
     GL6("gl6_thumper", 3, 70, 1, 100, 6, 4.2F, 60, 34, 0.8F, 0, 1F, () -> DeadHorizon.GRENADE.get()),
-    ARC("arc_rifle", 4, 26, 1, 150, 30, 3.0F, 32, 20, 0.5F, 0, 1.5F, () -> DeadHorizon.BATTERY.get());
+    ARC("arc_rifle", 4, 26, 1, 150, 30, 3.0F, 32, 20, 0.5F, 0, 1.5F, () -> DeadHorizon.BATTERY.get()),
+    FLARE("flare_gun", 1, 8, 1, 60, 1, 1.8F, 80, 20, 0.3F, 0, 1F, () -> DeadHorizon.FLARE.get());
 
     public final String id;
     public final int tier;

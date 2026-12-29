@@ -67,6 +67,7 @@ public class DeadHorizon {
     public static final RegistryObject<Item> AMMO_762 = simple("ammo_762");
     public static final RegistryObject<Item> AMMO_50 = simple("ammo_50");
     public static final RegistryObject<Item> STEEL_BOLT = simple("steel_bolt");
+    public static final RegistryObject<Item> FLARE = simple("flare");
 
     // ---- tools ----
     public static final Tier STEEL_TIER = new ForgeTier(2, 750, 7.0F, 2.5F, 14, BlockTags.NEEDS_IRON_TOOL,
