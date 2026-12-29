@@ -18,6 +18,6 @@ jobs:
           $i.WorkingDirectory = $d; $i.RedirectStandardInput = $true; $i.UseShellExecute = $false
           $p = [Diagnostics.Process]::Start($i); $p.StandardInput.WriteLine("dong y"); $p.StandardInput.Flush()
           for ($k = 0; $k -lt 120; $k++) { Start-Sleep 5; if ((Test-Path "$d\logs\latest.log") -and (Select-String -Quiet 'Done \(' "$d\logs\latest.log")) { break }; if ($p.HasExited) { break } }
-          $p.StandardInput.WriteLine("deadhorizon status"); $p.StandardInput.WriteLine("stop"); $p.StandardInput.WriteLine(""); $p.StandardInput.Close(); $p.WaitForExit(90000) | Out-Null
-          Get-Content "$d\out.txt" | Select-Object -First 25; echo ----; Get-Content "$d\logs\latest.log" | Select-Object -Last 25
+          try { $p.StandardInput.WriteLine("deadhorizon status"); $p.StandardInput.WriteLine("stop"); $p.StandardInput.WriteLine(""); $p.StandardInput.Close() } catch { echo "closed early" }; $p.WaitForExit(90000) | Out-Null
+          Get-Content "$d\out.txt" | Select-Object -First 40; Get-ChildItem $d; if (Test-Path "$d\cai-dat.log") { Get-Content "$d\cai-dat.log" -Tail 4 }; echo ----; Get-Content "$d\logs\latest.log" | Select-Object -Last 25
           if (-not (Select-String -Quiet 'Done \(' "$d\logs\latest.log")) { exit 1 }

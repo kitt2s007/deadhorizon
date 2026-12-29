@@ -29,12 +29,12 @@ if not exist "mods\deadhorizon*.jar" (
 echo [3/5] Kiem tra Forge server...
 if not exist "%ARGS%" (
   echo Dang tai va cai Forge, lan dau mat vai phut...
-  curl -fL -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/%FV%/forge-%FV%-installer.jar"
+  curl -fL -o forge-installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/%FV%/forge-%FV%-installer.jar" <nul
   if errorlevel 1 (
     echo Tai that bai. Kiem tra mang roi mo lai.
     goto end
   )
-  "%J%" -jar forge-installer.jar --installServer > cai-dat.log 2>&1
+  "%J%" -jar forge-installer.jar --installServer > cai-dat.log 2>&1 <nul
 )
 if not exist "%ARGS%" (
   echo Cai Forge that bai. Gui file cai-dat.log de duoc giup.
@@ -67,5 +67,5 @@ exit /b
 :try
 if defined J exit /b
 if not exist "%~1" exit /b
-"%~1" -version 2>&1 | findstr /c:"version \"17" >nul && set "J=%~1"
+"%~1" -version 2>&1 <nul | findstr /c:"version \"17" >nul && set "J=%~1"
 exit /b
