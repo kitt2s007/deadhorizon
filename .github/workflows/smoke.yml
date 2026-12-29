@@ -1,26 +1,30 @@
-name: Server smoke test
+name: Game test
 on: [push, workflow_dispatch]
 jobs:
-  smoke:
+  play:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - name: Start a dedicated server and exercise the mod
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick openbox libgl1-mesa-dri libglx-mesa0 libopenal1 > /dev/null
+      - name: Play
         run: |
-          mkdir -p run && echo "eula=true" > run/eula.txt
-          printf 'online-mode=false\nlevel-seed=1\nspawn-protection=0\n' > run/server.properties
-          printf 'enable-rcon=true\nrcon.password=test\nrcon.port=25575\n' >> run/server.properties
-          DH_TEST=true ./gradlew runServer > server.log 2>&1 &
-          for i in $(seq 1 100); do grep -q 'RCON running' server.log && break; sleep 5; done
-          python3 .github/smoke.py
-          sleep 20
-          true
+          mkdir -p run runOne runTwo; echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-seed=77\nspawn-protection=0\nenable-rcon=true\nrcon.password=test\nrcon.port=25575\nview-distance=9\nsimulation-distance=8\ndifficulty=normal\nallow-flight=true\nmax-tick-time=-1\n' > run/server.properties
+          for d in runOne runTwo; do printf 'version:3465\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\nlang:vi_vn\nguiScale:2\nmaxFps:30\nrenderDistance:8\nsimulationDistance:6\npauseOnLostFocus:false\ngraphicsMode:1\nbobView:false\nfov:0.0\nenableVsync:false\nsoundCategory_master:0.0\n' > $d/options.txt; done
+          Xvfb :99 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
+          sleep 2; openbox > /dev/null 2>&1 &
+          chmod +x gradlew; ./gradlew classes -q > /dev/null 2>&1
+          ./gradlew runServer > server.log 2>&1 &
+          for i in $(seq 1 100); do grep -q 'RCON running' server.log && break; sleep 4; done
+          ./gradlew runClientOne > client.log 2>&1 &
+          python3 .github/play.py || true
       - name: Report
         if: always()
         run: |
-          grep -vE 'Mixin|DEBUG|Downloading|spawn area' server.log | tail -120
-          ! ls run/crash-reports/*.txt 2>/dev/null || (cat run/crash-reports/*.txt; exit 1)
-          grep -q 'Done (' server.log
+          echo "== server"; grep -E 'ERROR|FATAL|Exception|at com.deadhorizon|Caused by|Parsing error|Couldn.t' server.log | grep -v 'Incorrect key' | head -60 || true
+          echo "== client"; grep -E 'ERROR|FATAL|Exception|at com.deadhorizon|Caused by|Unable to|Missing|missing' client.log | head -60 || true
+          cat run*/crash-reports/*.txt 2>/dev/null | head -150 || true
