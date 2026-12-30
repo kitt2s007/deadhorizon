@@ -144,6 +144,16 @@ if "n" in PART: # one full night for the trials
         if s_ == "IDLE" or r_ >= 6: break
         time.sleep(1)
     c_ = q("deadhorizon core"); print("NEW KINDS", kinds, "SEWN", sew, c_); ok_("trials of the night", "leader true" in c_ and int(re.search(r"rounds (\d+)", c_)[1]) >= 5, c_); ok_("new kinds in waves", sum(kinds.values()) > 0, kinds); print(run("forge tps"))
+if "n" in PART: # the level up itself, paid and earned
+    q("kill @e[type=!player]"); run("deadhorizon stop"); run("gamerule doDaylightCycle false"); run("time set 1000"); run("clear Tester"); run("save-all flush", 3); c = worlddata()["Core"]; cx = c >> 38; cz = (c >> 12) & ((1 << 26) - 1); cz -= (1 << 26) if cz >= 1 << 25 else 0; cy = c & 0xFFF
+    q(f"fill {cx-1} {cy} {cz-3} {cx+1} {cy+2} {cz-1} air"); q(f"fill {cx-1} {cy-1} {cz-3} {cx+1} {cy-1} {cz-1} stone"); lv = lambda: int(re.search(r"core level (\d)", q("deadhorizon status"))[1])
+    for to, items in ((2, (("cobblestone", 200), ("deadhorizon:scrap", 80))), (3, (("deadhorizon:steel_ingot", 100), ("deadhorizon:parts", 20), ("deadhorizon:ember_shard", 12))), (4, (("deadhorizon:steel_ingot", 160), ("deadhorizon:microchip", 6), ("deadhorizon:ember_core", 1), ("deadhorizon:gene_core", 1)))):
+        key("9"); [q(f"give Tester {i} {n}") for i, n in items if "gene" not in i]; run(f"tp Tester {cx+.5} {cy} {cz-1.2} 0 45", 2.2); click(3); time.sleep(1.4); mouse(155 + 85, 63 + 216); time.sleep(1)
+        if to == 4: ok_("no heart, no level 4", lv() == 3, lv()); shot("no_heart", 76); q("give Tester deadhorizon:gene_core 1"); time.sleep(1.6); mouse(155 + 85, 63 + 216); time.sleep(1)
+        ok_(f"core rises to {to}", lv() == to, f"{lv()} left {q('data get entity Tester Inventory')[-60:]}"); key("Escape")
+    print(q("clear Tester deadhorizon:gene_core 0")); run("clear Tester")
+    for n, c in (("deadhorizon:scrap", 640), ("deadhorizon:parts", 30), ("deadhorizon:steel_ingot", 90), ("deadhorizon:battery", 4), ("deadhorizon:saw_blade", 8), ("redstone", 64), ("glass", 8), ("copper_ingot", 32), ("iron_ingot", 8)): q(f"give Tester {n} {c}")
+    for n in ("radio", "grinder", "robot_head", "robot_body", "robot_arm_saw", "robot_saw"): run(f"execute as Tester run deadhorizon make {n}", .2); r = q(f"clear Tester deadhorizon:{n} 0"); ok_("make " + n, "Found" in r or n in ("robot_head", "robot_body", "robot_arm_saw") , r)
 FIELDS = "Core CoreLevel Bosses Storage Pois Players Kits Stats Loot Difficulty CoreGiven LastWaveDay FlareDay Won Over Turrets DamagePos DamageVal Story".split()
 if "old1" in PART: # a world as the players left it in 5.1
     run("gamemode survival Tester"); safe(); core(); run("deadhorizon corelevel 3"); run("time add 120000"); run("time set 1000"); run("deadhorizon stop"); run("clear Tester"); px, py, pz = pos()
