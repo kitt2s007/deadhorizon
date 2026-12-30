@@ -96,7 +96,7 @@ public final class WaveManager {
 
     /** Every round is larger than the one before, every night starts higher. */
     static int roundSize(WorldData d, int night, int round, int players) {
-        double n = (8 + Math.min(26, night * 1.6)) * (1 + 0.22 * (round - 1)) * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, players) - 1));
+        double n = (3 + Math.min(31, night * 2.2)) * (1 + 0.18 * (round - 1)) * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, players) - 1));
         return (int) Math.round(Math.min(90, round == BOSS_ROUND ? n * 0.7 : n));
     }
 
@@ -255,7 +255,7 @@ public final class WaveManager {
         int players = level.getServer().getPlayerList().getPlayerCount(), night = Math.max(1, d.nightNo);
         d.round++;
         d.state = State.WARNING;
-        d.timer = 160;
+        d.timer = night < 4 ? 300 : 180; // time to breathe and reload
         d.angle = level.random.nextInt(3) == 0 ? d.angle : level.random.nextDouble() * Math.PI * 2; // often from another side
         d.toSpawn = roundSize(d, night, d.round, players);
         d.bossPending = d.round % BOSS_ROUND == 0;
@@ -263,8 +263,8 @@ public final class WaveManager {
         ZombieType leader = real != null ? real : night < 4 ? ZombieType.ARMORED : night < 12 || level.random.nextBoolean() ? ZombieType.SMASHER : ZombieType.MAGMA_BRUTE;
         d.bossType = d.bossPending ? leader.ordinal() : 0;
         drop(level, d.core, new ItemStack(DeadHorizon.SCRAP.get(), 3 + d.round * 2));
-        drop(level, d.core, new ItemStack(DeadHorizon.AMMO_9MM.get(), 10 + d.round * 4));
-        if (d.waveTier >= 2) drop(level, d.core, new ItemStack(DeadHorizon.AMMO_556.get(), 10 + d.round * 4));
+        drop(level, d.core, new ItemStack(DeadHorizon.AMMO_9MM.get(), 30 + d.round * 6));
+        if (d.waveTier >= 2) drop(level, d.core, new ItemStack(DeadHorizon.AMMO_556.get(), 20 + d.round * 6));
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.playNotifySound(ModSounds.get("round.clear"), SoundSource.PLAYERS, 0.7F, 1F);
         say(level, (d.bossPending ? Component.translatable("msg.deadhorizon.round_boss", d.round, Component.translatable("entity.deadhorizon." + leader.id)) : Component.translatable("msg.deadhorizon.round_next", d.round - 1, d.round)).withStyle(d.bossPending ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
         d.setDirty();
