@@ -236,7 +236,7 @@ final class StoryMap {
         return best != null ? best : level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(cx, 0, cz));
     }
 
-    private static boolean roofed(ServerLevel l, BlockPos p) {
+    static boolean roofed(ServerLevel l, BlockPos p) {
         for (int y = 2; y < 9; y++) if (l.getBlockState(p.above(y)).isSolidRender(l, p.above(y))) return true;
         return false;
     }

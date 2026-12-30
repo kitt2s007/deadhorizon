@@ -870,6 +870,7 @@ public final class Story {
         ServerLevel l = server.getLevel(s.world);
         ServerPlayer lead = heroes(server).get(0);
         if (l == null) return;
+        long start = System.currentTimeMillis();
         boolean over = s.world == Level.OVERWORLD;
         BlockPos from = lead.level() == l ? lead.blockPosition() : over ? s.site != null && s.site.world() == Level.OVERWORLD ? s.site.center() : l.getSharedSpawnPos() : s.world == Level.END ? new BlockPos(1400, 60, 0) : new BlockPos(lead.getBlockX() / 8, 64, lead.getBlockZ() / 8);
         var box = over ? StoryMap.build(l, name, from, s.chapter == 1 ? 60 : 200, s.chapter == 1 ? 260 : 380) : StoryMap.locate(l, name, from);
@@ -879,6 +880,7 @@ public final class Story {
             return;
         }
         s.site = new StoryData.Site(name, s.world, box);
+        com.mojang.logging.LogUtils.getLogger().info("Story: {} ready in {} ms", name, System.currentTimeMillis() - start);
         if (over) {
             WorldData d = WorldData.get(l);
             d.pois.add(new Pois.Poi(name, s.site.center().getX(), s.site.center().getZ(), true));
@@ -938,6 +940,9 @@ public final class Story {
             var b = s.site.box();
             List<BlockPos> in = new ArrayList<>(all);
             in.removeIf(p -> !b.isInside(p));
+            List<BlockPos> under = new ArrayList<>(in);
+            under.removeIf(p -> !StoryMap.roofed(l, p));
+            if (under.size() >= 60) return under; // rooms rather than the yard
             if (in.size() >= 40) return in;
         }
         List<BlockPos> near = new ArrayList<>(all);
@@ -1230,6 +1235,8 @@ public final class Story {
                     break;
                 }
             }
+            if (kind == 2 && !busy && all.size() == 1 && time > 160) for (BlockPos q : spots) // alone: the companion always manages the other one
+                if (lead.distanceToSqr(q.getX() + 0.5, q.getY(), q.getZ() + 0.5) < 3.2 * 3.2) busy = true;
             if (busy && time % 20 == 0) l.playSound(null, lead.blockPosition(), ModSounds.get("lure"), SoundSource.BLOCKS, 0.7F, 0.8F + limit / (float) need * 0.6F);
         }
         if (busy) limit++;

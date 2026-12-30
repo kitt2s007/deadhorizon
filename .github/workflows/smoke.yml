@@ -4,7 +4,7 @@ jobs:
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { part: ['1-4', '3-4 two', '9-9', '10-15'] } }
+    strategy: { fail-fast: false, matrix: { part: ['1-4', '3-4 two', '5-8', '14-15'] } }
     env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99', PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +29,6 @@ jobs:
       - name: Report
         if: always()
         run: |
-          echo "== server"; grep -E 'ERROR|FATAL|Exception|at com.deadhorizon|Caused by|Parsing error|Couldn.t' server.log | grep -v 'Incorrect key' | head -60 || true
+          echo "== server"; grep "Story:" server.log | head -40 || true; grep -E 'ERROR|FATAL|Exception|at com.deadhorizon|Caused by|Parsing error|Couldn.t' server.log | grep -v 'Incorrect key' | head -60 || true
           echo "== client"; grep -E 'ERROR|FATAL|Exception|at com.deadhorizon|Caused by|Unable to|Missing|missing' client.log client2.log solo.log solo2.log 2>/dev/null | sort | uniq -c | sort -rn | cut -c1-300 | head -60 || true
           cat run*/crash-reports/*.txt 2>/dev/null | head -150 || true
