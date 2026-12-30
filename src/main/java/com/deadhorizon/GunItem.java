@@ -317,6 +317,12 @@ public class GunItem extends Item {
         return slotChanged || oldStack.getItem() != newStack.getItem() || Skin.of(oldStack) != Skin.of(newStack);
     }
 
+    /** The purple shimmer would paint the whole gun; the star in the name tells it instead. */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return false;
+    }
+
     /** The ordinary table and the anvil take guns too. */
     @Override
     public boolean isEnchantable(ItemStack stack) {

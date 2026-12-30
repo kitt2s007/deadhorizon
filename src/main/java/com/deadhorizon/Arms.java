@@ -96,6 +96,7 @@ public final class Arms {
         int r = rarity(s), l = level(s);
         MutableComponent n = s.hasTag() && s.getTag().contains("Legend") ? Component.translatable("legend.deadhorizon." + s.getTag().getString("Legend").toLowerCase(java.util.Locale.ROOT)) : Component.literal("").append(plain);
         if (l > 0) n.append(" +" + l);
+        if (s.isEnchanted()) n.append(" \u2726");
         return n.withStyle(st -> st.withColor(COLORS[r]));
     }
 

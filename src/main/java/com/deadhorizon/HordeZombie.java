@@ -77,6 +77,7 @@ public class HordeZombie extends Monster {
     public HordeZombie(EntityType<? extends HordeZombie> type, Level level, ZombieType kind) {
         super(type, level);
         this.kind = kind;
+        if (kind == ZombieType.CRAWLER) this.cooldown = 5;
         this.xpReward = kind.boss() ? 250 : kind.mutant() ? 12 : 5;
         this.bossBar = new ServerBossEvent(Component.translatable("entity.deadhorizon." + kind.id), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         this.setMaxUpStep(kind == ZombieType.OMEGA ? 3F : kind == ZombieType.COLOSSUS ? 2F : 1F);

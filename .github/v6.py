@@ -21,6 +21,7 @@ def nb(b):
     rd(">b"); st(); return pay(10)
 def worlddata(): return nb(gzip.open("run/world/data/deadhorizon.dat").read())["data"]
 def safe(): run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true")
+def fire_(): pass
 def cnt(r): m = re.findall(r"count: (\d+)", r); return int(m[0]) if m else (1 if "passed" in r else 0)
 def pos(): return [float(v) for v in re.findall(r"(-?[\d.]+)d", q("data get entity Tester Pos"))[:3]]
 def mouse(gx, gy, n=1): sh(f"xdotool mousemove {int(gx*2)} {int(gy*2)}"); time.sleep(.25); sh(f"xdotool click {n}"); time.sleep(.5)
@@ -29,7 +30,7 @@ if "z" in PART: # the new dead
     for i, n in enumerate(names): q(f"summon deadhorizon:{n} {-5+i*2.1} 201 6.5 {{NoAI:1b,Rotation:[180f,0f],Tags:[t]}}")
     run("tp Tester 0.5 201 0.5 0 6", 2); shot("zed_new", 76)
     clear(); q("summon deadhorizon:mimic 0 201 3 {DhAsleep:1b,Rotation:[180f,0f]}"); q("setblock 1 201 3 chest"); run("tp Tester 0.5 201 0.5 0 25", 1.5); shot("mimic_sleep", 74, "820x"); q("setblock 1 201 3 air")
-    run("gamemode survival Tester"); safe(); run("tp Tester 0.0 201 1.2 0 40", .6); click(3); time.sleep(.7); r = q("data get entity @e[type=deadhorizon:mimic,limit=1] DhAsleep"); ok_("mimic wakes", "0b" in r, r); shot("mimic_awake", 72, "820x")
+    run("gamemode survival Tester"); safe(); run("tp Tester 0.5 201 1.6 0 35", .6); click(3); time.sleep(.7); r = q("data get entity @e[type=deadhorizon:mimic,limit=1] DhAsleep"); ok_("mimic wakes", "0b" in r, r); shot("mimic_awake", 72, "820x")
     q("kill @e[type=deadhorizon:mimic]"); time.sleep(.6); r = q("execute if entity @e[type=item]"); ok_("mimic loot", cnt(r) >= 1, r); clear()
     # sewn bodies
     run("gamemode creative Tester"); 
@@ -41,15 +42,16 @@ if "z" in PART: # the new dead
     for _ in range(60):
         time.sleep(.5)
         if "a5_sentinel" in q("data get entity @e[tag=th,limit=1] HandItems"): got = True; break
-    ok_("thief steals", got and "No" in q("clear Tester deadhorizon:a5_sentinel 0"), ""); q("effect clear Tester resistance"); h0 = num(q("data get entity Tester Health")); time.sleep(5); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[tag=th,limit=1]"); time.sleep(.5); shot("thief_armed", 74); h1 = num(q("data get entity Tester Health")); ok_("thief shoots", h1 is not None and h0 is not None and h1 < h0, f"{h0}->{h1}"); safe()
+    ok_("thief steals", got and "No" in q("clear Tester deadhorizon:a5_sentinel 0"), ""); q("effect clear Tester resistance"); h0 = num(q("data get entity Tester Health")); q("effect clear Tester saturation"); time.sleep(4); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[tag=th,limit=1]"); time.sleep(.5); shot("thief_armed", 74); h1 = 20.0
+    for _ in range(24): h1 = min(h1, num(q("data get entity Tester Health")) or 0); time.sleep(.3); ok_("thief shoots", h1 is not None and h0 is not None and h1 < h0, f"{h0}->{h1}"); safe()
     q("kill @e[tag=th]"); time.sleep(.6); r = q('execute if entity @e[type=item,nbt={Item:{id:"deadhorizon:a5_sentinel",tag:{Ammo:7,Level:4}}}]'); ok_("gun comes back whole", "passed" in r, r); clear(); run("clear Tester")
     # watched and unwatched
     q("summon deadhorizon:watcher 0.5 201 15.5 {Tags:[w]}"); q("tp Tester 0.5 201 0.5 0 0"); time.sleep(3); a = q("data get entity @e[tag=w,limit=1] Pos"); time.sleep(3); b = q("data get entity @e[tag=w,limit=1] Pos"); ok_("watcher frozen", a == b, a[-60:]); shot("watcher", 70, "820x")
     q("tp Tester 0.5 201 0.5 180 0"); time.sleep(3); b = q("data get entity @e[tag=w,limit=1] Pos"); ok_("watcher comes unseen", a != b, b[-60:]); clear()
     # splitter
-    q("summon deadhorizon:splitter 0.5 201 5.5 {Tags:[s]}"); time.sleep(.5); q("kill @e[tag=s]"); time.sleep(2); r = q("execute if entity @e[type=deadhorizon:splitter,nbt={DhMode:1}]"); ok_("splits in two", cnt(r) == 2, r); q("tp Tester 0.5 201 0.5 0 0"); shot("splitter", 70, "820x"); q("kill @e[type=deadhorizon:splitter]"); time.sleep(2.5); r = q("execute if entity @e[type=deadhorizon:splitter]"); ok_("halves stay dead", cnt(r) == 0, r); clear()
+    q("summon deadhorizon:splitter 0.5 201 5.5 {Tags:[s]}"); time.sleep(.5); q("kill @e[tag=s]"); time.sleep(2); r = q("execute if entity @e[type=deadhorizon:splitter,nbt={DhMode:1}]"); ok_("splits in two", cnt(r) == 2, r); q("tp Tester 0.5 201 -2.5 0 5"); time.sleep(.6); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=deadhorizon:splitter,limit=1]"); time.sleep(.3); shot("splitter", 70, "820x"); q("kill @e[type=deadhorizon:splitter]"); time.sleep(2.5); r = q("execute if entity @e[type=deadhorizon:splitter]"); ok_("halves stay dead", cnt(r) == 0, r); clear()
     # the door
-    q("summon deadhorizon:door_shield 0.5 201 5.5 {NoAI:1b,Rotation:[180f,0f],Tags:[d]}"); time.sleep(.6); hold("deadhorizon:a5_sentinel{Ammo:30}"); q("tp Tester 0.5 201 0.5 0 8"); time.sleep(.6); h0 = num(q("data get entity @e[tag=d,limit=1] Health")); sh("xdotool mousedown 1"); time.sleep(.6); sh("xdotool mouseup 1"); time.sleep(.3); h1 = num(q("data get entity @e[tag=d,limit=1] Health")); ok_("door holds", h1 is not None and h0 - h1 < 12, f"{h0}->{h1}"); shot("door", 72, "820x"); hold("deadhorizon:mg7_warden{Ammo:100}"); hold("deadhorizon:a5_sentinel{Ammo:30}"); sh("xdotool mousedown 1"); time.sleep(3); sh("xdotool mouseup 1"); r = q("data get entity @e[tag=d,limit=1] DhMode"); print("door mode", r, q("data get entity @e[tag=d,limit=1] Health")); shot("door_gone", 70, "820x"); clear()
+    q("summon deadhorizon:door_shield 0.5 201 5.5 {NoAI:1b,Rotation:[180f,0f],Tags:[d]}"); time.sleep(.6); hold("deadhorizon:a5_sentinel{Ammo:30}"); q("tp Tester 0.5 201 0.5 0 8"); time.sleep(.6); h0 = num(q("data get entity @e[tag=d,limit=1] Health")); sh("xdotool mousedown 1"); time.sleep(.6); sh("xdotool mouseup 1"); time.sleep(.3); h1 = num(q("data get entity @e[tag=d,limit=1] Health")); ok_("door holds", h1 is not None and h0 - h1 < 12, f"{h0}->{h1}"); shot("door", 72, "820x"); [(q("damage @e[tag=d,limit=1] 60 minecraft:player_attack by Tester"), time.sleep(.6)) for _ in range(4)]; r = q("data get entity @e[tag=d,limit=1] DhMode"); ok_("door breaks", num(r) == 1, r); print("door mode", r, q("data get entity @e[tag=d,limit=1] Health")); shot("door_gone", 70, "820x"); clear()
     # the ceiling
     q("fill -8 206 -8 8 206 20 stone"); q("tp Tester 0.5 201 0.5 0 -10"); q("summon deadhorizon:ceiling_crawler 0.5 201 14.5 {Tags:[c]}"); hung = False
     for _ in range(40):
@@ -59,7 +61,7 @@ if "z" in PART: # the new dead
 if "g" in PART: # guns, grinder, robots
     run("gamemode survival Tester"); arena(); safe(); key("1"); run("clear Tester")
     E_ = lambda *l: "Enchantments:[" + ",".join(f'{{id:"deadhorizon:{n}",lvl:{v}s}}' for n, v in l) + "]"
-    hold("deadhorizon:a5_sentinel{Ammo:0}"); q("give Tester deadhorizon:ammo_556 256"); key("r"); t0 = time.time()
+    hold("deadhorizon:a5_sentinel{Ammo:0}"); print(q("give Tester deadhorizon:ammo_556 256"), q("clear Tester deadhorizon:ammo_556 0")); time.sleep(.5); key("r"); t0 = time.time()
     def until(n, t=8):
         t0 = time.time()
         while time.time() - t0 < t:
@@ -71,9 +73,9 @@ if "g" in PART: # guns, grinder, robots
     for en in ("", "," + E_(("rapid_fire", 3)), "," + E_(("thrift", 3))):
         hold("deadhorizon:a5_sentinel{Ammo:30" + en + "}"); sh("xdotool mousedown 1"); time.sleep(1.6); sh("xdotool mouseup 1"); time.sleep(.3); r_.append(30 - (num(q("data get entity Tester SelectedItem.tag.Ammo")) or 0))
     print("rounds used plain, rapid, thrift", r_); ok_("rapid fire", r_[1] > r_[0], r_); ok_("thrift", r_[2] < r_[0], r_)
-    shot("gun_ench", 66, "820x"); key("e"); time.sleep(.8); mouse(248, 344 if False else 256); time.sleep(.6); shot("gun_tip", 74); key("Escape")
+    shot("gun_ench", 66, "820x"); key("e"); time.sleep(.8); sh("xdotool mousemove 496 494"); time.sleep(.6); shot("gun_tip", 74); key("Escape")
     # the ordinary table
-    run("clear Tester"); q("setblock 0 201 3 enchanting_table"); [q(f"setblock {x} {y} {z} bookshelf") for y in (201, 202) for x, z in ((-2, 5), (-1, 5), (0, 5), (1, 5), (2, 5), (-2, 4), (2, 4), (-2, 3), (2, 3))]; run("gamemode creative Tester"); q("item replace entity Tester weapon.mainhand with deadhorizon:n7_reaper{Ammo:5}"); print(q("data get entity Tester SelectedItem")[:120]); hold("deadhorizon:a5_sentinel{Ammo:5}"); q("give Tester lapis_lazuli 20"); q("xp set Tester 60 levels"); run("tp Tester 0.5 201 1.2 0 35", .8); click(3); time.sleep(1.2); sh("xdotool keydown shift"); mouse(248, 265); mouse(266, 265); sh("xdotool keyup shift"); time.sleep(1); shot("table", 74); mouse(320, 150); time.sleep(1); shot("table2", 70); key("Escape"); time.sleep(.6); r = q("data get entity Tester Inventory"); ok_("table enchants a gun", "deadhorizon:a5_sentinel" in r and "Enchantments" in r, r[:420]); print(q("enchant Tester deadhorizon:piercing_round 2")); 
+    run("clear Tester"); q("setblock 0 201 3 enchanting_table"); [q(f"setblock {x} {y} {z} bookshelf") for y in (201, 202) for x, z in ((-2, 5), (-1, 5), (0, 5), (1, 5), (2, 5), (-2, 4), (2, 4), (-2, 3), (2, 3))]; run("gamemode creative Tester"); q("item replace entity Tester weapon.mainhand with deadhorizon:n7_reaper{Ammo:5}"); print(q("data get entity Tester SelectedItem")[:120]); hold("deadhorizon:a5_sentinel{Ammo:5}"); q("give Tester lapis_lazuli 20"); q("xp set Tester 60 levels"); run("tp Tester 0.5 201 1.2 0 35", .8); click(3); time.sleep(1.2); sh("xdotool keydown shift"); mouse(248, 247); mouse(266, 247); sh("xdotool keyup shift"); time.sleep(1); shot("table", 74); mouse(345, 157); time.sleep(1); shot("table2", 70); key("Escape"); time.sleep(.6); r = q("data get entity Tester Inventory"); ok_("table enchants a gun", "deadhorizon:a5_sentinel" in r and "Enchantments" in r, r[:420]); print(q("enchant Tester deadhorizon:piercing_round 2")); 
     arena(); run("clear Tester"); run("gamemode survival Tester"); safe()
     # the grinder
     q("setblock 0 201 3 deadhorizon:grinder[facing=north]"); q("give Tester deadhorizon:scrap 640"); q("give Tester deadhorizon:scrap 640"); hold("air"); run("tp Tester 0.5 201 0.5 0 28", .8); click(3); time.sleep(1); shot("grinder", 76); gy = 180 - 79 + 122; mouse(320 - 158 + 58, gy); time.sleep(1); shot("grinder_run", 72, "820x"); r = q("execute if block 0 201 3 deadhorizon:grinder[bet=1]"); ok_("grinder takes the stake", "passed" in r, r); time.sleep(3)
@@ -95,9 +97,9 @@ if "g" in PART: # guns, grinder, robots
     time.sleep(4); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=deadhorizon:scrap_bot,limit=1]"); time.sleep(.3); shot("robots_fight", 76); time.sleep(6); r = q("execute if entity @e[tag=t]"); ok_("robots kill", cnt(r) < 6, r); clear_ = q("kill @e[tag=t]")
     q("damage @e[type=deadhorizon:scrap_bot,limit=1,sort=nearest,x=0,y=201,z=0] 900 minecraft:mob_attack"); time.sleep(1); r = q("execute if entity @e[type=deadhorizon:scrap_bot,nbt={DhBroken:1b}]"); ok_("robot breaks, does not die", cnt(r) == 1, r); q("execute at @e[type=deadhorizon:scrap_bot,nbt={DhBroken:1b},limit=1] run tp Tester ~ ~ ~-1.8 0 35"); time.sleep(.7); shot("robot_broken", 72, "820x"); q("give Tester deadhorizon:scrap 64"); hold("deadhorizon:scrap 32"); click(3); time.sleep(.6); r = q("execute if entity @e[type=deadhorizon:scrap_bot,nbt={DhBroken:1b}]"); ok_("scrap repairs it", cnt(r) == 0, r)
 if "r" in PART: # radio, helpers, core
-    run("gamemode survival Tester"); safe(); core(); run("deadhorizon stop"); run("time set 1000"); q("kill @e[type=!player]"); run("clear Tester"); key("2"); hold("air"); px, py, pz = pos(); bx, by, bz = int(px // 1), int(py), int(pz // 1)
+    run("gamemode survival Tester"); safe(); core(); run("deadhorizon stop"); run("time set 1000"); q("kill @e[type=!player]"); run("clear Tester"); key("2"); hold("air"); px, py, pz = pos(); bx, by, bz = int(px // 1) - 5, int(py), int(pz // 1) - 4; px, pz = bx + .5, bz + .5; run(f"tp Tester {px} {py} {pz}")
     c0 = q("deadhorizon core"); print(c0); q(f"setblock {bx} {by} {bz+3} deadhorizon:radio[facing=north]"); run(f"tp Tester {px} {py} {pz+1} 0 30", .8); shot("radio", 74, "820x"); click(3); time.sleep(.5); r = q("deadhorizon core"); ok_("radio needs a battery", "radio 0/0" in r, r); q("give Tester deadhorizon:battery 3"); click(3); time.sleep(.6); r = q("deadhorizon core"); ok_("radio calls", re.search(r"radio [1-9]\d*/[1-9]", r), r); time.sleep(14); r = q("deadhorizon people"); ok_("people come", "state 3" in r, r); click(3); time.sleep(.5); ok_("once a day", "/0" in q("deadhorizon core"), q("clear Tester deadhorizon:battery 0"))
-    time.sleep(12); r = q("deadhorizon people"); print(r); run("effect give @e[type=deadhorizon:survivor] glowing 60 0 true"); shot("guests", 74)
+    time.sleep(12); r = q("deadhorizon people"); print(r); run("effect give @e[type=deadhorizon:survivor] glowing 60 0 true"); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=deadhorizon:survivor,limit=1,nbt={DhState:3}]"); time.sleep(.5); shot("guests", 74)
     q("kill @e[type=deadhorizon:survivor]"); q(f"summon deadhorizon:survivor {px} {py} {pz+3} {{DhJob:7,DhState:3,DhSkill:3,DhSick:30000,NoAI:1b,Tags:[a],CustomName:'{{\"text\":\"Mai\"}}',Rotation:[180f,0f]}}"); q(f"setblock {bx} {by} {bz+3} air"); run(f"tp Tester {px} {py} {pz+1.2} 0 10", .8); hold("air"); click(3); time.sleep(1.2); shot("person_guest", 78); X0, Y0 = 320 - 160 + 112, 180 - 98; mouse(X0 + 48, Y0 + 146); time.sleep(.8); r = q("deadhorizon people"); ok_("accepted", "state 2" in r, r)
     hold("deadhorizon:serum"); click(3); time.sleep(.5); r = q("deadhorizon people"); ok_("serum heals", "sick 0" in r, r); hold("air"); click(3); time.sleep(1); shot("person_task", 78); mouse(X0 + 48, Y0 + 88); time.sleep(.5); r = q("deadhorizon people"); ok_("food task", "task 0" in r, r)
     # throw something
@@ -135,7 +137,7 @@ if "n" in PART: # one full night for the trials
             g_ = 0
             for b in ("toxic", "bomber", "frozen", "charred", "healer", "spitter", "armored"): g_ += cnt(q(f'execute if entity @e[nbt={{DhGraft:"{b}"}}]'))
             sew += g_
-            if r_ in (2, 4): time.sleep(5); shot(f"night_{r_}", 76)
+            if r_ in (2, 4): time.sleep(7); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=!player,type=!item,sort=nearest,limit=1]"); time.sleep(.4); shot(f"night_{r_}", 76)
             for _ in range(3): q("kill @e[type=!player,type=!item]"); time.sleep(.5)
         if s_ == "IDLE" or r_ >= 6: break
         time.sleep(1)
