@@ -63,7 +63,7 @@ final class StoryMap {
         ChunkPos at = new ChunkPos(best);
         StructureStart start = s.generate(level.registryAccess(), gen, gen.getBiomeSource(), state, level.getStructureManager(), r.nextLong(), at, 0, level, b -> true);
         if (!start.isValid()) return null;
-        BoundingBox box = start.getBoundingBox();
+        BoundingBox box = real(start);
         load(level, box);
         level(level, box, box.minY() + DEPTH.getOrDefault(name, 0));
         ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).forEach(c ->
@@ -75,6 +75,11 @@ final class StoryMap {
                 for (int n = 0; n < 14 && !level.getBlockState(p).isSolidRender(level, p); n++, p = p.below()) level.setBlock(p, (n == 0 ? Blocks.COARSE_DIRT : Blocks.STONE).defaultBlockState(), 2);
             }
         return box;
+    }
+
+    /** The blocks themselves; the box of a start is wider by the reach of its terrain. */
+    private static BoundingBox real(StructureStart s) {
+        return BoundingBox.encapsulatingBoxes(s.getPieces().stream().map(net.minecraft.world.level.levelgen.structure.StructurePiece::getBoundingBox)::iterator).orElse(s.getBoundingBox());
     }
 
     /** Levels of ground above the lowest block of places that reach below the surface. */
@@ -119,8 +124,8 @@ final class StoryMap {
         ChunkPos c = new ChunkPos(found.getFirst());
         StructureStart start = level.getChunk(c.x, c.z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(holder.get().value());
         if (start == null || !start.isValid()) return null;
-        load(level, start.getBoundingBox());
-        return start.getBoundingBox();
+        load(level, real(start));
+        return real(start);
     }
 
     static void load(ServerLevel level, BoundingBox b) {
