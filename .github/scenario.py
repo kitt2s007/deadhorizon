@@ -3,13 +3,16 @@ shot("mode")
 sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")
 if "mode 2" not in run("deadhorizon story status"): run("execute as Tester run deadhorizon story vote 0", 2)
 run("gamerule sendCommandFeedback false"); run("effect give Tester resistance 99999 4 true"); 
-SHOTS = int(os.environ.get("MAXSHOTS", "90")); taken = 0; last = None; since = time.time(); begin = time.time(); seen = set(); acts = 0
+A, B = map(int, os.environ.get("PART", "1-15").split("-"))
+if A > 1: run("gamemode creative Tester"); run(f"deadhorizon story chapter {A}", 3); run("gamemode survival Tester"); run("give Tester deadhorizon:a5_sentinel{Ammo:30}")
+if A > 1: q0 = send(2, "deadhorizon story fast 4")
+SHOTS = int(os.environ.get("MAXSHOTS", "34")); taken = 0; last = None; since = time.time(); begin = time.time(); seen = set(); acts = 0
 def snap(n):
     global taken
     if taken < SHOTS: taken += 1; shot(n, 55, "760x")
 def q(c): return send(2, c)
 stuck = 0
-while time.time() - begin < 2400:
+while time.time() - begin < 1100:
     st = q("deadhorizon story status"); m = re.search(r"chapter (\d+) step (\d+)/(\d+) (\S+) (.*?) time (-?\d+) foes (\d+) goal '(.*?)' progress (\S+) scene (\w+)", st)
     if not m: print("??", st[:300]); time.sleep(2); continue
     ch, step, tot, cmd, args, t, foes, goal, prog, scene = m.groups(); step = int(step); foes = int(foes)
@@ -17,7 +20,7 @@ while time.time() - begin < 2400:
         if last is not None and time.time() - since > 25: print("SLOW", last, round(time.time() - since))
         last = step; since = time.time(); acts = 0
         print(f"[{int(time.time()-begin)}s] ch{ch} #{step} {cmd} {args[:70]} | {goal}", flush=True)
-        if step >= int(tot): break
+        if step >= int(tot) or int(ch) > B: break
     age = time.time() - since; tag = f"c{ch}_{step}_{cmd}"
     key_ = (ch, cmd)
     if cmd == "say" and scene == "true" and (ch, "say") not in seen: time.sleep(1.2); seen.add((ch, "say")); snap(tag)
@@ -70,7 +73,7 @@ while time.time() - begin < 2400:
         if acts < 3 and age > acts * 2 + 1.5: acts += 1; snap(tag + str(acts))
     elif cmd == "credits":
         if acts < 2 and age > acts * 9 + 6: acts += 1; snap(tag + str(acts))
-    if int(ch) == 2 and cmd == "chapter": q("deadhorizon story fast 4")
+    if int(ch) == 1 and cmd == "find": q("deadhorizon story fast 4")
     if int(ch) == 15 and step > 0 and "fast1" not in seen: seen.add("fast1"); q("deadhorizon story fast 1")
     if age > 75: print("STUCK", st[:600]); stuck += 1; snap("stuck_" + tag); q("deadhorizon story skip")
     time.sleep(.35)

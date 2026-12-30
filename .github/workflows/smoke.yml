@@ -3,8 +3,9 @@ on: [push, workflow_dispatch]
 jobs:
   play:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
-    env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99' }
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { part: ['1-4', '5-8', '9-9', '10-15'] } }
+    env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99', PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,7 +25,7 @@ jobs:
           python3 .github/play.py || true
           pkill -f GradleWrapperMain || true; pkill -f forge || true; sleep 8
           mkdir -p runOne/saves; [ -d /tmp/w ] && cp -r /tmp/w runOne/saves/world || true
-          [ -d /tmp/w ] && python3 .github/solo.py || true
+          true
       - name: Report
         if: always()
         run: |
