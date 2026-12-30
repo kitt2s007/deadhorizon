@@ -66,7 +66,7 @@ public class GunItem extends Item {
         GunType g = item.gun;
         double now = p.server.getTickCount();
         double next = Math.max(NEXT_SHOT.getOrDefault(p.getUUID(), 0.0), now);
-        if (next > now + g.ticksPerShot() * 2 + 40) next = now; // stale value from another world
+        if (next > now + Ench.ticksPerShot(stack) * 2 + 40) next = now; // stale value from another world
         int shots = 0;
         while (next < now + 1 && shots < 3) {
             if (ammo(stack) <= 0) {
@@ -74,8 +74,8 @@ public class GunItem extends Item {
                 break;
             }
             shoot(p, g, aiming);
-            if (!p.getAbilities().instabuild) setAmmo(stack, Math.max(0, ammo(stack) - g.cost()));
-            next += g.ticksPerShot();
+            if (!p.getAbilities().instabuild && p.getRandom().nextInt(10) >= Ench.on(stack, Ench.THRIFT)) setAmmo(stack, Math.max(0, ammo(stack) - g.cost()));
+            next += Ench.ticksPerShot(stack);
             shots++;
         }
         NEXT_SHOT.put(p.getUUID(), next);
@@ -119,6 +119,7 @@ public class GunItem extends Item {
             return;
         }
         if (g == GunType.LASER) power *= Special.heat(p);
+        int pierce = g.pierce + Ench.on(held, Ench.PIERCE);
         float headBonus = Sets.wears(p, GearItems.Armor.HUNTER) ? 1.35F : 1F;
         float spread = g.spread * (aiming ? 0.35F : 1F);
         if (g == GunType.FLARE) {
@@ -146,14 +147,14 @@ public class GunItem extends Item {
             }
             hits.sort(Comparator.comparingDouble(Hit::dist));
             Vec3 end = to;
-            for (int h = 0; h < hits.size() && h <= g.pierce; h++) {
+            for (int h = 0; h < hits.size() && h <= pierce; h++) {
                 Hit hit = hits.get(h);
                 boolean head = hit.at.y > hit.target.getY() + hit.target.getBbHeight() * 0.76;
                 damage.merge(hit.target, g.damage * power * (head ? g.headMultiplier * headBonus : 1F) * Special.shatter(level, hit.target, g), Float::sum);
                 heads.merge(hit.target, head, Boolean::logicalOr);
                 if (i < 4) level.sendParticles(DeadHorizon.BLOOD.get(), hit.at.x, hit.at.y, hit.at.z, head ? 9 : 5, 0.06, 0.06, 0.06, 0.14);
                 if (hit.target instanceof HordeZombie z) z.hitHeight = (float) ((hit.at.y - z.getY()) / z.getBbHeight());
-                if (h == g.pierce) end = hit.at;
+                if (h == pierce) end = hit.at;
             }
             if (hits.isEmpty() && block instanceof net.minecraft.world.phys.BlockHitResult b && block.getType() != HitResult.Type.MISS) {
                 var n = b.getDirection().getNormal();
@@ -230,13 +231,13 @@ public class GunItem extends Item {
     public static void startReload(ServerPlayer p) {
         ItemStack stack = p.getMainHandItem();
         if (!(stack.getItem() instanceof GunItem item) || RELOADS.containsKey(p.getUUID())) return;
-        if (ammo(stack) > item.gun.magazine - Math.max(1, item.gun.perItem() / 2)) return;
+        if (ammo(stack) > Ench.magazine(stack) - Math.max(1, item.gun.perItem() / 2)) return;
         if (!p.getAbilities().instabuild && count(p, item.gun.ammo.get()) == 0) {
             if (p.tickCount % 8 == 0) p.level().playSound(null, p.blockPosition(), ModSounds.get("gun.empty"), SoundSource.PLAYERS, 0.6F, 1F);
             p.displayClientMessage(Component.translatable("msg.deadhorizon.no_ammo", item.gun.ammo.get().getDescription()), true);
             return;
         }
-        int ticks = item.gun.reloadTicks();
+        int ticks = Ench.reloadTicks(stack);
         RELOADS.put(p.getUUID(), new Reload(p.getInventory().selected, p.server.getTickCount() + ticks));
         p.getCooldowns().addCooldown(item, ticks);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.reload_out"), SoundSource.PLAYERS, 0.8F, 1F);
@@ -253,10 +254,10 @@ public class GunItem extends Item {
         }
         if (p.server.getTickCount() < r.endTick) return;
         RELOADS.remove(p.getUUID());
-        int need = item.gun.magazine - ammo(stack);
+        int need = Ench.magazine(stack) - ammo(stack);
         int per = item.gun.perItem();
         int got = p.getAbilities().instabuild ? need : take(p, item.gun.ammo.get(), Math.max(1, need / per)) * per;
-        setAmmo(stack, Math.min(item.gun.magazine, ammo(stack) + got));
+        setAmmo(stack, Math.min(Ench.magazine(stack), ammo(stack) + got));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.reload_in"), SoundSource.PLAYERS, 0.8F, 1F);
     }
 
@@ -316,6 +317,17 @@ public class GunItem extends Item {
         return slotChanged || oldStack.getItem() != newStack.getItem() || Skin.of(oldStack) != Skin.of(newStack);
     }
 
+    /** The ordinary table and the anvil take guns too. */
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return !stack.isEnchanted();
+    }
+
+    @Override
+    public int getEnchantmentValue(ItemStack stack) {
+        return 15;
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         return Arms.name(stack, super.getName(stack));
@@ -328,7 +340,7 @@ public class GunItem extends Item {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.round(13F * ammo(stack) / gun.magazine);
+        return Math.min(13, Math.round(13F * ammo(stack) / Ench.magazine(stack)));
     }
 
     @Override
@@ -341,7 +353,7 @@ public class GunItem extends Item {
         Arms.describe(stack, lines);
         lines.add(Component.translatable("tip.deadhorizon.gun1", gun.pellets > 1 ? gun.pellets + "x" + Math.round(gun.damage * Arms.power(stack)) : "" + Math.round(gun.damage * Arms.power(stack)),
                 gun.rpm, Math.round(gun.damage * Arms.power(stack) * gun.pellets * gun.rpm / 60F)).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tip.deadhorizon.gun2", ammo(stack), gun.magazine, gun.ammo.get().getDescription()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tip.deadhorizon.gun2", ammo(stack), Ench.magazine(stack), gun.ammo.get().getDescription()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun3", gun.range, gun.noise).withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tip.deadhorizon.gun4").withStyle(ChatFormatting.DARK_AQUA));
         Skin skin = Skin.of(stack);

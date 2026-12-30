@@ -91,6 +91,16 @@ public class WorldData extends SavedData {
     /** What is left in a loot chest, per chest and player. */
     public final Map<String, ListTag> loot = new HashMap<>();
 
+    // ---- 6.0
+    /** Most rounds survived in one night, the leader of the fifth round beaten, a lord of the deep or the end killed. */
+    public int trialRounds;
+    public boolean trialLeader, trialDeep;
+    /** This world was made before the core had trials. */
+    public boolean legacy;
+    public final int[] powers = new int[3];
+    public int radioDay, radioTimer;
+    public final List<UUID> bots = new ArrayList<>();
+
     public double sizeFactor() {
         return difficulty == 0 ? 0.7 : difficulty == 2 ? 1.3 : 1;
     }
@@ -214,6 +224,15 @@ public class WorldData extends SavedData {
         for (String k : st3.getAllKeys()) d.stats.put(UUID.fromString(k), st3.getCompound(k));
         CompoundTag lo = t.getCompound("Loot");
         for (String k : lo.getAllKeys()) d.loot.put(k, lo.getList(k, Tag.TAG_COMPOUND));
+        d.trialRounds = t.getInt("TrialRounds");
+        d.trialLeader = t.getBoolean("TrialLeader");
+        d.trialDeep = t.getBoolean("TrialDeep");
+        d.legacy = !t.contains("TrialRounds") || t.getBoolean("Legacy");
+        int[] pw = t.getIntArray("Powers");
+        for (int i = 0; i < Math.min(3, pw.length); i++) d.powers[i] = pw[i];
+        d.radioDay = t.getInt("RadioDay");
+        d.radioTimer = t.getInt("RadioTimer");
+        for (Tag x : t.getList("Bots", Tag.TAG_STRING)) d.bots.add(UUID.fromString(x.getAsString()));
         if (t.contains("Story")) d.story.load(t.getCompound("Story"));
         else if (d.core != null || d.coreGiven || !d.kits.isEmpty()) d.story.mode = 1; // a world from before the story
         long[] keys = t.getLongArray("DamagePos");
@@ -291,6 +310,16 @@ public class WorldData extends SavedData {
         loot.forEach(chests::put);
         t.put("Loot", chests);
         t.put("Story", story.save());
+        t.putInt("TrialRounds", trialRounds);
+        t.putBoolean("TrialLeader", trialLeader);
+        t.putBoolean("TrialDeep", trialDeep);
+        t.putBoolean("Legacy", legacy);
+        t.putIntArray("Powers", powers);
+        t.putInt("RadioDay", radioDay);
+        t.putInt("RadioTimer", radioTimer);
+        ListTag robots = new ListTag();
+        for (UUID u : bots) robots.add(StringTag.valueOf(u.toString()));
+        t.put("Bots", robots);
         long[] keys = new long[damage.size()];
         int[] vals = new int[damage.size()];
         int n = 0;

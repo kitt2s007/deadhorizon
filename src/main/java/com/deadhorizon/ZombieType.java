@@ -34,7 +34,20 @@ public enum ZombieType {
     ASH_KING("ash_king", 1000, 24, 0.26, 2.0F, 4.9F, 2.6F, 9, 120, 1F, 0x3A1C16, "heavy"),
     VOID_QUEEN("void_queen", 1000, 18, 0.31, 1.1F, 3.6F, 1.8F, 9, 80, 2F, 0x1A1028, "crawl"),
     /** Rules the city under the ground. */
-    DEEP_KING("deep_king", 1000, 22, 0.27, 1.9F, 4.8F, 2.5F, 9, 60, 1F, 0x12262A, "heavy");
+    DEEP_KING("deep_king", 1000, 22, 0.27, 1.9F, 4.8F, 2.5F, 9, 60, 1F, 0x12262A, "heavy"),
+    // ---- 6.0
+    /** Looks like a chest until somebody opens it. */
+    MIMIC("mimic", 130, 10, 0.31, 0.95F, 0.95F, 1.0F, 2, 2, 1F, 0x8A5A24, "wet"),
+    /** Takes the gun out of your hands and uses it. */
+    THIEF("gun_thief", 75, 4, 0.36, 0.6F, 1.95F, 1.0F, 2, 1, 1F, 0x4A3A5A, "run"),
+    /** Hangs under roofs and falls on whoever walks below. */
+    CRAWLER("ceiling_crawler", 80, 9, 0.34, 0.8F, 1.1F, 1.0F, 2, 1, 1.5F, 0x5A4A52, "crawl"),
+    /** Only moves while nobody looks at it. */
+    WATCHER("watcher", 110, 13, 0.44, 0.6F, 2.1F, 1.08F, 3, 2, 1F, 0x9A948C, "drag"),
+    /** One becomes two. */
+    SPLITTER("splitter", 100, 6, 0.28, 0.8F, 1.95F, 1.05F, 2, 1, 1F, 0x9A5A5E, "wet"),
+    /** Walks behind the door of a car. */
+    SHIELDER("door_shield", 95, 7, 0.23, 0.8F, 1.95F, 1.05F, 2, 4, 1F, 0x4A6A8A, "armor");
 
     public final String id;
     public final double health;

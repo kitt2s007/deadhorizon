@@ -125,6 +125,15 @@ public final class BenchRecipes {
         add(l, "scrap_bench", DeadHorizon.GRAPPLE.get(), 1, 2, steel, 6, parts, 2, Items.STRING, 6);
         add(l, "scrap_bench", DeadHorizon.EMBER_PICKAXE.get(), 1, 3, DeadHorizon.EMBER_SHARD.get(), 12, Items.BLAZE_ROD, 2, Items.DIAMOND, 3);
         add(l, "scrap_bench", DeadHorizon.VOID_PICKAXE.get(), 1, 4, DeadHorizon.VOID_SHARD.get(), 16, Items.ENDER_PEARL, 4, Items.NETHERITE_SCRAP, 2);
+        add(l, "scrap_bench", DeadHorizon.RADIO.get(), 1, 1, scrap, 30, copper, 6, Items.REDSTONE, 4, Items.IRON_INGOT, 4);
+        add(l, "scrap_bench", DeadHorizon.BATTERY.get(), 1, 1, scrap, 14, copper, 6, Items.REDSTONE, 6);
+        add(l, "scrap_bench", DeadHorizon.GRINDER.get(), 1, 1, scrap, 64, steel, 8, parts, 3);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_HEAD.get(), 1, 2, scrap, 60, Items.REDSTONE, 8, Items.GLASS, 2, parts, 4);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_BODY.get(), 1, 2, scrap, 120, steel, 14, DeadHorizon.BATTERY.get(), 2);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_ARMS.get(0).get(), 1, 2, scrap, 40, DeadHorizon.SAW_BLADE.get(), 4, parts, 3);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_ARMS.get(1).get(), 1, 2, scrap, 50, steel, 8, parts, 5);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_ARMS.get(2).get(), 1, 2, scrap, 80, steel, 12);
+        for (int i = 0; i < 3; i++) add(l, "scrap_bench", DeadHorizon.ROBOTS.get(i).get(), 1, 2, DeadHorizon.ROBOT_HEAD.get(), 1, DeadHorizon.ROBOT_BODY.get(), 1, DeadHorizon.ROBOT_ARMS.get(i).get(), 1);
         add(l, "scrap_bench", DeadHorizon.OLD_MAP.get(), 1, 2, Items.PAPER, 4, Items.COMPASS, 1, scrap, 10);
         add(l, "gun_bench", DeadHorizon.ABYSS_SHARD.get(), 2, 3, DeadHorizon.BATTERY.get(), 1, DeadHorizon.CHEMICALS.get(), 2, Items.ENDER_PEARL, 1);
         add(l, "scrap_bench", DeadHorizon.ARCHITECT_BOOK.get(), 1, 1, Items.PAPER, 6, scrap, 4, Items.OAK_PLANKS, 4);

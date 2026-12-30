@@ -71,6 +71,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         for (ZombieType z : ZombieType.values()) e.registerLayerDefinition(layer(z), () -> HordeModel.create(z));
+        e.registerLayerDefinition(RobotRenderer.LAYER, RobotRenderer.Shape::create);
         e.registerLayerDefinition(SentryRenderer.LAYER, SentryRenderer::create);
         e.registerLayerDefinition(BicycleRenderer.LAYER, BicycleRenderer::create);
         e.registerLayerDefinition(MotorbikeRenderer.LAYER, MotorbikeRenderer::create);
@@ -82,6 +83,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(DeadHorizon.THROWN.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9F, false));
         e.registerEntityRenderer(DeadHorizon.BOULDER.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 5F, false));
         e.registerEntityRenderer(DeadHorizon.BICYCLE_ENTITY.get(), BicycleRenderer::new);
+        e.registerEntityRenderer(DeadHorizon.SCRAP_BOT.get(), RobotRenderer::new);
         e.registerEntityRenderer(DeadHorizon.SURVIVOR.get(), SurvivorRenderer::new);
         e.registerEntityRenderer(DeadHorizon.STORY_NPC.get(), StoryNpcRenderer::new);
         e.registerEntityRenderer(DeadHorizon.MOTORBIKE_ENTITY.get(), MotorbikeRenderer::new);

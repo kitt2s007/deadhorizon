@@ -77,7 +77,7 @@ public class RecipeScreen extends Screen {
         if (n.startsWith("ammo_") || n.equals("steel_bolt") || n.equals("flare") || n.equals("nails") || n.equals("saw_blade") || n.equals("cryo_cell") || n.equals("abyss_shard") || n.equals("grenade")) return 2;
         if ("bandage medkit suppressant serum vaccine herb rare_herb tissue chemicals med_bench".contains(n)) return 5;
         if (i instanceof BlockItem) return 3;
-        if (i instanceof ArmorItem || i instanceof com.deadhorizon.BackpackItem || i instanceof net.minecraft.world.item.TieredItem || n.equals("grapple") || n.equals("architect_book") || "molotov smoke_bomb flashlight binoculars bicycle motorbike gas_mask backpack wrench katana spiked_club steel_pickaxe steel_axe steel_shovel".contains(n) || n.startsWith("skin_") || n.equals("perk_chip") || n.equals("note")) return 4;
+        if (i instanceof ArmorItem || i instanceof com.deadhorizon.BackpackItem || i instanceof net.minecraft.world.item.TieredItem || n.equals("grapple") || n.equals("architect_book") || "molotov smoke_bomb flashlight binoculars bicycle motorbike gas_mask backpack wrench katana spiked_club steel_pickaxe steel_axe steel_shovel".contains(n) || n.startsWith("skin_") || n.startsWith("robot_") || n.equals("perk_chip") || n.equals("note")) return 4;
         return 6;
     }
 

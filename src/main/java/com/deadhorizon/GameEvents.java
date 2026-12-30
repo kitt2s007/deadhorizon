@@ -55,6 +55,7 @@ public final class GameEvents {
         if (p.tickCount % 60 == 11) Pois.scan(p);
         if (p.tickCount % 20 == 0) Infection.tick(p);
         if (p.tickCount % 10 == 0) Net.sendState(p);
+        if (p.tickCount % 40 == 5) Net.sendCore(p);
     }
 
     /** Only the first two players ever seen may join a world. */
@@ -254,6 +255,7 @@ public final class GameEvents {
         Zones.clear();
         Relics.Vault.reset();
         Strongbox.reset();
+        Grinder.reset();
         Undercity.reset();
         Special.clear();
         Tools.clear();
@@ -275,6 +277,35 @@ public final class GameEvents {
                     c.getSource().sendSuccess(() -> Component.literal(Undercity.describe(p)), false);
                     return 1;
                 }))
+                .then(Commands.literal("radio").executes(c -> {
+                    ServerLevel l = c.getSource().getServer().overworld();
+                    return Radio.arrive(l, WorldData.get(l)) ? 1 : 0;
+                }))
+                .then(Commands.literal("people").executes(c -> {
+                    StringBuilder b = new StringBuilder();
+                    for (net.minecraft.world.entity.Entity x : c.getSource().getServer().overworld().getAllEntities()) if (x instanceof Survivor s) b.append(s.describe());
+                    c.getSource().sendSuccess(() -> Component.literal(b.toString()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("rush").executes(c -> {
+                    for (net.minecraft.world.entity.Entity x : c.getSource().getServer().overworld().getAllEntities()) if (x instanceof Survivor s) s.rush();
+                    return 1;
+                }))
+                .then(Commands.literal("core").executes(c -> {
+                    WorldData d = WorldData.get(c.getSource().getLevel());
+                    int stored = 0;
+                    for (int i = 0; i < d.storage.getContainerSize(); i++) stored += d.storage.getItem(i).getCount();
+                    String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " picks " + CoreLife.picks(d) + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
+                    c.getSource().sendSuccess(() -> Component.literal(s), false);
+                    return 1;
+                }))
+                .then(Commands.literal("sew").then(Commands.argument("kind", StringArgumentType.word()).executes(c -> { // joins the nearest zombie with another kind
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    HordeZombie z = p.level().getNearestEntity(HordeZombie.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(40));
+                    if (z == null) return 0;
+                    z.sew(ZombieType.valueOf(StringArgumentType.getString(c, "kind").toUpperCase(java.util.Locale.ROOT)));
+                    return 1;
+                })))
                 .then(Commands.literal("night").executes(c -> {
                             ServerLevel l = c.getSource().getServer().overworld();
                             WaveManager.cancel(l);

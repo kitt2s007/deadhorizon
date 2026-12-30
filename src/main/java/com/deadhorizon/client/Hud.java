@@ -133,7 +133,7 @@ public final class Hud {
         }
         ItemStack stack = p.getMainHandItem();
         if (stack.getItem() instanceof GunItem item) {
-            int ammo = GunItem.ammo(stack), max = item.gun.magazine;
+            int ammo = GunItem.ammo(stack), max = com.deadhorizon.Ench.magazine(stack);
             int reserve = p.getAbilities().instabuild ? 999 : GunItem.count(p, item.gun.ammo.get()) * item.gun.perItem();
             boolean reloading = p.getCooldowns().isOnCooldown(item);
             int x = width - W - 8, ay = height - 46;

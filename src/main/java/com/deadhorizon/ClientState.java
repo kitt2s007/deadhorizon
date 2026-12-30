@@ -23,6 +23,8 @@ public final class ClientState {
     public static boolean hitHead, hitKill;
 
     @Nullable
+    public static Net.CoreInfo core;
+    @Nullable
     public static Net.End end;
     public static boolean endNew;
     public static final List<Mark> marks = new ArrayList<>();
@@ -59,6 +61,7 @@ public final class ClientState {
 
     public static void clear() {
         current = null;
+        core = null;
         round = null;
         storage = new HashMap<>();
         pois = new ArrayList<>();

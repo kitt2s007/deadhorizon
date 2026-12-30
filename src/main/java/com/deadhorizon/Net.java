@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -396,6 +396,54 @@ public final class Net {
         static Page read(FriendlyByteBuf b) { return new Page(b.readVarInt()); }
     }
 
+    /** What the core has learned and what has been done for its next level. */
+    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(rounds);
+            b.writeBoolean(leader);
+            b.writeBoolean(deep);
+            b.writeVarInt(shield);
+            b.writeVarInt(bolt);
+            b.writeVarInt(heal);
+            b.writeVarInt(picks);
+        }
+
+        static CoreInfo read(FriendlyByteBuf b) {
+            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+        }
+    }
+
+    static void sendCore(ServerPlayer p) {
+        WorldData d = WorldData.get(p.serverLevel());
+        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d)));
+    }
+
+    /** The sheet of somebody who came over the radio. Kind 0 may they stay, 1 what shall they do, 2 look for this? */
+    public record Person(int id, int kind, String name, int job, int hp, int max, int skill, int sick, int task, int design, ItemStack item) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(id);
+            b.writeVarInt(kind);
+            b.writeUtf(name);
+            for (int v : new int[]{job, hp, max, skill, sick, task, design}) b.writeVarInt(v);
+            b.writeItem(item);
+        }
+
+        static Person read(FriendlyByteBuf b) {
+            return new Person(b.readVarInt(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readItem());
+        }
+    }
+
+    public record Tell(int id, int action) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(id);
+            b.writeVarInt(action);
+        }
+
+        static Tell read(FriendlyByteBuf b) {
+            return new Tell(b.readVarInt(), b.readVarInt());
+        }
+    }
+
     private static final Map<UUID, Integer> LAST_PING = new HashMap<>();
 
     private static void key(ServerPlayer p, int id) {
@@ -408,6 +456,8 @@ public final class Net {
         else if (Story.locked) return;
         else if (id == 20) Arms.upgrade(p);
         else if (id >= 100 && id < 100 + Blueprints.IDS.length) Blueprints.choose(p, id - 100);
+        else if (id >= 40 && id <= 42) CoreLife.choose(p, id - 40);
+        else if (id >= 43 && id <= 45) Grinder.bet(p, id - 43);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
             if (!host(p)) return;
@@ -455,6 +505,9 @@ public final class Net {
             ClientState.round = m;
             ClientState.roundTime = System.currentTimeMillis();
         }), down);
+        CHANNEL.registerMessage(23, CoreInfo.class, CoreInfo::write, CoreInfo::read, (m, c) -> client(c, () -> ClientState.core = m), down);
+        CHANNEL.registerMessage(24, Person.class, Person::write, Person::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.PersonScreen.show(m)), down);
+        CHANNEL.registerMessage(25, Tell.class, Tell::write, Tell::read, (m, c) -> server(c, p -> Survivor.answer(p, m.id, m.action)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, Hit.class, Hit::write, Hit::read, (m, c) -> client(c, () -> {
             ClientState.hitTime = System.currentTimeMillis();
             ClientState.hitHead = m.head;

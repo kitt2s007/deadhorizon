@@ -157,6 +157,10 @@ public final class Arms {
         s.getOrCreateTag().putInt("Rarity", rare);
         if (rare >= 2 && r.nextFloat() < 0.25F * rare) s.getTag().putInt("Perk", 1 + r.nextInt(6));
         if (rare >= 3) s.getTag().putInt("Level", r.nextInt(rare));
+        if (r.nextFloat() < 0.06F + 0.09F * rare) { // somebody enchanted it before
+            var e = Ench.any(r).get();
+            if (e.canEnchant(s)) s.enchant(e, 1 + r.nextInt(e.getMaxLevel()));
+        }
         GunItem.setAmmo(s, r.nextInt(g.gun.magazine + 1));
         return s;
     }

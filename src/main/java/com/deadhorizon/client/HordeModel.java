@@ -41,8 +41,9 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
     public static LayerDefinition create(ZombieType k) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
+        if (k == ZombieType.MIMIC) return chest(mesh, root);
         boolean big = k == ZombieType.SMASHER || k == ZombieType.BUTCHER || k == ZombieType.BROODMOTHER || k == ZombieType.MAGMA_BRUTE || k == ZombieType.ASH_KING || k == ZombieType.DEEP_KING || k.giant();
-        boolean thin = k == ZombieType.SCREAMER || k == ZombieType.LEAPER || k == ZombieType.STALKER || k == ZombieType.WARPER || k.floats();
+        boolean thin = k == ZombieType.SCREAMER || k == ZombieType.LEAPER || k == ZombieType.STALKER || k == ZombieType.WARPER || k == ZombieType.CRAWLER || k == ZombieType.WATCHER || k.floats();
         CubeDeformation none = CubeDeformation.NONE;
         CubeDeformation chestFat = k == ZombieType.BOMBER ? new CubeDeformation(3F, 1F, 3.5F)
                 : big ? new CubeDeformation(2.5F, 1F, 2F)
@@ -62,6 +63,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         if (k == ZombieType.BOMBER) chestCubes.texOffs(0, 44).addBox(-3, -7, -9, 6, 6, 3);
         if (k == ZombieType.BROODMOTHER) chestCubes.texOffs(0, 44).addBox(-4, -9, 3, 8, 6, 6, new CubeDeformation(3F, 2.6F, 2.4F)).texOffs(0, 44).addBox(-3, -2, 3.5F, 6, 5, 5, new CubeDeformation(2F));
         if (k == ZombieType.COLOSSUS) chestCubes.texOffs(0, 44).addBox(-12, -12, -3, 8, 5, 6, new CubeDeformation(1F)).texOffs(0, 44).addBox(4, -12, -3, 8, 5, 6, new CubeDeformation(1F)).texOffs(0, 44).addBox(-3.5F, -8, -5, 7, 6, 2);
+        if (k == ZombieType.SPLITTER) chestCubes.texOffs(0, 44).addBox(-0.7F, -9, -2.8F, 1.4F, 9, 5.6F).texOffs(0, 44).addBox(-5, -5, -1.5F, 10, 1.2F, 3);
         if (k == ZombieType.TOXIC) chestCubes.texOffs(0, 44).addBox(-3.5F, -8, 2, 3, 7, 3).texOffs(0, 44).addBox(0.5F, -8, 2, 3, 7, 3);
         if (k == ZombieType.HEALER) chestCubes.texOffs(0, 44).addBox(-3.5F, -8, 2, 7, 6, 4);
         if (k == ZombieType.CHORUS_HUSK) chestCubes.texOffs(0, 44).addBox(-4.5F, -11, 0, 5, 5, 5, new CubeDeformation(0.6F)).texOffs(0, 44).addBox(0, -7, 2, 5, 5, 4, new CubeDeformation(0.8F));
@@ -78,6 +80,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
             for (int s = -1; s < 2; s += 2) chestCubes.texOffs(0, 44).addBox(s * 8 - 0.8F, -19, -0.8F, 1.6F, 6, 1.6F).texOffs(0, 44).addBox(s * 11 - 0.7F, -17, -0.7F, 1.4F, 4, 1.4F);
         }
         PartDefinition chest = hips.addOrReplaceChild("chest", chestCubes, PartPose.offset(0, -3, 0));
+        if (k == ZombieType.SHIELDER) chest.addOrReplaceChild("door", CubeListBuilder.create().texOffs(0, 44).addBox(-6.5F, -6, -1, 13, 14, 1.5F).texOffs(34, 57).addBox(3, 0, -1.8F, 2.6F, 0.8F, 0.8F), PartPose.offset(0.5F, 0, -6.5F));
         CubeListBuilder neckCubes = CubeListBuilder.create();
         if (neckLength > 0) neckCubes.texOffs(44, 48).addBox(-1.5F, -neckLength - 0.5F, -1.5F, 3, 5, 3);
         PartDefinition neck = chest.addOrReplaceChild("neck", neckCubes, PartPose.offset(0, -8, 0));
@@ -97,6 +100,83 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         return LayerDefinition.create(mesh, 64, 64);
     }
 
+    /** A chest on four legs with teeth along the lid. Uses the joint names of the others. */
+    private static LayerDefinition chest(MeshDefinition mesh, PartDefinition root) {
+        PartDefinition hips = root.addOrReplaceChild("hips", CubeListBuilder.create().texOffs(0, 19).addBox(-7, -10, -7, 14, 10, 14), PartPose.offset(0, 24, 0));
+        CubeListBuilder lid = CubeListBuilder.create().texOffs(0, 0).addBox(-7, -5, -14, 14, 5, 14);
+        PartDefinition chest = hips.addOrReplaceChild("chest", lid, PartPose.offset(0, -9, 7));
+        PartDefinition neck = chest.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(56, 0).addBox(-1, -2, -15, 2, 4, 1), PartPose.ZERO); // the lock
+        CubeListBuilder up = CubeListBuilder.create(), low = CubeListBuilder.create();
+        for (int i = 0; i < 6; i++) {
+            up.texOffs(48, 48).addBox(-6.2F + i * 2.2F, 0, -13.4F, 1.3F, 2.6F + i % 2, 1.3F);
+            low.texOffs(48, 48).addBox(-5.4F + i * 2.1F, -12.2F - i % 2, -6.4F, 1.3F, 2.6F + i % 2, 1.3F);
+        }
+        for (int s = -1; s < 2; s += 2) for (int i = 0; i < 3; i++) low.texOffs(48, 48).addBox(s * 6 - 0.6F, -12, -3 + i * 3, 1.2F, 2.4F, 1.2F);
+        PartDefinition head = neck.addOrReplaceChild("head", up, PartPose.ZERO);
+        head.addOrReplaceChild("jaw", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition armR = chest.addOrReplaceChild("arm_r", CubeListBuilder.create(), PartPose.ZERO), armL = chest.addOrReplaceChild("arm_l", CubeListBuilder.create(), PartPose.ZERO);
+        armR.addOrReplaceChild("fore_r", CubeListBuilder.create(), PartPose.ZERO);
+        armL.addOrReplaceChild("fore_l", CubeListBuilder.create(), PartPose.ZERO);
+        hips.addOrReplaceChild("teeth", low, PartPose.ZERO);
+        hips.addOrReplaceChild("tongue", CubeListBuilder.create().texOffs(0, 44).addBox(-2, -1, -12, 4, 1, 12), PartPose.offset(0, -10, 2));
+        for (int s = 0; s < 2; s++) {
+            PartDefinition leg = root.addOrReplaceChild(s == 0 ? "leg_r" : "leg_l", CubeListBuilder.create().texOffs(36, 44).addBox(-1.5F, 0, -1.5F, 3, 6, 3), PartPose.offset(s == 0 ? -5 : 5, 18, -4));
+            leg.addOrReplaceChild(s == 0 ? "shin_r" : "shin_l", CubeListBuilder.create().texOffs(36, 44).addBox(-1.5F, 0, -1.5F, 3, 6, 3), PartPose.offset(0, 0, 9));
+        }
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    private void box(HordeZombie z, float swing, float limb, float age) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        boolean shut = z.asleep();
+        ModelPart teeth = hips.getChild("teeth"), tongue = hips.getChild("tongue");
+        teeth.visible = tongue.visible = head.visible = legR.visible = legL.visible = !shut;
+        if (shut) return;
+        float bite = attackTime > 0 ? Mth.sin(attackTime * Mth.PI * 3) : 0, open = 0.55F + Mth.sin(age * 0.25F) * 0.12F - bite * 0.5F;
+        hips.y = 19F - Math.abs(Mth.sin(limb * 0.7F)) * 3F * swing;
+        hips.zRot = Mth.sin(limb * 0.7F) * 0.12F * swing;
+        chest.xRot = -Math.max(0.02F, open);
+        tongue.xRot = 0.15F + Mth.sin(age * 0.2F) * 0.1F;
+        tongue.yRot = Mth.sin(age * 0.13F) * 0.25F;
+        legR.xRot = Mth.cos(limb * 1.1F) * 0.5F * swing;
+        legL.xRot = -legR.xRot;
+        if (z.fall > 0) {
+            chest.xRot = -1.9F;
+            hips.y = 24F;
+            legR.visible = legL.visible = false;
+        }
+    }
+
+    /** Hides the left arm and leg, so that those of another body can be drawn there. */
+    void cut(boolean on) {
+        for (ModelPart p : new ModelPart[]{armL, foreL, legL, shinL}) p.skipDraw = on;
+    }
+
+    /** Draws only the sewn on parts: a left arm, a left leg and a second head. */
+    void sewn(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer to, int light, int overlay, float shade) {
+        ModelPart[] all = {hips, chest, neck, head, jaw, armR, foreR, legR, shinR};
+        for (ModelPart p : all) p.skipDraw = true;
+        cut(false);
+        root.render(pose, to, light, overlay, shade, shade, shade, 1F);
+        cut(true);
+        head.skipDraw = jaw.skipDraw = false;
+        float x = neck.x, r = neck.zRot, s = head.xScale;
+        neck.x += 4.6F;
+        neck.y += 0.8F;
+        neck.zRot += 0.62F;
+        head.xScale = head.yScale = head.zScale = 0.86F;
+        root.render(pose, to, light, overlay, shade, shade, shade, 1F);
+        neck.x = x;
+        neck.y -= 0.8F;
+        neck.zRot = r;
+        head.xScale = head.yScale = head.zScale = s;
+        for (ModelPart p : all) p.skipDraw = false;
+    }
+
+    void toHand(com.mojang.blaze3d.vertex.PoseStack pose) {
+        for (ModelPart p : new ModelPart[]{root, hips, chest, armR, foreR}) p.translateAndRotate(pose);
+    }
+
     @Override
     public ModelPart root() {
         return root;
@@ -104,8 +184,13 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
 
     @Override
     public void setupAnim(HordeZombie z, float limbSwing, float swing, float age, float headYaw, float headPitch) {
+        if (kind == ZombieType.MIMIC) {
+            box(z, swing, limbSwing, age);
+            return;
+        }
         root.getAllParts().forEach(ModelPart::resetPose);
         int seed = z.getId();
+        if (kind == ZombieType.WATCHER && z.mode() == 1) age = seed; // stone does not breathe
         float phase = (seed * 37 % 100) / 100F * Mth.TWO_PI;
         float pace = 0.85F + (seed * 13 % 36) / 100F;
         float walk = limbSwing * 0.6662F * pace + phase;
@@ -149,6 +234,46 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
                 foreL.xRot = -0.3F;
                 chest.zRot += Mth.sin(walk) * 0.1F * swing;
             }
+            case SPLITTER -> {
+                armR.xRot = -1.2F + breath * 0.1F + Mth.cos(walk) * 0.3F * swing;
+                armL.xRot = -1.2F - breath * 0.1F - Mth.cos(walk) * 0.3F * swing;
+                armR.zRot = 0.35F;
+                armL.zRot = -0.35F;
+                chest.zRot += Mth.sin(age * 0.12F + phase) * 0.14F;
+            }
+            case SHIELDER -> {
+                chest.getChild("door").visible = z.mode() == 0;
+                if (z.mode() == 0) {
+                    armR.xRot = armL.xRot = -0.95F;
+                    armR.yRot = -0.35F;
+                    armL.yRot = 0.35F;
+                    foreR.xRot = foreL.xRot = -0.35F;
+                    chest.xRot = 0.05F;
+                } else run(2, walk, swing, 0.8F);
+            }
+            case THIEF -> {
+                run(z.armed() ? 2 : 0, walk, swing, z.armed() ? 0.3F : 1.2F);
+                if (z.armed()) {
+                    armR.xRot = -1.45F + head.xRot;
+                    armR.yRot = -0.1F + head.yRot;
+                    foreR.xRot = -0.12F;
+                    armL.xRot = -1.35F;
+                    armL.yRot = 0.55F;
+                    armL.zRot = 0;
+                }
+            }
+            case WATCHER -> {
+                float reach = seed % 3 * 0.35F;
+                armR.xRot = -1.7F + reach;
+                armL.xRot = -1.2F - reach;
+                foreR.xRot = -0.5F;
+                foreL.xRot = -0.9F;
+                neck.zRot = 0;
+                neck.xRot = 0.1F;
+                chest.xRot = 0.2F;
+                chest.zRot = 0;
+                jaw.xRot = 0.9F;
+            }
             case DIGGER -> {
                 run(2, walk, swing, 0.6F);
                 armR.xRot = -1.7F + Mth.sin(age * 0.5F) * 0.5F * swing;
@@ -188,7 +313,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
             }
             case SCREAMER -> scream(z, breath, walk, swing);
             case SPITTER -> spit(z, age, walk, swing);
-            case LEAPER -> crawl(z, walk, swing, age);
+            case LEAPER, CRAWLER -> crawl(z, walk, swing, age);
             case SMASHER -> brute(z, walk, swing, true);
             case BUTCHER, BROODMOTHER -> brute(z, walk, swing, false);
             case SIREN -> {
@@ -214,7 +339,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
 
         if (z.asleep()) { // slumped, barely breathing, a twitch now and then
             float sway = Mth.sin(age * 0.03F + phase) * 0.04F;
-            if (kind != ZombieType.LEAPER) {
+            if (kind != ZombieType.LEAPER && kind != ZombieType.CRAWLER) {
                 chest.xRot = 0.55F + sway;
                 neck.xRot = 0.55F;
                 head.yRot = head.xRot = 0F;
@@ -226,7 +351,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
             jaw.xRot = 0.35F;
             return;
         }
-        if (attackTime > 0F && kind != ZombieType.LEAPER && !kind.giant()) {
+        if (attackTime > 0F && kind != ZombieType.LEAPER && kind != ZombieType.CRAWLER && !kind.giant()) {
             // wind up slowly, strike fast
             float hit = attackTime < 0.4F ? attackTime / 0.4F : 1F - (attackTime - 0.4F) / 0.6F;
             float lift = Mth.sin(hit * Mth.HALF_PI);
@@ -407,7 +532,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         shinR.xRot = 1.1F;
         shinL.xRot = 1.1F;
         jaw.xRot = 0.3F;
-        if (!z.onGround()) { // stretched out in the air
+        if (!z.onGround() && z.mode() == 0) { // stretched out in the air
             armR.xRot = armL.xRot = -2.6F;
             legR.xRot = legL.xRot = 0.9F;
             shinR.xRot = shinL.xRot = 0.2F;

@@ -2644,5 +2644,469 @@
     "pitch": 1.35
    }
   ]
+ },
+ "radio.call": {
+  "sounds": [
+   {
+    "name": "deadhorizon:radio/call0",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "grinder.run": {
+  "sounds": [
+   {
+    "name": "deadhorizon:grinder/run0"
+   }
+  ]
+ },
+ "grinder.win": {
+  "sounds": [
+   {
+    "name": "deadhorizon:grinder/win0"
+   }
+  ]
+ },
+ "grinder.lose": {
+  "sounds": [
+   {
+    "name": "deadhorizon:grinder/lose0"
+   }
+  ]
+ },
+ "robot.beep": {
+  "sounds": [
+   {
+    "name": "deadhorizon:robot/beep0"
+   },
+   {
+    "name": "deadhorizon:robot/beep1"
+   }
+  ]
+ },
+ "shield.break": {
+  "sounds": [
+   {
+    "name": "deadhorizon:shield/break0"
+   },
+   {
+    "name": "deadhorizon:shield/break1"
+   }
+  ]
+ },
+ "mimic.snap": {
+  "sounds": [
+   {
+    "name": "deadhorizon:mimic/snap0"
+   }
+  ]
+ },
+ "mimic.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/ambient0",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/ambient1",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/ambient2",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/ambient3",
+    "pitch": 1.5
+   }
+  ]
+ },
+ "mimic.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/attack0",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/attack1",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/attack2",
+    "pitch": 1.5
+   }
+  ]
+ },
+ "mimic.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/hurt0",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/hurt1",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/hurt2",
+    "pitch": 1.5
+   }
+  ]
+ },
+ "mimic.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:butcher/death0",
+    "pitch": 1.5
+   },
+   {
+    "name": "deadhorizon:butcher/death1",
+    "pitch": 1.5
+   }
+  ]
+ },
+ "gun_thief.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/ambient0",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/ambient1",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/ambient2",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/ambient3",
+    "pitch": 1.25
+   }
+  ]
+ },
+ "gun_thief.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/attack0",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/attack1",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/attack2",
+    "pitch": 1.25
+   }
+  ]
+ },
+ "gun_thief.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/hurt0",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/hurt1",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/hurt2",
+    "pitch": 1.25
+   }
+  ]
+ },
+ "gun_thief.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/death0",
+    "pitch": 1.25
+   },
+   {
+    "name": "deadhorizon:runner/death1",
+    "pitch": 1.25
+   }
+  ]
+ },
+ "ceiling_crawler.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/ambient0",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/ambient1",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/ambient2",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/ambient3",
+    "pitch": 1.2
+   }
+  ]
+ },
+ "ceiling_crawler.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/attack0",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/attack1",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/attack2",
+    "pitch": 1.2
+   }
+  ]
+ },
+ "ceiling_crawler.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/hurt0",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/hurt1",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/hurt2",
+    "pitch": 1.2
+   }
+  ]
+ },
+ "ceiling_crawler.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/death0",
+    "pitch": 1.2
+   },
+   {
+    "name": "deadhorizon:leaper/death1",
+    "pitch": 1.2
+   }
+  ]
+ },
+ "watcher.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/ambient0",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/ambient1",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/ambient2",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/ambient3",
+    "pitch": 0.6
+   }
+  ]
+ },
+ "watcher.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/attack0",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/attack1",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/attack2",
+    "pitch": 0.6
+   }
+  ]
+ },
+ "watcher.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/hurt0",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/hurt1",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/hurt2",
+    "pitch": 0.6
+   }
+  ]
+ },
+ "watcher.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/death0",
+    "pitch": 0.6
+   },
+   {
+    "name": "deadhorizon:screamer/death1",
+    "pitch": 0.6
+   }
+  ]
+ },
+ "splitter.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/ambient0",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/ambient1",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/ambient2",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/ambient3",
+    "pitch": 0.85
+   }
+  ]
+ },
+ "splitter.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/attack0",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/attack1",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/attack2",
+    "pitch": 0.85
+   }
+  ]
+ },
+ "splitter.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/hurt0",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/hurt1",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/hurt2",
+    "pitch": 0.85
+   }
+  ]
+ },
+ "splitter.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:spitter/death0",
+    "pitch": 0.85
+   },
+   {
+    "name": "deadhorizon:spitter/death1",
+    "pitch": 0.85
+   }
+  ]
+ },
+ "door_shield.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/ambient0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/ambient1",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/ambient2",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/ambient3",
+    "pitch": 0.8
+   }
+  ]
+ },
+ "door_shield.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/attack0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/attack1",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/attack2",
+    "pitch": 0.8
+   }
+  ]
+ },
+ "door_shield.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/hurt0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/hurt1",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/hurt2",
+    "pitch": 0.8
+   }
+  ]
+ },
+ "door_shield.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:armored/death0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:armored/death1",
+    "pitch": 0.8
+   }
+  ]
  }
 }

@@ -108,7 +108,7 @@ public final class ClientEvents {
         Net.toServer(new Net.Fire(aiming()));
         GunType g = item.gun;
         if (GunItem.ammo(stack) > 0 && clock >= nextShot) {
-            nextShot = Math.max(clock, nextShot) + g.ticksPerShot();
+            nextShot = Math.max(clock, nextShot) + com.deadhorizon.Ench.ticksPerShot(stack);
             GunFx.shot(g);
             float kick = Math.min(3.5F, 0.25F + g.damage * g.pellets * 0.035F) * (aiming() ? 0.6F : 1F);
             p.setXRot(p.getXRot() - kick);
@@ -138,14 +138,24 @@ public final class ClientEvents {
     /** What it does, how to use it, where to find it. */
     @SubscribeEvent
     public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
+        if (e.getItemStack().is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) enchants(e.getItemStack(), e.getToolTip());
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
         if (!id.getNamespace().equals(DeadHorizon.ID)) return;
         String k = "tip.deadhorizon." + id.getPath();
         var lines = e.getToolTip();
         int at = Math.min(1, lines.size());
         if (I18n.exists(k + ".info")) lines.add(at++, Component.translatable(k + ".info").withStyle(ChatFormatting.GRAY));
+        if (e.getItemStack().getItem() instanceof GunItem || e.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem) enchants(e.getItemStack(), lines);
         if (I18n.exists(k + ".use")) lines.add(at++, Component.translatable("tip.deadhorizon.use", Component.translatable(k + ".use")).withStyle(ChatFormatting.DARK_AQUA));
         if (I18n.exists(k + ".from")) lines.add(at, Component.translatable("tip.deadhorizon.from", Component.translatable(k + ".from")).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** One small line for what each of our enchantments does. */
+    private static void enchants(ItemStack s, java.util.List<Component> lines) {
+        net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(s).forEach((en, l) -> {
+            String d = en.getDescriptionId() + ".desc";
+            if (I18n.exists(d)) lines.add(Component.literal(" ").append(en.getFullname(l)).append(": ").append(Component.translatable(d)).withStyle(ChatFormatting.DARK_GRAY));
+        });
     }
 
     @SubscribeEvent

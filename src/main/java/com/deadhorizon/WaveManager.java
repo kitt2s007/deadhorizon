@@ -20,7 +20,7 @@ public final class WaveManager {
     public enum State { IDLE, WARNING, SPAWNING, CLEANUP }
 
     private static final int[] BASE = {20, 40, 70, 110};
-    private static final double[] MUTANTS = {0.04, 0.13, 0.21, 0.30};
+    private static final double[] MUTANTS = {0.06, 0.18, 0.27, 0.35};
     private static final int WAVE_TIMEOUT = 20 * 60 * 12;
     /** Living wave zombies, recounted once a second. */
     public static int alive;
@@ -154,6 +154,8 @@ public final class WaveManager {
             }
             return;
         }
+        Radio.tick(level, d);
+        CoreLife.tick(level, d);
         switch (d.state) {
             case IDLE -> {
                 int day = day(level);
@@ -185,6 +187,7 @@ public final class WaveManager {
                         boolean lead = d.bossPending && !type.boss();
                         HordeZombie z = spawnWave(level, d, type);
                         if (z == null) break;
+                        if (!d.bossPending) z.maybeGraft(d.nightNo);
                         if (lead) z.crown(Component.translatable("msg.deadhorizon.leader", Component.translatable("entity.deadhorizon." + type.id)));
                         if (d.bossPending) d.bossPending = false;
                         else d.toSpawn--;
@@ -253,6 +256,7 @@ public final class WaveManager {
 
     private static void next(ServerLevel level, WorldData d) {
         int players = level.getServer().getPlayerList().getPlayerCount(), night = Math.max(1, d.nightNo);
+        CoreLife.survived(level, d, d.round);
         d.round++;
         d.state = State.WARNING;
         d.timer = night < 4 ? 300 : 180; // time to breathe and reload
@@ -292,6 +296,7 @@ public final class WaveManager {
             level.sendParticles(ParticleTypes.FLAME, z.getX(), z.getY() + 1, z.getZ(), 14, 0.3, 0.7, 0.3, 0.03);
             z.discard();
         }
+        CoreLife.survived(level, d, done);
         BlockPos core = d.core;
         finish(level, d, false);
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.playNotifySound(ModSounds.get("round.clear"), SoundSource.PLAYERS, 1F, 0.8F);
@@ -315,6 +320,8 @@ public final class WaveManager {
 
     private static ZombieType pick(ServerLevel level, int tier) {
         if (level.random.nextDouble() < MUTANTS[tier - 1]) {
+            ZombieType[] fresh = {ZombieType.THIEF, ZombieType.SPLITTER, ZombieType.SHIELDER, ZombieType.CRAWLER, ZombieType.WATCHER};
+            if (level.random.nextInt(100) < (tier == 1 ? 25 : 42)) return fresh[level.random.nextInt(tier == 1 ? 2 : tier == 2 ? 4 : 5)];
             ZombieType[] m = tier >= 3
                     ? new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.SMASHER, ZombieType.TOXIC, ZombieType.HEALER, ZombieType.DIGGER, ZombieType.STALKER, tier >= 4 ? ZombieType.MAGMA_BRUTE : ZombieType.DIGGER}
                     : new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.TOXIC, ZombieType.HEALER, ZombieType.DIGGER};
@@ -448,7 +455,7 @@ public final class WaveManager {
     public static void damageCore(ServerLevel level, int amount) {
         WorldData d = WorldData.get(level);
         if (d.core == null || d.over || d.critical > 0) return;
-        d.coreHp -= amount;
+        d.coreHp -= CoreLife.soften(d, amount);
         d.setDirty();
         int share = d.coreHp * 100 / CoreBlock.hp(d.coreLevel);
         for (int mark : new int[]{100, 75, 50, 25}) {
@@ -507,7 +514,14 @@ public final class WaveManager {
             say(level, Component.translatable("msg.deadhorizon.saved", p.getGameProfile().getName()).withStyle(ChatFormatting.GREEN));
             level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1.5F, 1F);
         } else if (action == 0 && d.coreLevel < 5 && d.state == State.IDLE) {
-            if (!Cost.pay(p, upgradeCost(d.coreLevel + 1))) return;
+            int to = d.coreLevel + 1;
+            if (!p.getAbilities().instabuild && !CoreLife.trial(p, d, to)) {
+                p.displayClientMessage(Component.translatable("trial.deadhorizon." + to), true);
+                return;
+            }
+            List<Cost> price = new java.util.ArrayList<>(upgradeCost(to));
+            if (to == 4) price.addAll(Cost.of(DeadHorizon.GENE_CORE.get(), 1)); // the heart of a boss
+            if (!Cost.pay(p, price)) return;
             d.coreLevel++;
             d.coreHp = CoreBlock.hp(d.coreLevel);
             level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1F, 1F);
@@ -519,6 +533,7 @@ public final class WaveManager {
         d.setDirty();
         p.inventoryMenu.broadcastChanges();
         Net.sendState(p);
+        Net.sendCore(p);
     }
 
     public static void addNoise(ServerLevel level, BlockPos at, double points) {

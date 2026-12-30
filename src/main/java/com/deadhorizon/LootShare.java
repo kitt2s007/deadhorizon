@@ -135,6 +135,10 @@ public final class LootShare {
     public static java.util.List<ItemStack> treasure(net.minecraft.util.RandomSource r, int tier, int count) {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (int i = 0; i < count; i++) {
+            if (r.nextInt(9) == 0) {
+                out.add(Ench.book(r, tier));
+                continue;
+            }
             int x = r.nextInt(100);
             if (x < 26) out.add(new ItemStack(DeadHorizon.SILVER.get(), 1 + r.nextInt(3 + tier)));
             else if (x < 62) {

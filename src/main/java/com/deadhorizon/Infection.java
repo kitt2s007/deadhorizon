@@ -44,7 +44,7 @@ public final class Infection {
         long cd = Config.INFECTION_COOLDOWN.get() * 20L;
         if (t.contains(LAST) && now - t.getLong(LAST) < cd && now >= t.getLong(LAST)) return;
         t.putLong(LAST, now);
-        double chance = vaccineLeft(p) > 0 ? 0.01 : Config.INFECTION_CHANCE.get() * multiplier * GearItems.infectionShare(p);
+        double chance = vaccineLeft(p) > 0 ? 0.01 : Config.INFECTION_CHANCE.get() * multiplier * GearItems.infectionShare(p) * (1 - Math.min(0.6, Ench.worn(p, Ench.SKIN) * 0.05));
         if (p.getRandom().nextDouble() < chance) infect(p);
     }
 

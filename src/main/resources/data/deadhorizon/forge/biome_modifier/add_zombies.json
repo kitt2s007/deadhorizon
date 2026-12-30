@@ -43,6 +43,36 @@
    "weight": 3,
    "minCount": 1,
    "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:gun_thief",
+   "weight": 4,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:splitter",
+   "weight": 5,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:door_shield",
+   "weight": 4,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:ceiling_crawler",
+   "weight": 4,
+   "minCount": 1,
+   "maxCount": 1
+  },
+  {
+   "type": "deadhorizon:watcher",
+   "weight": 2,
+   "minCount": 1,
+   "maxCount": 1
   }
  ]
 }

@@ -150,6 +150,19 @@ public class DeadHorizon {
         }
     }
 
+    /** Saw, gun and shield. */
+    public static final java.util.List<RegistryObject<Item>> ROBOTS = new java.util.ArrayList<>(), ROBOT_ARMS = new java.util.ArrayList<>();
+    public static final RegistryObject<Item> ROBOT_HEAD = simple("robot_head");
+    public static final RegistryObject<Item> ROBOT_BODY = simple("robot_body");
+    static {
+        String[] arms = {"saw", "gun", "shield"};
+        for (int i = 0; i < 3; i++) {
+            final int n = i;
+            ROBOT_ARMS.add(simple("robot_arm_" + arms[i]));
+            ROBOTS.add(item("robot_" + arms[i], () -> new ScrapBot.Kit(n)));
+        }
+    }
+
     public static final RegistryObject<Item> NOTE = item("note", Relics.Note::new);
 
     // ---- blocks ----
@@ -205,6 +218,9 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SEAL_ALTAR = block("seal_altar", () -> new Undercity.Altar(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 9).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistryObject<Block> SEAL_GATE = block("seal_gate", () -> new Block(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.AMETHYST).lightLevel(s -> 7).noLootTable().noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
+    public static final RegistryObject<Block> RADIO = block("radio", () -> new Radio(metal(1.5F).noOcclusion()));
+    public static final RegistryObject<Block> GRINDER = block("grinder", () -> new Grinder(metal(2.5F).lightLevel(s -> s.getValue(Grinder.BET) > 0 ? 10 : 0)));
+
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
     public static final RegistryObject<BlockEntityType<SentryBlockEntity>> SENTRY_BE = BLOCK_ENTITIES.register("sentry",
@@ -225,6 +241,8 @@ public class DeadHorizon {
 
     public static final RegistryObject<EntityType<Survivor>> SURVIVOR = ENTITIES.register("survivor", () -> EntityType.Builder.<Survivor>of(Survivor::new, MobCategory.CREATURE)
             .sized(0.6F, 1.8F).clientTrackingRange(8).build(ID + ":survivor"));
+    public static final RegistryObject<EntityType<ScrapBot>> SCRAP_BOT = ENTITIES.register("scrap_bot", () -> EntityType.Builder.<ScrapBot>of(ScrapBot::new, MobCategory.MISC)
+            .sized(0.8F, 1.6F).clientTrackingRange(8).build(ID + ":scrap_bot"));
     public static final RegistryObject<EntityType<StoryNpc>> STORY_NPC = ENTITIES.register("story_npc", () -> EntityType.Builder.<StoryNpc>of(StoryNpc::new, MobCategory.MISC)
             .sized(0.6F, 1.8F).clientTrackingRange(10).build(ID + ":story_npc"));
     public static final RegistryObject<EntityType<Thrown>> THROWN = ENTITIES.register("thrown", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
@@ -264,6 +282,7 @@ public class DeadHorizon {
         TABS.register(bus);
         MENUS.register(bus);
         PARTICLES.register(bus);
+        Ench.ALL.register(bus);
         ModSounds.SOUNDS.register(bus);
         WorldGen.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);

@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<Survivor>> {
-    private static final ResourceLocation[] SKINS = {skin("trader"), skin("medic"), skin("guard"), skin("mechanic"), skin("cook"), skin("miner"), skin("gunsmith")};
+    private static final ResourceLocation[] SKINS = {skin("trader"), skin("medic"), skin("guard"), skin("mechanic"), skin("cook"), skin("miner"), skin("gunsmith"), skin("helper0"), skin("helper1"), skin("helper2")};
 
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.45F);
@@ -26,7 +26,8 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
     @Override
     public void render(Survivor s, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         model.crouching = s.state() == Survivor.LOST; // hiding
-        model.rightArmPose = s.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.BOW_AND_ARROW;
+        if (s.state() == Survivor.AWAY) return;
+        model.rightArmPose = s.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : !(s.getMainHandItem().getItem() instanceof com.deadhorizon.GunItem) ? HumanoidModel.ArmPose.ITEM : s.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.BOW_AND_ARROW;
         // the outer skin layer is not painted
         model.hat.visible = model.jacket.visible = model.leftSleeve.visible = model.rightSleeve.visible = model.leftPants.visible = model.rightPants.visible = false;
         super.render(s, yaw, partial, pose, buffers, light);
@@ -39,6 +40,6 @@ public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<
 
     @Override
     public ResourceLocation getTextureLocation(Survivor s) {
-        return SKINS[s.job().ordinal()];
+        return SKINS[s.job() == Survivor.Job.HELPER ? 7 + Math.floorMod(s.getUUID().hashCode(), 3) : s.job().ordinal()];
     }
 }

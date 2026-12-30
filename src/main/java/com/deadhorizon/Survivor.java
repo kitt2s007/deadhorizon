@@ -54,9 +54,12 @@ import java.util.UUID;
 
 /** Somebody still alive in the ruins. Bring them to the core and they stay, trade, give presents and do their job. */
 public class Survivor extends PathfinderMob implements Merchant {
-    public enum Job { TRADER, MEDIC, GUARD, MECHANIC, COOK, MINER, GUNSMITH }
+    public enum Job { TRADER, MEDIC, GUARD, MECHANIC, COOK, MINER, GUNSMITH, HELPER }
 
-    public static final int LOST = 0, FOLLOWING = 1, HOME = 2;
+    /** What a helper can be sent out for. */
+    public static final int FOOD = 0, TRASH = 1, BUILD = 2, ITEM = 3, REST = 4;
+
+    public static final int LOST = 0, FOLLOWING = 1, HOME = 2, GUEST = 3, LEAVING = 4, AWAY = 5;
     private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.INT);
     private static final String[] NAMES = {"Lan", "Minh", "Hạnh", "Tuấn", "Mai", "Dũng", "Thảo", "Quân", "Vy", "Khoa", "Trang", "Bảo", "Linh", "Sơn", "Ngọc", "Phúc"};
@@ -70,6 +73,20 @@ public class Survivor extends PathfinderMob implements Merchant {
     /** Rounds a guard carries, and whether the gun was a present from a player. */
     private int rounds;
     private boolean given;
+    // ---- people who answered the radio
+    /** 1 clumsy to 3 skilled; ticks until the infection wins, 0 when healthy. */
+    private int skill = 1, sick;
+    private int task = TRASH, design;
+    private ItemStack wanted = ItemStack.EMPTY;
+    /** 0 at home, 1 walking out, 2 away, 3 on the way back with what was found. */
+    private int trip;
+    private long until;
+    private final java.util.List<ItemStack> found = new java.util.ArrayList<>();
+    @Nullable
+    private BlockPos way;
+    /** The one who threw something and has not answered yet. */
+    @Nullable
+    private UUID asked;
     @Nullable
     private MerchantOffers offers;
     @Nullable
@@ -89,18 +106,18 @@ public class Survivor extends PathfinderMob implements Merchant {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, HordeZombie.class, 7F, 1.1, 1.3, z -> state() == HOME && job() != Job.GUARD && z instanceof HordeZombie h && !h.asleep()));
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, HordeZombie.class, 7F, 1.1, 1.3, z -> state() == HOME && trip == 0 && job() != Job.GUARD && z instanceof HordeZombie h && !h.asleep()));
         goalSelector.addGoal(3, new Follow());
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0) {
             @Override
             public boolean canUse() {
-                return state() == HOME && super.canUse();
+                return state() == HOME && trip == 0 && super.canUse();
             }
         });
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return state() == HOME && customer == null && super.canUse();
+                return state() == HOME && trip == 0 && customer == null && super.canUse();
             }
         });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8F));
@@ -239,7 +256,7 @@ public class Survivor extends PathfinderMob implements Merchant {
 
     private void setup() {
         if (hasCustomName()) return;
-        setJob(random.nextInt(Job.values().length));
+        setJob(random.nextInt(Job.HELPER.ordinal()));
         setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)]));
         setCustomNameVisible(true);
     }
@@ -250,6 +267,12 @@ public class Survivor extends PathfinderMob implements Merchant {
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp)) return InteractionResult.sidedSuccess(level().isClientSide);
         WorldData d = WorldData.get(sp.serverLevel());
+        if (state() == LEAVING || state() == AWAY) return InteractionResult.CONSUME;
+        if (state() == GUEST) {
+            sheet(sp, 0);
+            return InteractionResult.CONSUME;
+        }
+        if (sick > 0 && treat(sp)) return InteractionResult.CONSUME;
         if (state() != HOME) {
             boolean join = state() == LOST || !p.getUUID().equals(owner);
             owner = join ? p.getUUID() : null;
@@ -262,8 +285,13 @@ public class Survivor extends PathfinderMob implements Merchant {
         if (p.isShiftKeyDown()) {
             owner = p.getUUID();
             entityData.set(STATE, FOLLOWING);
+            trip = 0;
             clearRestriction();
             say(sp, "come");
+            return InteractionResult.CONSUME;
+        }
+        if (job() == Job.HELPER) {
+            sheet(sp, asked != null && asked.equals(sp.getUUID()) ? 2 : 1);
             return InteractionResult.CONSUME;
         }
         int day = WaveManager.day(sp.serverLevel());
@@ -299,6 +327,7 @@ public class Survivor extends PathfinderMob implements Merchant {
             case MECHANIC -> List.of(st(DeadHorizon.STEEL.get(), 3 + n * 2), st(DeadHorizon.FUEL.get(), 1 + n / 2));
             case MINER -> List.of(st(Items.COAL, 8 + n * 2), st(Items.RAW_IRON, 6 + n * 3), random.nextInt(3) == 0 ? st(Items.DIAMOND, 1 + n / 3) : st(DeadHorizon.SILVER.get(), 1 + n));
             case GUNSMITH -> List.of(st(DeadHorizon.AMMO_762.get(), 16 + n * 6), st(DeadHorizon.AMMO_12GA.get(), 12 + n * 4), random.nextInt(5) == 0 ? LootShare.randomGun(random, 1 + n / 2, 1) : st(DeadHorizon.PARTS.get(), 2 + n));
+            case HELPER -> List.of();
             case COOK -> List.of(st(Items.COOKED_BEEF, 6 + n), st(Items.BREAD, 6), random.nextInt(4) == 0 ? st(Items.GOLDEN_APPLE, 1) : st(Items.GOLDEN_CARROT, 3));
         };
     }
@@ -316,12 +345,22 @@ public class Survivor extends PathfinderMob implements Merchant {
         ServerLevel level = (ServerLevel) level();
         WorldData d = WorldData.get(level);
         if (state() == FOLLOWING && tickCount % 20 == 0 && d.core != null && DeadHorizon.isOverworld(level) && blockPosition().distSqr(d.core) < 14 * 14) arrive(level, d);
+        if (state() == GUEST || state() == LEAVING) {
+            visit(level, d);
+            return;
+        }
+        if (state() == AWAY) {
+            if (level.getGameTime() >= until) back(level, d);
+            return;
+        }
+        if (sick > 0 && fever(level)) return;
         if (state() != HOME) return;
         if (d.core == null) {
             if (camp != null) restrictTo(camp, 9);
             else clearRestriction();
             return;
         }
+        if (job() == Job.HELPER && help(level, d)) return;
         BlockPos work = job() == Job.MECHANIC ? Blueprints.site(level, d.core) : null;
         if (work != null) { // to the building site
             restrictTo(work, 12);
@@ -396,9 +435,9 @@ public class Survivor extends PathfinderMob implements Merchant {
     }
 
     private void arrive(ServerLevel level, WorldData d) {
-        int here = level.getEntitiesOfClass(Survivor.class, new AABB(d.core).inflate(48), s -> s.state() == HOME).size();
+        int here = housed(level, d);
         ServerPlayer p = leader() instanceof ServerPlayer sp ? sp : null;
-        int room = 4 + d.coreLevel * 2;
+        int room = room(d);
         if (here >= room) {
             if (p != null && tickCount % 200 == 0) p.displayClientMessage(Component.translatable("msg.deadhorizon.full_house", room), true);
             return;
@@ -450,6 +489,7 @@ public class Survivor extends PathfinderMob implements Merchant {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof Player) return false; // no friendly fire
+        if (state() == GUEST || state() == LEAVING || state() == AWAY) return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
         return super.hurt(source, state() == LOST ? 0F : amount * 0.7F);
     }
 
@@ -601,6 +641,16 @@ public class Survivor extends PathfinderMob implements Merchant {
         t.putInt("DhGift", giftDay);
         t.putInt("DhRounds", rounds);
         t.putBoolean("DhGiven", given);
+        t.putInt("DhSkill", skill);
+        t.putInt("DhSick", sick);
+        t.putInt("DhTask", task);
+        t.putInt("DhDesign", design);
+        t.putInt("DhTrip", trip);
+        t.putLong("DhUntil", until);
+        if (!wanted.isEmpty()) t.put("DhWanted", wanted.save(new CompoundTag()));
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (ItemStack s : found) l.add(s.save(new CompoundTag()));
+        t.put("DhFound", l);
         if (camp != null) t.putLong("DhCamp", camp.asLong());
         if (owner != null) t.putUUID("DhOwner", owner);
     }
@@ -613,6 +663,15 @@ public class Survivor extends PathfinderMob implements Merchant {
         giftDay = t.getInt("DhGift");
         rounds = t.getInt("DhRounds");
         given = t.getBoolean("DhGiven");
+        skill = Math.max(1, t.getInt("DhSkill"));
+        sick = t.getInt("DhSick");
+        task = t.contains("DhTask") ? t.getInt("DhTask") : TRASH;
+        design = t.getInt("DhDesign");
+        trip = t.getInt("DhTrip");
+        until = t.getLong("DhUntil");
+        if (t.contains("DhWanted")) wanted = ItemStack.of(t.getCompound("DhWanted"));
+        found.clear();
+        for (net.minecraft.nbt.Tag x : t.getList("DhFound", net.minecraft.nbt.Tag.TAG_COMPOUND)) found.add(ItemStack.of((CompoundTag) x));
         if (t.contains("DhCamp")) camp = BlockPos.of(t.getLong("DhCamp"));
         if (t.hasUUID("DhOwner")) owner = t.getUUID("DhOwner");
     }
@@ -627,8 +686,370 @@ public class Survivor extends PathfinderMob implements Merchant {
         return false;
     }
 
+    // ---------------------------------------------------------------- guests of the radio
+
+    static int room(WorldData d) {
+        return 4 + d.coreLevel * 2;
+    }
+
+    static int housed(ServerLevel level, WorldData d) {
+        return d.core == null ? 0 : level.getEntitiesOfClass(Survivor.class, new AABB(d.core).inflate(64), s -> s.isAlive() && (s.state() == HOME || s.state() == AWAY)).size();
+    }
+
+    /** Most who answer are plain people who carry things; some have a trade. */
+    void guest() {
+        setJob(random.nextInt(100) < 72 ? Job.HELPER.ordinal() : random.nextInt(Job.HELPER.ordinal()));
+        setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)]));
+        setCustomNameVisible(true);
+        skill = random.nextInt(100) < 50 ? 1 : random.nextInt(100) < 70 ? 2 : 3;
+        sick = random.nextInt(100) < 22 ? 30000 : 0;
+        setHealth(getMaxHealth() * (random.nextInt(3) == 0 ? 0.35F + random.nextFloat() * 0.4F : 1F));
+        entityData.set(STATE, GUEST);
+    }
+
+    private void sheet(ServerPlayer p, int kind) {
+        Net.to(p, new Net.Person(getId(), kind, getName().getString(), job().ordinal(), Math.round(getHealth()), Math.round(getMaxHealth()), skill, sick, task, design, kind == 2 ? getMainHandItem().copy() : wanted.copy()));
+    }
+
+    /** They wait next to the core for an answer until the evening. */
+    private void visit(ServerLevel level, WorldData d) {
+        if (d.core == null) {
+            entityData.set(STATE, LEAVING);
+        }
+        if (state() == GUEST) {
+            if (tickCount % 20 == 0 && blockPosition().distSqr(d.core) > 25) getNavigation().moveTo(d.core.getX() + 0.5, d.core.getY(), d.core.getZ() + 0.5, 1.0);
+            if (d.state != WaveManager.State.IDLE || level.getDayTime() % 24000L > 12000) farewell(level);
+            return;
+        }
+        if (until == 0) until = level.getGameTime() + 500;
+        if (tickCount % 20 == 0 && d.core != null) {
+            Vec3 v = position().subtract(Vec3.atCenterOf(d.core)).normalize().scale(16);
+            getNavigation().moveTo(getX() + v.x, getY(), getZ() + v.z, 1.0);
+        }
+        if (level.getGameTime() > until || d.core == null || blockPosition().distSqr(d.core) > 44 * 44) {
+            level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.02);
+            discard();
+        }
+    }
+
+    private void farewell(ServerLevel level) {
+        entityData.set(STATE, LEAVING);
+        until = level.getGameTime() + 500;
+        WaveManager.say(level, Component.literal(getName().getString() + ": ").withStyle(ChatFormatting.AQUA).append(Component.translatable("talk.deadhorizon.leave" + random.nextInt(3)).withStyle(ChatFormatting.WHITE)));
+    }
+
+    /** Answers from the sheet of paper on the player's screen. */
+    static void answer(ServerPlayer p, int id, int action) {
+        if (!(p.serverLevel().getEntity(id) instanceof Survivor s) || !s.isAlive() || s.distanceToSqr(p) > 100 || p.isSpectator()) return;
+        s.told(p, action);
+    }
+
+    private void told(ServerPlayer p, int action) {
+        ServerLevel level = p.serverLevel();
+        WorldData d = WorldData.get(level);
+        if (state() == GUEST) {
+            if (action == 0) farewell(level);
+            if (action != 1 || d.core == null) return;
+            if (housed(level, d) >= room(d)) {
+                p.displayClientMessage(Component.translatable("msg.deadhorizon.full_house", room(d)), true);
+                return;
+            }
+            entityData.set(STATE, HOME);
+            restrictTo(d.core, 11);
+            until = level.getGameTime() + 200;
+            d.stat(p, "saved", 1);
+            say(p, job() == Job.HELPER ? "helper" : "home");
+            p.giveExperiencePoints(40);
+            level.playSound(null, blockPosition(), ModSounds.get("core.level"), SoundSource.NEUTRAL, 1F, 1.1F);
+            WaveManager.say(level, Component.translatable("msg.deadhorizon.rescued", p.getGameProfile().getName(), getName(), Component.translatable("job.deadhorizon." + job().ordinal())).withStyle(ChatFormatting.GREEN));
+            if (sick > 0) WaveManager.say(level, Component.translatable("msg.deadhorizon.sick", getName(), sick / 1200).withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        if (state() != HOME || job() != Job.HELPER) return;
+        if (asked != null && action <= 1) {
+            ItemStack s = getMainHandItem().copy();
+            setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            asked = null;
+            if (action == 1) {
+                if (seek(s) == null) say(p, "toohard");
+                else {
+                    task = ITEM;
+                    wanted = s.copyWithCount(1);
+                    say(p, "search");
+                    ready(level);
+                }
+            } else {
+                task = TRASH;
+                say(p, "random");
+            }
+            giveBack(p, s);
+            return;
+        }
+        if (action == 10 + FOOD || action == 10 + TRASH || action == 10 + REST) {
+            task = action - 10;
+            say(p, task == FOOD ? "food" : task == TRASH ? "trash" : "rest");
+            ready(level);
+        } else if (action >= 20 && action < 20 + Blueprints.IDS.length) {
+            task = BUILD;
+            design = action - 20;
+            say(p, "build");
+            ready(level);
+        }
+    }
+
+    private void ready(ServerLevel level) {
+        if (trip == 0) until = Math.min(until, level.getGameTime() + 80);
+    }
+
+    /** Serum heals, a suppressant buys another day. */
+    private boolean treat(ServerPlayer p) {
+        ItemStack h = p.getMainHandItem();
+        boolean serum = h.is(DeadHorizon.SERUM.get());
+        if (!serum && !h.is(DeadHorizon.SUPPRESSANT.get())) return false;
+        if (!p.getAbilities().instabuild) h.shrink(1);
+        sick = serum ? 0 : sick + 24000;
+        say(p, serum ? "healed" : "better");
+        playSound(SoundEvents.HONEY_DRINK, 1F, 1.2F);
+        return true;
+    }
+
+    /** @return true when it is over */
+    private boolean fever(ServerLevel level) {
+        if (--sick > 0) {
+            if (tickCount % 30 == 0) level.sendParticles(ParticleTypes.SNEEZE, getX(), getY() + 1.6, getZ(), 2, 0.2, 0.1, 0.2, 0.01);
+            if (sick == 6000) WaveManager.say(level, Component.translatable("msg.deadhorizon.sick", getName(), sick / 1200).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        HordeZombie z = WaveManager.spawn(level, ZombieType.RUNNER, blockPosition(), 2, false);
+        if (z != null) {
+            z.setCustomName(Component.translatable("msg.deadhorizon.survivor", getName()));
+            z.setCustomNameVisible(true);
+        }
+        WaveManager.say(level, Component.translatable("msg.deadhorizon.turned", getName()).withStyle(ChatFormatting.DARK_RED));
+        for (ItemStack s : found) spawnAtLocation(s);
+        spawnAtLocation(getMainHandItem().copy());
+        discard();
+        return true;
+    }
+
+    // ---------------------------------------------------------------- errands
+
+    /** @return true while on the way, so that nothing else pulls at them */
+    private boolean help(ServerLevel level, WorldData d) {
+        long now = level.getGameTime();
+        if (trip == 0) {
+            if (asked != null) {
+                if (tickCount % 20 == 0 && now > until) { // no answer
+                    spawnAtLocation(getMainHandItem().copy()).setPickUpDelay(60);
+                    setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                    asked = null;
+                    until = now + 200;
+                }
+                return false;
+            }
+            if (!getMainHandItem().isEmpty()) { // the world was closed before the answer
+                spawnAtLocation(getMainHandItem().copy());
+                setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            }
+            if (tickCount % 10 == 0 && thrown(level)) return false;
+            if (task == REST || now < until || tickCount % 20 != 0 || d.state != WaveManager.State.IDLE || level.getDayTime() % 24000L > 10500 || getHealth() < getMaxHealth() * 0.5F) return false;
+            double a = random.nextDouble() * Math.PI * 2;
+            way = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, d.core.offset((int) (Math.cos(a) * 26), 0, (int) (Math.sin(a) * 26)));
+            trip = 1;
+            until = now + 320;
+            clearRestriction();
+            return true;
+        }
+        if (trip == 1) {
+            if (way == null) way = blockPosition().offset(12, 0, 0);
+            if (tickCount % 20 == 0) getNavigation().moveTo(way.getX() + 0.5, way.getY(), way.getZ() + 0.5, 1.15);
+            if (now < until && blockPosition().distSqr(d.core) < 22 * 22) return true;
+            level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 10, 0.3, 0.6, 0.3, 0.02);
+            hide(true);
+            trip = 2;
+            until = now + time(d);
+            return true;
+        }
+        if (tickCount % 20 == 0) getNavigation().moveTo(d.core.getX() + 0.5, d.core.getY(), d.core.getZ() + 0.5, 1.15);
+        if (now < until && blockPosition().distSqr(d.core) > 26) return true;
+        unload(level, d);
+        return false;
+    }
+
+    private void hide(boolean on) {
+        entityData.set(STATE, on ? AWAY : HOME);
+        setInvisible(on);
+        setCustomNameVisible(!on);
+        setNoGravity(on);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return state() != AWAY && super.isPickable();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return state() != AWAY && super.isPushable();
+    }
+
+    /** What was thrown at their feet is picked up, then they ask. */
+    private boolean thrown(ServerLevel level) {
+        for (net.minecraft.world.entity.item.ItemEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, getBoundingBox().inflate(2.6, 1.5, 2.6), e -> e.isAlive() && !e.getItem().isEmpty())) {
+            if (!(e.getOwner() instanceof ServerPlayer p) || p.distanceToSqr(this) > 100 || e.getAge() > 200) continue;
+            setItemSlot(EquipmentSlot.MAINHAND, e.getItem().copyWithCount(1));
+            setGuaranteedDrop(EquipmentSlot.MAINHAND);
+            e.getItem().shrink(1);
+            if (e.getItem().isEmpty()) e.discard();
+            else e.setItem(e.getItem().copy());
+            asked = p.getUUID();
+            until = level.getGameTime() + 700;
+            playSound(SoundEvents.ITEM_PICKUP, 0.7F, 1F);
+            getLookControl().setLookAt(p, 60F, 60F);
+            p.sendSystemMessage(Component.literal(getName().getString() + ": ").withStyle(ChatFormatting.AQUA).append(Component.translatable("talk.deadhorizon.ask", getMainHandItem().getHoverName()).withStyle(ChatFormatting.WHITE)));
+            sheet(p, 2);
+            return true;
+        }
+        return false;
+    }
+
+    /** How many of a thing one trip brings and how many minutes it takes; null when nobody would find it. */
+    @Nullable
+    static int[] seek(ItemStack s) {
+        Item i = s.getItem();
+        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath();
+        boolean ours = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(DeadHorizon.ID);
+        if (s.isEmpty() || i.getRarity(new ItemStack(i)) != net.minecraft.world.item.Rarity.COMMON || i instanceof GunItem || i instanceof net.minecraft.world.item.SpawnEggItem || i instanceof BackpackItem) return null;
+        for (String no : "netherite ancient_debris beacon spawner portal bedrock totem elytra trident star shulker dragon wither heart command barrier structure jigsaw reinforced sculk void ember abyss gene_core microchip perk skin_ frame robot core vault strongbox seal deep old_map disc debug light_block petrified player_head conduit budding enchanted experience_bottle".split(" ")) if (id.contains(no)) return null;
+        if (ours) {
+            if (id.startsWith("ammo_50")) return new int[]{4, 7};
+            if (id.startsWith("ammo_") || id.equals("nails") || id.equals("steel_bolt")) return new int[]{26, 4};
+            return switch (id) {
+                case "scrap" -> new int[]{20, 3};
+                case "steel_ingot" -> new int[]{5, 5};
+                case "parts" -> new int[]{3, 5};
+                case "cloth" -> new int[]{8, 3};
+                case "herb", "chemicals", "tissue" -> new int[]{3, 4};
+                case "fuel", "grenade", "bandage" -> new int[]{2, 4};
+                case "battery", "medkit", "suppressant", "silver_ingot", "cryo_cell", "saw_blade" -> new int[]{1, 6};
+                case "serum", "rare_herb" -> new int[]{1, 9};
+                case "sandbags", "barricade", "wall_wood", "spikes" -> new int[]{4, 4};
+                default -> null;
+            };
+        }
+        if (id.contains("diamond")) return id.equals("diamond") ? new int[]{1, 9} : null;
+        if (id.contains("emerald")) return id.equals("emerald") ? new int[]{2, 8} : null;
+        if (i.getMaxStackSize() == 1) return i instanceof net.minecraft.world.item.PotionItem ? null : new int[]{1, 6};
+        if (i instanceof net.minecraft.world.item.BlockItem b) {
+            float hard = b.getBlock().defaultDestroyTime();
+            if (hard < 0 || id.endsWith("_block") && (id.contains("iron") || id.contains("gold") || id.contains("copper") || id.contains("lapis") || id.contains("coal") || id.contains("redstone") || id.contains("raw_"))) return null;
+            return hard > 20 ? new int[]{3, 8} : id.contains("ore") ? new int[]{4, 6} : new int[]{24, 3};
+        }
+        if (id.contains("ingot") || id.startsWith("raw_")) return new int[]{id.contains("gold") ? 3 : 6, 5};
+        if (i.isEdible()) return new int[]{id.contains("golden") ? 2 : 6, id.contains("golden") ? 6 : 3};
+        if (id.equals("blaze_rod") || id.equals("ender_pearl") || id.equals("ghast_tear")) return new int[]{1, 9};
+        return new int[]{8, 4};
+    }
+
+    private int time(WorldData d) {
+        int[] s = task == ITEM ? seek(wanted) : null;
+        double minutes = s != null ? s[1] : task == BUILD ? 3 : task == FOOD ? 2.5 : 2;
+        return (int) (minutes * 1200 * (1.15 - 0.15 * skill) * (0.85 + random.nextDouble() * 0.3));
+    }
+
+    /** Dusty, sometimes hurt, with something in their arms. */
+    private void back(ServerLevel level, WorldData d) {
+        if (d.core == null) return;
+        found.clear();
+        gather(level, d);
+        hide(false);
+        trip = 3;
+        until = level.getGameTime() + 500;
+        int[] s = task == ITEM ? seek(wanted) : null;
+        int risk = (s == null ? 6 : 4 + s[1] * 3) - skill * 2;
+        if (random.nextInt(100) < risk) {
+            setHealth(Math.max(8F, getHealth() * 0.45F));
+            WaveManager.say(level, Component.translatable("msg.deadhorizon.hurt_trip", getName()).withStyle(ChatFormatting.GOLD));
+        }
+        if (sick == 0 && random.nextInt(100) < 3 && (s != null && s[1] > 4)) {
+            sick = 30000;
+            WaveManager.say(level, Component.translatable("msg.deadhorizon.sick", getName(), sick / 1200).withStyle(ChatFormatting.GOLD));
+        }
+    }
+
+    private void gather(ServerLevel level, WorldData d) {
+        switch (task) {
+            case FOOD -> {
+                Item[] food = {Items.BREAD, Items.APPLE, Items.COOKED_CHICKEN, Items.BAKED_POTATO, Items.CARROT, Items.COOKED_BEEF, Items.COOKED_COD, Items.PUMPKIN_PIE};
+                for (int i = 0; i < 1 + skill; i++) found.add(st(food[random.nextInt(food.length)], 2 + random.nextInt(3)));
+                if (random.nextInt(12) < skill) found.add(st(Items.GOLDEN_CARROT, 2));
+            }
+            case BUILD -> {
+                int sent = 0;
+                for (Cost c : Blueprints.cost(design, atHome(level, d, Job.MECHANIC))) {
+                    int miss = c.count() - d.countStored(c.item());
+                    if (miss <= 0 || sent >= 2 || seek(new ItemStack(c.item())) == null) continue;
+                    int[] s = seek(new ItemStack(c.item()));
+                    found.add(st(c.item(), Math.min(c.item().getMaxStackSize(), Math.min(miss, s[0] * (1 + skill)))));
+                    sent++;
+                }
+                if (sent == 0) {
+                    WaveManager.say(level, Component.literal(getName().getString() + ": ").withStyle(ChatFormatting.AQUA).append(Component.translatable("talk.deadhorizon.enough", Component.translatable("plan.deadhorizon." + Blueprints.IDS[design])).withStyle(ChatFormatting.WHITE)));
+                    task = TRASH;
+                    gather(level, d);
+                }
+            }
+            case ITEM -> {
+                int[] s = seek(wanted);
+                if (s == null) {
+                    task = TRASH;
+                    gather(level, d);
+                } else if (random.nextInt(100) < 58 + skill * 13 - s[1] * 2) found.add(new ItemStack(wanted.getItem(), Math.min(wanted.getMaxStackSize(), Math.max(1, Math.round(s[0] * (0.7F + 0.3F * skill))))));
+                else found.add(st(Items.STICK, 2)); // no luck today
+            }
+            default -> {
+                for (int i = 0; i < 2 + skill; i++) {
+                    int x = random.nextInt(100);
+                    found.add(x < 20 ? st(DeadHorizon.SCRAP.get(), 4 + random.nextInt(6)) : x < 34 ? st(DeadHorizon.CLOTH.get(), 2 + random.nextInt(3)) : x < 46 ? st(Items.COPPER_INGOT, 2 + random.nextInt(4)) : x < 58 ? st(Items.COAL, 3 + random.nextInt(4)) : x < 68 ? st(Items.IRON_INGOT, 1 + random.nextInt(3)) : x < 76 ? st(Items.GUNPOWDER, 1 + random.nextInt(3)) : x < 83 ? st(DeadHorizon.CHEMICALS.get(), 1) : x < 89 ? st(Items.LEATHER, 1 + random.nextInt(2)) : x < 94 ? st(Items.REDSTONE, 3) : x < 98 ? st(DeadHorizon.PARTS.get(), 1) : st(DeadHorizon.BATTERY.get(), 1));
+                }
+            }
+        }
+    }
+
+    private void unload(ServerLevel level, WorldData d) {
+        trip = 0;
+        until = level.getGameTime() + 500 + random.nextInt(500);
+        restrictTo(d.core, 11);
+        if (found.isEmpty()) return;
+        net.minecraft.network.chat.MutableComponent list = Component.empty();
+        boolean nothing = task == ITEM && !wanted.isEmpty() && found.stream().noneMatch(s -> s.is(wanted.getItem()));
+        for (ItemStack s : found) {
+            if (!list.getSiblings().isEmpty()) list.append(", ");
+            list.append(s.getCount() + " ").append(s.getHoverName());
+            ItemStack left = d.storage.addItem(s);
+            if (!left.isEmpty()) spawnAtLocation(left);
+        }
+        found.clear();
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.8, getZ(), 6, 0.3, 0.2, 0.3, 0);
+        playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1F, 1F);
+        Component c = nothing ? Component.translatable("msg.deadhorizon.trip_none", getName(), wanted.getHoverName()).withStyle(ChatFormatting.GRAY) : Component.translatable("msg.deadhorizon.trip_back", getName(), list).withStyle(ChatFormatting.GREEN);
+        for (ServerPlayer p : level.players()) if (p.blockPosition().distSqr(d.core) < 64 * 64) p.displayClientMessage(c, task != ITEM);
+    }
+
+    /** For tests: how they are and what they are doing. */
+    String describe() {
+        return getName().getString() + " job " + job() + " state " + state() + " task " + task + " trip " + trip + " wait " + (until - level().getGameTime()) + " skill " + skill + " sick " + sick + " hp " + Math.round(getHealth()) + " wants " + wanted.getItem() + " asked " + (asked != null) + "; ";
+    }
+
+    /** For tests: whoever is away comes back now. */
+    void rush() {
+        until = Math.min(until, level().getGameTime() + 5);
+    }
+
     /** Zombies hunt everyone who left their hiding place. */
     static boolean prey(LivingEntity e) {
-        return e instanceof Survivor s && s.state() != LOST;
+        return e instanceof Survivor s && (s.state() == HOME || s.state() == FOLLOWING);
     }
 }

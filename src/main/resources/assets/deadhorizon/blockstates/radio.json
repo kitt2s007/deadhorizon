@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deadhorizon:block/radio"},"facing=east":{"model":"deadhorizon:block/radio","y":90},"facing=south":{"model":"deadhorizon:block/radio","y":180},"facing=west":{"model":"deadhorizon:block/radio","y":270}}}

@@ -61,6 +61,14 @@ public final class Sets {
     public static void hurt(LivingHurtEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getSource().getEntity() instanceof LivingEntity by) || !(by instanceof Enemy)) return;
         e.setAmount(e.getAmount() * (1 - guard(p)));
+        int grit = Ench.worn(p, Ench.GRIT);
+        if (grit > 0 && p.getHealth() < p.getMaxHealth() * 0.4F) e.setAmount(e.getAmount() * (1 - Math.min(0.4F, grit * 0.04F)));
+        int repel = Ench.worn(p, Ench.REPEL);
+        if (repel > 0 && e.getSource().getDirectEntity() == by && p.getRandom().nextInt(100) < repel * 8 && !(by instanceof HordeZombie z && z.kind.giant())) {
+            by.setDeltaMovement(by.position().subtract(p.position()).normalize().scale(by instanceof HordeZombie z && z.kind.heavy() ? 0.7 : 1.5).add(0, 0.45, 0));
+            by.hurtMarked = true;
+            p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 0.7F);
+        }
         if (busy || e.getSource().getDirectEntity() != by) return;
         busy = true;
         try {
@@ -78,6 +86,14 @@ public final class Sets {
         } finally {
             busy = false;
         }
+    }
+
+    /** Pockets that fill themselves. */
+    @SubscribeEvent
+    public static void loot(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof HordeZombie z) || !(e.getSource().getEntity() instanceof ServerPlayer p) || !(p.getMainHandItem().getItem() instanceof GunItem g)) return;
+        int n = Ench.worn(p, Ench.SCAVENGE);
+        if (n > 0 && p.getRandom().nextInt(100) < Math.min(40, n * 4)) z.spawnAtLocation(new ItemStack(g.gun.ammo.get(), g.gun.perItem() > 1 || g.gun.tier == 4 ? 1 : 4 + p.getRandom().nextInt(5)));
     }
 
     @SubscribeEvent
