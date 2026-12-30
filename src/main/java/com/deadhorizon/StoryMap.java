@@ -39,6 +39,7 @@ final class StoryMap {
         ChunkGenerator gen = level.getChunkSource().getGenerator();
         var state = level.getChunkSource().randomState();
         RandomSource r = level.random;
+        long begun = System.currentTimeMillis();
         BlockPos best = null;
         double score = Double.MAX_VALUE;
         int span = "town airport station7 mall base3 campus red_tower".contains(name) ? 90 : 40;
@@ -47,8 +48,8 @@ final class StoryMap {
             double a = turn + i * 2.399963, d = near + (far - near) * (i % 12) / 12.0 + (i / 12) * (far - near) * 0.8;
             int x = from.getX() + (int) (Math.cos(a) * d) & ~15, z = from.getZ() + (int) (Math.sin(a) * d) & ~15;
             int low = 999, high = -999;
-            for (int dx = -span; dx <= span; dx += Math.max(16, span / 2))
-                for (int dz = -span; dz <= span; dz += Math.max(16, span / 2)) {
+            for (int dx = -span; dx <= span; dx += span)
+                for (int dz = -span; dz <= span; dz += span) {
                     int h = gen.getBaseHeight(x + dx, z + dz, Heightmap.Types.WORLD_SURFACE_WG, level, state);
                     low = Math.min(low, h);
                     high = Math.max(high, h);
@@ -59,12 +60,16 @@ final class StoryMap {
                 score = v;
                 best = new BlockPos(x, 0, z);
             }
+            if (score < 24 + d * 0.06) break; // good enough
         }
+        long found = System.currentTimeMillis();
         ChunkPos at = new ChunkPos(best);
         StructureStart start = s.generate(level.registryAccess(), gen, gen.getBiomeSource(), state, level.getStructureManager(), r.nextLong(), at, 0, level, b -> true);
         if (!start.isValid()) return null;
         BoundingBox box = real(start);
         load(level, box);
+        long loaded = System.currentTimeMillis();
+        com.mojang.logging.LogUtils.getLogger().info("Story: {} searched {} ms, loaded {} ms", name, found - begun, loaded - found);
         level(level, box, box.minY() + DEPTH.getOrDefault(name, 0));
         ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).forEach(c ->
                 start.placeInChunk(level, level.structureManager(), gen, r, new BoundingBox(c.getMinBlockX(), level.getMinBuildHeight(), c.getMinBlockZ(), c.getMaxBlockX(), level.getMaxBuildHeight(), c.getMaxBlockZ()), c));
