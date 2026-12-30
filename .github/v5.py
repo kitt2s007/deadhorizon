@@ -11,11 +11,16 @@ def hold(item): q(f"item replace entity Tester weapon.mainhand with {item}"); ti
 def num(r):
     m = re.findall(r"(-?\d+\.?\d*)[bdfsL]?\"?$", r.strip()); return float(m[-1]) if m else None
 def clear(): q("kill @e[type=!player]"); time.sleep(.2); q("kill @e[type=item]")
+def flat():
+    run("execute positioned 40 0 40 positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~"); time.sleep(8); run("execute positioned 40 0 40 positioned over motion_blocking_no_leaves run tp Tester ~ ~1 ~", 1)
+    q("execute at Tester run fill ~-9 ~ ~-9 ~9 ~14 ~9 air"); q("execute at Tester run fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 grass_block"); q("execute at Tester run fill ~-9 ~-4 ~-9 ~9 ~-2 ~9 dirt"); run("execute as Tester at @s run tp @s ~ ~ ~ 0 50", 1.5)
+def core():
+    flat(); key("1"); hold("deadhorizon:core"); click(3); time.sleep(1); print("core here", q("execute at Tester run fill ~-4 ~-1 ~-4 ~4 ~2 ~4 deadhorizon:core replace deadhorizon:core"))
 sh("xdotool mousemove 640 360")
 if "a" in PART:
     run("gamemode survival Tester"); arena(); run("effect give Tester resistance 99999 1 true"); run("effect give Tester saturation 99999 1 true"); run("clear Tester")
     key("1")
-    for g, ammo in [("p9_ranger", 15), ("r44_judge", 6), ("nail_gun", 32), ("sawed_off", 2), ("twin_wasp", 64), ("acid_gun", 12), ("disc_gun", 6), ("cryo_gun", 150), ("laser_rifle", 180), ("void_rail", 6)]:
+    for g, ammo in [("p9_ranger", 15), ("p9_ranger", 15), ("r44_judge", 6), ("nail_gun", 32), ("sawed_off", 2), ("twin_wasp", 64), ("acid_gun", 12), ("disc_gun", 6), ("cryo_gun", 150), ("laser_rifle", 180), ("void_rail", 6)]:
         clear(); run("tp Tester 0.5 201 0.5 0 3", .3)
         for dx in (0, 1.4, -1.4): q(f"summon deadhorizon:walker {0.5+dx} 201 6.5 {{NoAI:1b,Tags:[t]}}")
         hold(f"deadhorizon:{g}{{Ammo:{ammo},Skin:\"eclipse\"}}"); time.sleep(.6)
@@ -72,8 +77,7 @@ if "a" in PART:
         key("Escape"); time.sleep(.4); sh("xdotool mousemove 640 360")
     q("setblock 0 202 2 air"); key("k"); time.sleep(1.5); shot("ui_recipes", 72); key("Escape"); key("Escape"); shot("ui_menu", 65); key("Escape"); key("o"); time.sleep(1); shot("ui_options", 68); key("Escape")
 if "b" in PART:
-    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("give Tester deadhorizon:core"); run("time set 6000")
-    key("1"); hold("deadhorizon:core"); run("execute as Tester at @s run tp @s ~ ~ ~ 0 55", .6); click(3); time.sleep(1); st = run("deadhorizon status"); 
+    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("time set 6000"); core(); st = run("deadhorizon status"); 
     if "core level" not in st or "state" not in st: print("??")
     run("deadhorizon corelevel 3"); shot("core_placed", 60, "820x")
     run("gamerule doDaylightCycle true"); run("time set 12990"); time.sleep(3); st = run("deadhorizon status"); ok_("night starts", "round 1" in st, st)
@@ -102,14 +106,14 @@ if "b" in PART:
     by(2); hold("deadhorizon:laser_rifle{Ammo:50}"); click(3); time.sleep(.6); r = q("data get entity @e[tag=p2,limit=1] HandItems"); ok_("guard takes gun", "laser_rifle" in r, r[:200])
     hold("deadhorizon:battery 5"); click(3); time.sleep(.5); r = q("data get entity @e[tag=p2,limit=1] DhRounds"); ok_("guard takes ammo", (num(r) or 0) >= 300, r)
     hold("deadhorizon:ironclad_chestplate"); click(3); time.sleep(.5); r = q("data get entity @e[tag=p2,limit=1] ArmorItems"); ok_("guard wears armour", "ironclad" in r, r[:200]); shot("guard", 72)
-    q("tag @e[tag=p2] add gd"); q(f"summon deadhorizon:walker {px} {py} {pz+12} {{Tags:[z]}}"); time.sleep(6); r = q("data get entity @e[tag=p2,limit=1] DhRounds"); print("guard rounds after fight", r, q("execute if entity @e[tag=z]"))
+    q("tag @e[tag=p2] add gd"); q(f"summon deadhorizon:walker {px} {py} {pz+8} {{Tags:[z]}}"); time.sleep(6); r = q("data get entity @e[tag=p2,limit=1] DhRounds"); print("guard rounds after fight", r, q("execute if entity @e[tag=z]"))
     for j in range(7): q(f"data merge entity @e[tag=p{j},limit=1] {{NoAI:0b}}")
     hold("air"); q("effect give Tester night_vision 9999 0 true")
     # the treasure box
     run("kill @e[type=!player]"); q(f"setblock {int(px)} {int(py)} {int(pz)+2} deadhorizon:strongbox"); run(f"tp Tester {px} {py} {pz} 0 30", .8); click(3); time.sleep(2); shot("strongbox", 72); r = q("execute if entity @e[nbt={DhElite:1b}]"); ok_("keeper wakes", "passed" in r, r)
     q("kill @e[type=!player,type=!item]"); time.sleep(3); r = q("execute if entity @e[type=item]"); ok_("box opens", "count" in r, r); shot("treasure", 72)
 if "c" in PART:
-    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("give Tester deadhorizon:core"); key("1"); hold("deadhorizon:core"); run("execute as Tester at @s run tp @s ~ ~ ~ 0 55", .6); click(3); time.sleep(1); run("deadhorizon corelevel 5")
+    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); core(); run("deadhorizon corelevel 5")
     arena("grass_block"); hold("deadhorizon:architect_book"); run("tp Tester 0.5 201 0.5 0 -40", .8); click(3); time.sleep(1.5); shot("book", 76); sh("xdotool mousemove 400 430 click 1"); time.sleep(1); shot("book2", 72); key("Escape")
     ids = ["cabin", "wall", "gate", "tower", "store", "house", "farm", "bunker", "nest", "fort"]
     for i, n_ in enumerate(ids):
