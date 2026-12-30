@@ -90,7 +90,7 @@ public final class Endgame {
         return r;
     }
 
-    private static void record(int night, boolean won) {
+    static void record(int night, boolean won) {
         Properties r = load();
         r.setProperty("best_night", String.valueOf(Math.max(night, Integer.parseInt(r.getProperty("best_night", "0")))));
         if (won) r.setProperty("wins", String.valueOf(Integer.parseInt(r.getProperty("wins", "0")) + 1));

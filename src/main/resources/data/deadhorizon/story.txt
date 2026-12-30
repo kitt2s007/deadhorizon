@@ -1,0 +1,610 @@
+# Dead Horizon story. "name: text" is a line, "@" a command, "?var=value " makes a line conditional.
+
+== 1 | Tỉnh Dậy | Bệnh viện trung tâm, ngày thứ 47
+@tier 1
+@fade 1
+@time 23200
+@site hospital
+@warp in
+@save
+@npc mai near cower
+@npc hanh near stay
+@scene mai
+@snd heartbeat
+: Bốn mươi bảy ngày trước, còi báo động vang lên khắp thành phố.
+: Người ta bảo chỉ là một đợt cúm. Rồi người chết bắt đầu đứng dậy.
+@fade 0
+mai: Chị Hạnh ơi! Hai chú này động đậy rồi! Hay là... thành zombie rồi?
+kiet: Ư... đầu tao như bị xe tông. ddbcd? Mày còn sống không?
+db: Còn. Mà ước gì không, giường bệnh cứng quá.
+hanh: Đừng ngồi dậy vội. Hai anh hôn mê hơn một tháng rồi. Tôi là Hạnh, y tá cuối cùng ở đây.
+kiet: Tôi là kietvu. Còn thằng này là ddbcd.
+mai: Đê đê bê cê đê? Tên gì mà kỳ vậy chú?
+db: Chuyện dài lắm nhóc. Gọi sao cũng được, miễn đừng gọi là bữa tối.
+hanh: Em ấy là Mai. Nghe tiếng dưới sảnh không? Bọn nó phá được cửa rồi.
+@scene off
+@give p9_ranger 1
+@give ammo_9mm 64
+@give bandage 3
+@give cooked_beef 8
+hanh: Súng của bảo vệ để lại. Bắn vào đầu, và đừng để bị cắn.
+@fight Dọn sạch hành lang bệnh viện | walker*6 runner*2
+kiet: Mới tỉnh mà đã phải tập thể dục rồi.
+@find 3 medkit | Tìm thuốc men trong bệnh viện
+@give medkit 2
+hanh: Đủ thuốc rồi. Cửa sau dùng khóa điện, phải bật máy phát ở hai đầu cùng lúc.
+@pads 14 | Mỗi người đứng một máy phát để mở cửa sau | walker*4 runner*2
+@snd siren
+mai: Cái còi... Nó gọi bọn nó tới đó!
+@mode mai follow
+@mode hanh follow
+@hold 50 | Cầm cự tới khi cửa mở hẳn | walker*3 runner*2
+@boss butcher 0.08 | Hạ tên Đồ Tể chặn cửa
+@scene mai
+db: Cái thằng đó... cầm móc hàng thịt. Ngày xưa nó làm nghề gì vậy?
+hanh: Bếp trưởng căng tin. Hồi còn sống nó cũng khó tính vậy.
+kiet: Khoan. Mai, tay em kìa. Vết cắn đó bao lâu rồi?
+mai: Dạ... ba tuần.
+db: Ba tuần? Người ta chỉ trụ được một ngày là cùng.
+hanh: Em ấy miễn nhiễm. Tôi trốn ở đây là để giấu em ấy. Ai biết cũng sẽ muốn bắt em ấy đi.
+mai: Mẹ em làm bác sĩ. Mẹ bảo mẹ đi chế thuốc rồi về đón em. Mẹ chưa về.
+kiet: Vậy tụi mình đi tìm mẹ em. Hứa luôn.
+@scene off
+
+== 2 | Con Đường Chết | Xa lộ phía ngoài thành phố
+@site gas_station
+@give motorbike 1
+@give fuel 6
+hanh: Có trạm xăng bỏ hoang phía trước. Xe này chở được hai người, đổ đầy bình rồi hãy chạy xa.
+@go 26 | Tới trạm xăng bỏ hoang
+@save
+@npc tuan site cower
+@fight Cứu người đang kêu trong trạm xăng | runner*5 walker*5 bomber*1
+@talk tuan | Nói chuyện với người lạ
+@scene tuan
+tuan: Trời ơi, người thật! Tôi tưởng tối nay tôi thành món nhậu rồi chứ!
+kiet: Ông làm gì một mình ở đây?
+tuan: Tuấn, thợ máy. Trại Bình Minh sai tôi đi kiếm xăng. Bốn thằng đi, còn mình tôi.
+db: Trại Bình Minh?
+tuan: Có tường, có cơm, có cả nhà vệ sinh. Đại úy Sơn lo hết. Đưa tôi về, tôi nói giúp cho một tiếng.
+hanh: Có trẻ con ở đó không?
+tuan: Có chứ. Còn có con chó nữa, mà đừng hỏi nó ngủ với ai. Ngủ với tôi.
+@scene off
+@find 4 fuel | Gom đủ can xăng quanh trạm
+@time 13500
+tuan: Chết rồi, trời tối. Giờ mà nổ máy là gọi cả xa lộ dậy. Phải trụ tới sáng!
+@zone 45 | Giữ chỗ bơm xăng, đừng rời vị trí | walker*4 runner*3
+@hold 60 | Trụ qua đợt tấn công cuối | runner*4 walker*3 leaper*1
+@time 23500
+@mode tuan follow
+@scene tuan
+tuan: Sáng rồi! Tôi sống rồi! Mẹ ơi con sống rồi!
+db: Ông khóc hả?
+tuan: Xăng bay vào mắt. Đi thôi, trại ở hướng này.
+@scene off
+@give ammo_9mm 64
+@give fuel 6
+
+== 3 | Trại Bình Minh | Nơi cuối cùng còn thắp đèn
+@site refugee_center
+@go 30 | Theo Tuấn về trại Bình Minh
+@save
+@clear 60
+@remember camp
+@npc son site stay
+@npc quan near stay
+@mode hanh stay
+@mode mai stay
+@mode tuan stay
+@folk 3
+@scene son
+son: Đứng yên. Tuấn, mấy người này là ai?
+tuan: Dạ, ân nhân của em đó đại úy. Bắn zombie như bắn chim.
+son: Tôi là Sơn, giữ trại này. Quy tắc có một thôi: ai bị cắn thì không được vào.
+son: Con bé kia. Sao nó che tay?
+@choice secret | Mai đang giấu vết cắn. Hai bạn nói gì với đại úy Sơn? | Nói thật: em ấy miễn nhiễm | Nói dối: em ấy bị ngã
+?secret=1 kiet: Em ấy bị cắn ba tuần rồi mà không sao. Em ấy miễn nhiễm.
+?secret=1 son: ...Ba tuần. Trời đất. Cậu dám nói thật thì tôi cũng dám tin. Chuyện này chỉ mấy người ở đây biết.
+?secret=1 quan: Miễn nhiễm? Thật luôn hả đại úy?
+?secret=2 db: Em ấy té cầu thang thôi. Con nít mà.
+?secret=2 son: Hừm. Nhìn cậu nói dối dở lắm. Nhưng tôi để mắt tới đó.
+?secret=2 quan: Vết đó đâu giống té cầu thang...
+son: Thằng nhóc này là Quân, lính của tôi. Còn trẻ nhưng bắn được.
+quan: Hai anh ở bệnh viện mà ra được hả? Kể em nghe với!
+@scene off
+@give a5_sentinel 1
+@give ammo_556 64
+son: Muốn ở lại thì phải góp sức. Tường phía ngoài đang bị bu kín. Dọn giúp tôi.
+@fight Dọn zombie quanh tường trại | walker*7 runner*5 armored*2
+@talk son | Báo lại với đại úy Sơn
+son: Được việc. Người trong trại có bán đồ và mỗi ngày tặng quà đó, ghé họ đi rồi nghỉ một chút.
+@rest
+
+== 4 | Bữa Cơm Của Trại | Siêu thị phía đông
+@time 1000
+@scene son
+son: Trại còn hai ngày gạo. Có cái siêu thị chưa ai dám vào.
+quan: Em đi với! Em chưa bao giờ được đi với người giỏi.
+son: Quân, mày đi thì nghe lời hai anh. Mất mày là tao mất mặt với mẹ mày.
+@scene off
+@mode quan follow
+@site supermarket
+@go 24 | Tới siêu thị cùng Quân
+@save
+@fight Dọn khu mua sắm | walker*8 swarmer*3 bomber*2
+@find 5 bread | Gom thức ăn trên kệ
+@npc cu deep cower
+@talk cu | Có tiếng động trong kho
+@scene cu
+cu: Đừng bắn... Tôi già rồi, chẳng ngon đâu.
+db: Ông trốn trong này bao lâu rồi?
+cu: Từ đầu. Bà nhà tôi bệnh, nằm trong góc kia. Chỗ gạo này là tất cả những gì chúng tôi có.
+quan: Anh ơi... trại mình có hơn ba chục người đang đói.
+@choice food | Ông cụ giữ chỗ gạo cuối cùng. Làm sao đây? | Mời ông bà về trại, để gạo lại cho họ | Lấy gạo về cho cả trại
+?food=1 kiet: Ông bà về với tụi con. Gạo ông giữ, tụi con kiếm chỗ khác.
+?food=1 cu: Cảm ơn... Tôi từng làm thợ khắc đá. Có ngày tôi sẽ trả ơn hai cậu.
+?food=2 kiet: Con xin lỗi ông. Ba chục người đang chờ.
+?food=2 cu: Tôi hiểu. Lấy đi. Nhớ mặt tôi là được.
+?food=2 quan: ...Em không ngủ được tối nay đâu anh.
+@scene off
+@hold 55 | Bọn nó nghe thấy rồi! Giữ cửa siêu thị | runner*4 swarmer*2 walker*2
+?food=1 @gone cu
+?food=2 @gone cu
+@give golden_carrot 12
+@give ammo_556 64
+@recall camp
+@fade 1
+: Chiều hôm đó, lần đầu tiên sau nhiều tuần, cả trại có cơm nóng.
+@warp edge
+@mode quan stay
+@save
+@rest
+@fade 0
+
+== 5 | Tiếng Nói Trong Đài | Trạm phát sóng trên đồi
+@time 2000
+@scene tuan
+tuan: Nghe này! Cái đài cũ vừa rè rè. Có người gọi, mà sóng yếu quá.
+son: Trạm radio trên đồi còn ăng ten. Bật được nó thì nghe rõ.
+hanh: Nếu là bác sĩ, biết đâu người đó biết mẹ Mai.
+@scene off
+@site radio_station
+@go 24 | Tới trạm radio
+@save
+@fight Dọn trạm radio | runner*6 screamer*2 spitter*2
+@pads 18 | Hai người cùng giữ hai cầu dao ăng ten | runner*4 spitter*1
+@find 2 battery | Tìm pin cho máy phát sóng
+@scene
+@snd ping
+khai: ...Có ai nghe không? Đây là tiến sĩ Khải, phòng thí nghiệm Chân Trời. Xin trả lời.
+kiet: Nghe rõ. Tụi tôi là kietvu với ddbcd, trại Bình Minh.
+khai: Tạ ơn trời. Tôi đang bị kẹt dưới phòng thí nghiệm. Tôi gần chế được thuốc giải.
+db: Ông có quen bác sĩ Lan không? Con gái cô ấy đang ở với tụi tôi.
+khai: ...Lan. Có. Cô ấy là người giỏi nhất ở đây. Con bé... có bị cắn chưa?
+@choice trust | Tiến sĩ Khải hỏi về Mai. | Kể cho ông ta: em ấy miễn nhiễm | Giữ kín, chưa tin người này
+?trust=1 kiet: Bị cắn rồi mà không sao. Em ấy miễn nhiễm.
+?trust=1 khai: Miễn nhiễm... Tuyệt vời. Giữ con bé thật kỹ. Tôi sẽ gửi tọa độ.
+?trust=2 db: Con bé khỏe. Ông hỏi làm gì?
+?trust=2 khai: Không có gì. Tò mò thôi. Tôi sẽ gửi tọa độ.
+@snd siren.wail
+khai: Cẩn thận. Tín hiệu vừa rồi, bọn chúng cũng nghe được.
+@scene off
+@boss siren 0.12 | Hạ Kẻ Khóc Than bị tiếng đài gọi tới
+db: Tao mà nghe tiếng hét đó lần nữa là tao tự điếc luôn.
+@give w14_warden 1
+@give ammo_762 48
+@give perk_chip 1
+
+== 6 | Bầy Quạ | Nhà tù cũ
+@recall camp
+@fade 1
+: Khi hai người về tới nơi, cổng trại đã đổ.
+@warp edge
+@save
+@gone tuan
+@gone hanh
+@npc quan site stay
+@npc son near stay
+@npc mai near stay
+@fade 0
+@scene son
+son: Bọn cướp Bầy Quạ. Chúng tới lúc hai cậu đi. Lấy hết đạn, bắt Tuấn với Hạnh.
+mai: Chị Hạnh giấu em dưới sàn... Chị ấy không kêu một tiếng nào.
+quan: Em... em xin lỗi. Em gác cổng mà không kịp báo.
+db: Không phải lỗi mày. Chúng ở đâu?
+son: Nhà tù cũ. Tên cầm đầu là Hắc. Hắn không phải zombie, hắn tệ hơn.
+@scene off
+@give grenade 4
+@give ammo_556 64
+@site prison
+@go 34 | Tới nhà tù của Bầy Quạ
+@save
+kiet: Người với nhau mà phải bắn nhau. Hết nói nổi.
+@raid Hạ lính canh vòng ngoài | 5
+@raid Dọn khu nhà giam | 6
+@scene
+@snd siren
+hac: Khách quý tới nhà mà không gọi trước. Tao có trò này vui lắm.
+hac: Con y tá ở khu đông. Thằng thợ máy ở khu tây. Tao thả zombie vào cả hai rồi.
+hac: Chạy nhanh lên. Chỉ kịp một đứa thôi.
+@choice save | Chỉ cứu kịp MỘT người. Chọn ai? | Chị Hạnh | Anh Tuấn
+@scene off
+?save=1 @npc hanh deep cower
+?save=2 @npc tuan deep cower
+?save=1 @protect hanh 45 | Bảo vệ chị Hạnh | runner*4 walker*3
+?save=2 @protect tuan 45 | Bảo vệ anh Tuấn | runner*4 walker*3
+?save=1 @scene hanh
+?save=2 @scene tuan
+?save=1 hanh: Tuấn đâu? Anh ấy đâu rồi?
+?save=1 kiet: ...Tụi tôi không kịp.
+?save=1 hanh: Anh ấy cứ hát suốt trong phòng giam để tôi khỏi sợ. Đến lúc không nghe hát nữa thì tôi biết.
+?save=2 tuan: Chị Hạnh... Chị ấy la to để bọn nó dồn hết về phía chị ấy. Để tôi thở được.
+?save=2 db: Ông không có lỗi.
+?save=2 tuan: Từ giờ tôi không đùa nữa đâu. Chắc vậy.
+kiet: Hắc. Hôm nay mày hết đường.
+@scene off
+?save=1 @mode hanh follow
+?save=2 @mode tuan follow
+@duel hac 320 | Hạ gục thủ lĩnh Hắc
+@npc hac near cower
+@scene hac
+hac: Khụ... Được rồi. Bắn đi. Đằng nào thế giới này cũng xong.
+@choice hac | Hắc đang nằm dưới chân hai bạn. | Tha mạng, bắt hắn nợ một ân tình | Để hắn lại cho zombie
+?hac=1 db: Tao không giống mày. Cút đi. Và nhớ là mày nợ tụi tao một mạng.
+?hac=1 hac: ...Ngu thật. Nhưng tao nhớ mặt tụi mày rồi.
+?hac=2 kiet: Mày thả zombie vào người ta. Giờ tới lượt mày.
+?hac=2 hac: Haha... Vậy là tụi mày cũng thành Bầy Quạ rồi đó.
+@scene off
+@gone hac
+@give v9_wasp 1
+@give ammo_9mm 64
+@give steel_ingot 16
+
+== 7 | Đêm Dài Nhất | Trại Bình Minh, nửa đêm
+@tier 2
+@recall camp
+@fade 1
+: Đêm đó cả trại đốt một ngọn nến. Không ai nói gì.
+@time 14000
+@warp edge
+@save
+?save=1 @mode hanh stay
+?save=2 @mode tuan stay
+@npc quan near stay
+@npc son near stay
+@npc mai near stay
+@fade 0
+@scene quan
+quan: Anh kietvu. Anh ddbcd. Em phải nói cái này trước khi hèn trở lại.
+quan: Cổng trại hôm đó... là em mở.
+son: Mày nói cái gì?
+quan: Bầy Quạ giữ em gái em. Chúng nói mở cổng thì chúng thả. Chúng nói dối. Em gái em chết lâu rồi.
+db: Mày biết có người chết vì chuyện đó không?
+quan: Em biết. Đêm nào em cũng biết.
+@choice quan | Quân đã phản bội trại. Hai bạn quyết định sao? | Tha thứ, cho nó cơ hội sửa sai | Đuổi nó khỏi trại
+?quan=1 kiet: Mày còn sống thì còn sửa được. Cầm súng lên, đứng cạnh tao.
+?quan=1 quan: ...Dạ. Lần này em không chạy.
+?quan=2 db: Đi đi, Quân. Tao không nhìn mặt mày được.
+?quan=2 quan: Em hiểu. Em để hết đạn lại. Hai anh giữ Mai giùm em.
+@scene off
+?quan=2 @gone quan
+?quan=1 @mode quan follow
+@snd siren
+son: Báo động! Cổng chưa sửa xong mà cả bầy đang tới! Mọi người vào vị trí!
+@give ammo_556 64
+@give molotov 4
+@give sandbags 12
+@hold 60 | Giữ trại: đợt 1 | walker*4 runner*3 armored*1
+@protect mai 60 | Đợt 2: bảo vệ Mai | runner*4 leaper*2 swarmer*2
+@hold 60 | Đợt 3: đừng để chúng tràn vào | runner*4 armored*2 digger*1 healer*1
+@boss colossus 0.06 | Hạ Khổng Lồ trước khi trời sáng
+@time 23500
+@scene son
+son: Trời sáng rồi. Trại còn đứng. Người cũng còn đứng.
+mai: Chú Sơn chảy máu kìa!
+son: Xước thôi. Gạch rơi trúng.
+khai: Trại Bình Minh, Khải đây. Tọa độ là ga tàu ngầm cũ. Đi theo đường hầm sẽ tới chỗ tôi.
+khai: Nhớ đưa con bé theo. Không có máu của nó thì không có thuốc.
+db: Khoan. Sao ông ta biết là cần máu của Mai?
+?trust=1 kiet: Tao lỡ kể cho ổng rồi còn gì.
+?trust=2 kiet: Tụi mình đâu có kể. Mày cũng thấy lạ đúng không?
+son: Lạ hay không thì cũng chỉ có đường đó. Tôi đi với hai cậu.
+@scene off
+@give lr7_longshot 1
+@give ammo_762 40
+@rest
+
+== 8 | Đường Hầm | Ga tàu ngầm số 9
+@time 3000
+@mode son follow
+@mode mai follow
+@give flashlight 1
+@site subway
+@go 24 | Tới ga tàu ngầm cùng Sơn và Mai
+@save
+mai: Tối quá... Em nắm áo chú được không?
+db: Nắm đi. Nhưng đừng bóp cò giùm chú.
+@fight Dọn sân ga | swarmer*8 runner*3 leaper*2
+@pads 16 | Cùng gạt hai cần bẻ ghi để mở đường tàu | swarmer*4 leaper*1
+@find 3 note | Tìm dấu vết của mẹ Mai
+@scene mai
+mai: Chữ của mẹ em! "Gửi Mai. Nếu con đọc được, đừng tin người đàn ông có giọng nói dịu dàng."
+kiet: Giọng nói dịu dàng...
+db: Khải.
+mai: "Ông ta không bị kẹt. Ông ta khóa mẹ lại. Mẹ yêu con nhiều hơn cả bầu trời."
+son: Thằng khốn đó đang chờ mình dẫn con bé tới tận cửa.
+kiet: Thì mình tới. Nhưng không phải để xin thuốc.
+@scene off
+@hold 60 | Đường hầm sập! Chặn chúng lại | swarmer*4 runner*3 toxic*1
+@boss broodmother 0.13 | Hạ Mẹ Bầy đang làm tổ trong đường hầm
+@give pump_12 1
+@give ammo_12ga 48
+
+== 9 | Sự Thật Dưới Lòng Đất | Phòng thí nghiệm Chân Trời
+@tier 3
+@site lab
+@go 24 | Tìm lối vào phòng thí nghiệm Chân Trời
+@save
+@fight Dọn khu cách ly | armored*4 toxic*2 healer*2 runner*4
+@find 4 microchip | Mở hồ sơ mật của Khải
+@scene
+: Hồ sơ số 1: Dự án Chân Trời. Mục tiêu: khiến con người không thể chết.
+: Hồ sơ số 7: Mẫu thử đã trốn vào hệ thống nước thành phố. Tôi quyết định không báo cho ai.
+: Hồ sơ số 12: Lan đe dọa tố cáo. Tôi đã tiêm cho cô ấy liều đầu tiên. Con gái cô ấy cũng mang gen này.
+db: Ổng không đi chế thuốc giải. Ổng là người gây ra dịch.
+khai: Chính xác. Và giờ các cậu đã mang tới mảnh cuối cùng. Cảm ơn nhé.
+mai: Mẹ em đâu? Trả mẹ em đây!
+khai: Mẹ cháu ở ngay sau cánh cửa đó. Cứ ra chào mẹ đi.
+@snd patient_zero.ambient
+mai: ...Mẹ?
+@scene off
+@boss patient_zero 0.06 | Bệnh nhân số 0
+@npc lan near cower
+@scene lan
+lan: Mai... Con lớn quá rồi...
+mai: Mẹ ơi! Mẹ nhận ra con hả? Mẹ đứng dậy đi, có chú kietvu với chú ddbcd giúp mẹ!
+lan: Mẹ không còn nhiều thời gian. Nghe mẹ. Thuốc cần ba thứ: vài giọt máu của con...
+lan: ...Lõi Than Hồng ở thế giới lửa, và Lõi Hư Không ở nơi tận cùng. Khải mở cổng tới đó rồi.
+kiet: Cô Lan. Tụi tôi sẽ lo cho Mai. Tôi hứa.
+lan: Hai cậu tên gì?
+db: ddbcd. Còn đây là kietvu.
+lan: Tên... kỳ thật. Nhưng mẹ sẽ nhớ. Mai, nhìn lên trời thay mẹ nhé.
+mai: Mẹ... Mẹ ơi...
+@scene off
+@gone lan
+@snd siren
+son: Khải kích nổ cả khu này rồi! Chạy đi, tôi giữ cửa!
+@hold 45 | Giữ lối ra cùng đại úy Sơn | runner*5 armored*2 digger*1
+@scene son
+son: Cửa này phải có người giữ từ bên trong.
+kiet: Đừng có điên! Đi với tụi tôi!
+son: Vết xước hôm nọ không phải do gạch. Tôi bị cắn, kietvu. Từ đêm đó.
+db: ...Sao chú không nói?
+son: Quy tắc của trại: ai bị cắn thì không được vào. Tôi đặt ra mà.
+son: Giữ lấy trại. Giữ lấy con bé. Đó là mệnh lệnh cuối cùng.
+@scene off
+@gone son
+@boom
+@fade 1
+: Tiếng nổ làm rung cả thành phố. Đại úy Sơn không bao giờ bước ra.
+@set son dead
+@recall camp
+@warp edge
+@save
+@time 1000
+@fade 0
+
+== 10 | Lửa | Thế giới bên dưới
+@mode mai stay
+@mode quan stay
+@npc mai near stay
+?save=1 @npc hanh near stay
+?save=2 @npc tuan near stay
+@scene mai
+?save=1 hanh: Tôi giữ được mẫu máu của Mai rồi. Chỉ ba giọt thôi, em ấy không đau đâu.
+?save=2 tuan: Tôi sửa được máy cổng của Khải rồi. Đừng hỏi sao nó chạy, tôi cũng không biết.
+?save=1 kiet: Còn cái cổng của Khải?
+?save=1 hanh: Tôi đọc sổ tay của cô Lan. Mở được, nhưng chỉ đủ điện cho hai người.
+?save=2 db: Còn thuốc?
+?save=2 tuan: Có sổ của cô Lan đây. Mai cho ba giọt máu rồi, nó còn cười tôi vì tôi sợ kim.
+mai: Hai chú phải về đó. Em ghét người ta hứa rồi không về.
+kiet: Tụi chú bướng lắm, zombie không thèm nhai đâu.
+@scene off
+@give golden_apple 4
+@give ammo_762 64
+@give ammo_556 64
+@give medkit 3
+@fade 1
+@dim nether
+@site ash_outpost
+@warp edge
+@save
+@tier 3
+@fade 0
+db: Nóng vậy trời. Tao bắt đầu nhớ cái giường bệnh rồi.
+@effect fire_resistance 1200
+@fight Dọn đồn tro | charred*8 soul_wraith*2
+@find 3 ember_shard | Gom Mảnh Than Hồng quanh đồn
+@site soul_refinery
+@warp edge
+@save
+@effect fire_resistance 1200
+@pads 18 | Cùng tắt hai lò luyện hồn | charred*4 soul_wraith*1
+@fight Hạ đội canh lò | magma_brute*2 charred*5
+@site ash_throne
+@warp edge
+@save
+@effect fire_resistance 2400
+@scene
+khai: Các cậu lì thật. Nhưng ở đây tôi không phải là thứ đáng sợ nhất.
+kiet: Ông nói nhiều quá đó Khải.
+@scene off
+@boss ash_king 0.16 | Hạ Vua Tro Tàn để lấy Lõi Than Hồng
+@give ember_core 1
+@give soul_burner 1
+@give fuel 16
+kiet: Một lõi rồi. Còn một.
+
+== 11 | Hư Không | Nơi tận cùng
+@tier 4
+@fade 1
+@dim end
+@site void_relay
+@warp edge
+@save
+@fade 0
+db: Không có trời luôn. Nhìn xuống là tao muốn ói.
+kiet: Vậy đừng nhìn xuống.
+@effect slow_falling 1200
+@fight Dọn trạm trung chuyển | voidling*6 chorus_husk*3
+@find 3 void_shard | Thu thập Mảnh Hư Không
+@site void_lab
+@warp edge
+@save
+@npc khai site stay
+@effect slow_falling 1200
+@fight Phá vòng bảo vệ của Khải | voidling*5 warper*2
+@talk khai | Đối mặt với Khải
+@scene khai
+khai: Tôi chỉ muốn không ai phải chôn con mình nữa. Tôi từng có một đứa con gái, các cậu biết không?
+db: Vậy sao ông lại lấy mẹ của con người khác?
+khai: Vì tôi hèn. Và vì tôi gần làm được rồi...
+@choice khai | Khải bỏ súng xuống. | Bắt ông ta về chuộc lỗi | Bỏ ông ta lại nơi này
+?khai=1 kiet: Ông về chế thuốc. Rồi ông tự đi mà nói xin lỗi với Mai.
+?khai=1 khai: ...Con bé sẽ không tha cho tôi đâu.
+?khai=1 db: Đúng. Nhưng ông vẫn phải nói.
+?khai=2 db: Ông muốn sống mãi mà. Ở đây không có gì chết hết. Chúc vui.
+?khai=2 khai: Công bằng thôi. Lấy sổ này. Nồng độ đúng là không phẩy ba.
+khai: Nghe đã. Mẫu thử đầu tiên... OMEGA. Nó dậy rồi. Nó đang tới chỗ con bé.
+@scene off
+@gone khai
+@site void_throne
+@warp edge
+@save
+@effect slow_falling 2400
+@boss void_queen 0.13 | Hạ Nữ Chúa Hư Không để lấy Lõi Hư Không
+@give void_core 1
+@give void_rail 1
+@give battery 24
+kiet: Đủ hai lõi. Về nhà thôi!
+
+== 12 | Ánh Sáng Cuối | Nhà máy điện
+@dim overworld
+@fade 1
+@recall camp
+@warp edge
+@save
+@time 9000
+@npc mai near stay
+@fade 0
+@scene mai
+mai: Hai chú về thật kìa!
+db: Hứa rồi mà.
+?save=1 hanh: Thuốc cần điện, rất nhiều điện. Nhà máy điện cũ còn một tổ máy chạy được.
+?save=2 tuan: Thuốc cần điện, rất nhiều điện. Nhà máy điện cũ còn một tổ máy, tôi từng sửa nó rồi.
+?khai=1 khai: Tôi sẽ pha chế. Cô cậu cứ chĩa súng vào đầu tôi nếu muốn.
+?khai=1 mai: Cháu không cần chĩa súng. Cháu chỉ cần chú làm cho đúng.
+@scene off
+@mode mai follow
+?save=1 @mode hanh follow
+?save=2 @mode tuan follow
+@site power_plant
+@go 32 | Hộ tống mọi người tới nhà máy điện
+@save
+@fight Dọn nhà máy | armored*4 magma_brute*1 runner*6 stalker*2
+@pads 20 | Hòa hai tổ máy cùng lúc | runner*4 stalker*1 armored*1
+@mode mai stay
+@protect mai 70 | Bảo vệ Mai trong lúc chế thuốc | runner*5 leaper*2 armored*1
+@hold 60 | Còn chút nữa thôi! | runner*5 toxic*1 digger*1 swarmer*2
+@boss patient_zero 0.05 | Một kẻ biến dị xông tới
+@scene mai
+?save=1 hanh: Xong rồi. Nhìn này. Nó phát sáng.
+?save=2 tuan: Xong rồi! Nó phát sáng! Bình thường không phải vậy, nhưng mà đẹp!
+mai: Bé xíu vậy mà cứu được cả thế giới hả chú?
+kiet: Em cũng bé xíu mà.
+db: Phải thả nó lên trời thì mới lan hết được. Sân vận động có pháo sáng cỡ lớn.
+kiet: Và OMEGA thì đang đứng ngay đó. Tất nhiên rồi.
+@scene off
+@rest
+
+== 13 | Bình Minh | Sân vận động, giờ cuối cùng
+@time 21500
+@give ammo_556 64
+@give ammo_762 64
+@give ammo_12ga 48
+@give grenade 8
+@give medkit 4
+@give golden_apple 4
+@site stadium
+@mode mai stay
+@go 40 | Tới sân vận động
+@save
+@scene
+kiet: ddbcd này. Lỡ tao không qua được...
+db: Thôi đi. Phim nào nói câu đó xong cũng chết.
+kiet: Ờ. Vậy thôi. Xong vụ này ăn phở.
+db: Mày trả tiền.
+?hac=1 hac: Này, hai thằng ngu tốt bụng. Bầy Quạ tới trả nợ đây.
+?quan=1 quan: Em cũng tới. Em nói rồi mà, lần này em không chạy.
+?quan=2 quan: Hai anh đuổi em, chứ em đâu có nói là em đi luôn.
+@scene off
+?hac=1 @npc hac near follow
+@npc quan near follow
+@fight Mở đường vào sân | runner*8 armored*4 leaper*2 toxic*2
+@pads 22 | Cùng nạp thuốc vào hai giàn pháo | runner*5 stalker*1 armored*1
+@snd omega.roar
+@shake
+@boss omega 0.06 | OMEGA. Kẻ đầu tiên. Kẻ cuối cùng.
+@scene
+@snd ping
+mai: Chú kietvu, chú ddbcd! Mọi người ở trại đang đếm ngược theo nè!
+db: Cùng bấm nha.
+kiet: Ba. Hai. Một.
+@launch
+@heal
+@snd victory
+@time 23200
+: Thuốc nổ tung trên cao, rơi xuống như mưa đầu mùa.
+: Trên khắp thành phố, từng cái xác đang lê bước khựng lại. Rồi nằm xuống. Lần này là ngủ thật.
+kiet: ...Mặt trời kìa.
+db: Ừ. Lâu rồi mới thấy nó màu vàng.
+@scene off
+
+== 14 | Người Ở Lại | Trại Bình Minh, một năm sau
+@fade 1
+@recall camp
+@time 1500
+@gone hac
+@statue
+@warp plaza
+@save
+@clear 90
+@npc mai near stay
+@npc quan near stay
+?save=1 @npc hanh near stay
+?save=2 @npc tuan near stay
+?food=1 @npc cu near stay
+?khai=1 @npc khai near stay
+: Một năm sau.
+@fade 0
+@scene mai
+mai: Hai chú nhắm mắt chưa? Không được ti hí!
+?food=1 cu: Tôi nói rồi mà. Thợ khắc đá thì trả ơn bằng đá.
+?food=2 quan: Ông cụ ở siêu thị khắc đó. Ông bảo vẫn nhớ mặt hai anh. Nhớ để khắc cho giống.
+@reveal
+mai: Mở ra đi!
+db: ...Cái mũi tao đâu có to vậy.
+kiet: Nó giống y chang mày luôn.
+?save=1 hanh: Bên dưới có khắc tên những người không về. Có Tuấn. Có đại úy Sơn. Có cô Lan.
+?save=2 tuan: Bên dưới có khắc tên những người không về. Có chị Hạnh. Có đại úy Sơn. Có cô Lan.
+?khai=1 khai: Tôi quét dọn chỗ này mỗi sáng. Đó là việc ít nhất tôi làm được.
+mai: Em khắc thêm một dòng nữa nè. Chú đọc đi.
+db: "kietvu và ddbcd. Tên khó đọc, nhưng cả thế giới đều nhớ."
+kiet: ...Bụi bay vào mắt tao.
+db: Ừ. Tao cũng vậy.
+mai: Trời hôm nay đẹp quá. Mẹ ơi, con nhìn giùm mẹ rồi đó.
+@orbit
+@credits
+@scene off
+@folk 3
+@end

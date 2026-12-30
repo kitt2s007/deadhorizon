@@ -62,7 +62,7 @@ public class GunItem extends Item {
 
     public static void fire(ServerPlayer p, boolean aiming) {
         ItemStack stack = p.getMainHandItem();
-        if (!(stack.getItem() instanceof GunItem item) || p.isSpectator() || !p.isAlive() || Downed.is(p) || RELOADS.containsKey(p.getUUID())) return;
+        if (!(stack.getItem() instanceof GunItem item) || p.isSpectator() || !p.isAlive() || Downed.is(p) || Story.locked || RELOADS.containsKey(p.getUUID())) return;
         GunType g = item.gun;
         double now = p.server.getTickCount();
         double next = Math.max(NEXT_SHOT.getOrDefault(p.getUUID(), 0.0), now);
@@ -120,7 +120,7 @@ public class GunItem extends Item {
             if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
             List<Hit> hits = new ArrayList<>();
             for (Entity e : level.getEntities(p, new AABB(from, to).inflate(1.0))) {
-                if (!(e instanceof LivingEntity le) || !le.isAlive() || e instanceof Player) continue;
+                if (!(e instanceof LivingEntity le) || !le.isAlive() || e instanceof Player || e instanceof Survivor || e instanceof StoryNpc n && !n.foe()) continue; // never into friends
                 Optional<Vec3> at = e.getBoundingBox().inflate(0.12).clip(from, to);
                 at.ifPresent(v -> hits.add(new Hit(le, v, from.distanceToSqr(v))));
             }

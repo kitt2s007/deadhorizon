@@ -72,6 +72,18 @@ public final class GameEvents {
             Endgame.freeze(p);
             return;
         }
+        if (d.story.mode == 0) {
+            Story.askMode(p);
+            return;
+        }
+        if (d.story.mode == 2) Story.join(p);
+        else outfit(p);
+    }
+
+    /** The core and the kit for those who defend a base. */
+    static void outfit(ServerPlayer p) {
+        WorldData d = WorldData.get(p.serverLevel());
+        UUID id = p.getUUID();
         if (Config.STARTER_KIT.get() && !d.coreGiven && d.core == null) { // the first player carries the only core
             d.coreGiven = true;
             give(p, DeadHorizon.CORE.get(), 1);
@@ -106,6 +118,7 @@ public final class GameEvents {
         ServerLevel level = e.getLevel().getLevel();
         if (!DeadHorizon.isOverworld(level)) return;
         WorldData d = WorldData.get(level);
+        if (d.story.healed && level.random.nextInt(5) != 0 || Story.locked) e.setResult(Event.Result.DENY);
         if (d.core == null) return;
         double r = CoreBlock.radius(d.coreLevel);
         double dx = e.getX() - d.core.getX(), dz = e.getZ() - d.core.getZ();
@@ -145,6 +158,7 @@ public final class GameEvents {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.isEndConquered()) return;
         WorldData d = WorldData.get(p.serverLevel());
         if (d.over) Endgame.freeze(p);
+        else if (d.story.mode == 2 && !d.story.done) Story.toSave(p);
         else if (d.core != null && p.getRespawnPosition() == null) {
             ServerLevel home = p.server.overworld();
             for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
@@ -166,6 +180,7 @@ public final class GameEvents {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         boolean nether = e.getTo() == net.minecraft.world.level.Level.NETHER, end = e.getTo() == net.minecraft.world.level.Level.END;
         Net.to(p, new Net.Way(0, 0, ""));
+        if (Story.on(p.server) && !Story.data(p.server).done) return;
         if (nether || end) Relics.guide(p, nether ? "ash_throne" : "void_throne");
     }
 
@@ -192,13 +207,14 @@ public final class GameEvents {
     /** A downed player cannot be finished off, only bleed out. */
     @SubscribeEvent
     public static void attacked(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (Story.locked && e.getEntity() instanceof ServerPlayer && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true);
         if (e.getEntity() instanceof ServerPlayer p && Downed.is(p) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true);
         if (e.getSource().getEntity() instanceof ServerPlayer a && Downed.is(a)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
-        if (e.getNewTarget() instanceof ServerPlayer p && (Downed.is(p) || Zones.smoked(p))) e.setCanceled(true);
+        if (e.getNewTarget() instanceof ServerPlayer p && (Downed.is(p) || Zones.smoked(p) || Story.locked)) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -211,9 +227,16 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer p && Downed.is(p)) Downed.clear(p);
     }
 
+    /** Enemies and pickups of an unfinished scene are made again, not loaded. */
+    @SubscribeEvent
+    public static void loaded(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (!e.getLevel().isClientSide && e.loadedFromDisk() && Story.stale(e.getEntity())) e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
         Airdrop.reset();
+        Story.reset();
         Zones.clear();
         Relics.Vault.reset();
         Power.reset();
@@ -247,6 +270,20 @@ public final class GameEvents {
                     d.setDirty();
                     return 1;
                 })))
+                .then(Commands.literal("story")
+                        .then(Commands.literal("status").executes(c -> {
+                            c.getSource().sendSuccess(() -> Component.literal(Story.status(c.getSource().getServer())), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("skip").executes(c -> {
+                            Story.skip(c.getSource().getServer());
+                            return 1;
+                        }))
+                        .then(Commands.literal("classic").executes(c -> {
+                            Story.choose(c.getSource().getPlayerOrException(), 1);
+                            return 1;
+                        }))
+                        .then(Commands.literal("chapter").then(Commands.argument("n", IntegerArgumentType.integer(1, 14)).executes(c -> Story.jump(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n")) ? 1 : 0))))
                 .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
                 .then(Commands.literal("status").executes(c -> {
                     ServerLevel l = c.getSource().getServer().overworld();

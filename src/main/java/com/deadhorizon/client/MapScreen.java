@@ -118,6 +118,7 @@ public class MapScreen extends Screen {
         Net.State s = ClientState.current;
         if (s != null) {
             if (s.hasCore()) mark(g, sx(s.core().getX(), x0), sy(s.core().getZ(), y0), Ui.TEAL, Component.translatable("block.deadhorizon.core"));
+            if (ClientState.tale != null && ClientState.tale.marked()) mark(g, sx((int) ClientState.tale.marker().x, x0), sy((int) ClientState.tale.marker().z, y0), Ui.AMBER, Component.literal(ClientState.tale.goal()));
             if (s.hasDrop()) mark(g, sx(s.dropX(), x0), sy(s.dropZ(), y0), Ui.GREEN, Component.translatable("block.deadhorizon.supply_crate"));
             if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, sx(s.mateX(), x0), sy(s.mateZ(), y0), Ui.BLUE, Component.literal(s.mate()));
         }

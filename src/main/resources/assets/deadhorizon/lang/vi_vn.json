@@ -891,5 +891,19 @@
  "poi.deadhorizon.void_lab": "Lab Hư Không",
  "poi.deadhorizon.void_throne": "Ngai Hư Không",
  "msg.deadhorizon.throne": "Bạn cảm nhận được %s, cách %s block về hướng %s. Dấu hồng sẽ dẫn đường.",
- "msg.deadhorizon.throne_far": "%s nằm quá xa. Hãy đi tiếp ra các đảo ngoài rồi đọc một ghi chú."
+ "msg.deadhorizon.throne_far": "%s nằm quá xa. Hãy đi tiếp ra các đảo ngoài rồi đọc một ghi chú.",
+ "key.deadhorizon.next": "Cốt truyện: câu tiếp theo",
+ "entity.deadhorizon.story_npc": "Người sống sót",
+ "msg.deadhorizon.story_role": "Bạn giờ là %s",
+ "msg.deadhorizon.story_retry": "Cả nhóm đã gục. Làm lại đoạn này nào!",
+ "msg.deadhorizon.story_rest": "Cả nhóm nghỉ ngơi, vết thương đã lành",
+ "msg.deadhorizon.story_lost": "%s đã gục! Thử lại nào.",
+ "msg.deadhorizon.story_fate": "Hai bạn không thống nhất, số phận chọn: %s",
+ "msg.deadhorizon.story_end": "Hết truyện! Thế giới đã sạch bóng dịch bệnh. Hai bạn cứ ở lại chơi tiếp nhé.",
+ "hud.deadhorizon.story_next": "[%s] Tiếp",
+ "gui.deadhorizon.story_mode": "Hai bạn muốn chơi kiểu nào?",
+ "gui.deadhorizon.story_vote": "Đã chọn: %s",
+ "gui.deadhorizon.story_split": "Hai người chọn khác nhau! Bàn nhanh, không thì số phận chọn giùm.",
+ "gui.deadhorizon.story_swap": "Đổi vai",
+ "gui.deadhorizon.story_skip": "Qua đoạn kẹt"
 }

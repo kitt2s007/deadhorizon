@@ -64,6 +64,9 @@ public class Survivor extends PathfinderMob implements Merchant {
     @Nullable
     private UUID owner;
     private int giftDay, offersDay;
+    /** Home of people who live in the camp of the story. */
+    @Nullable
+    private BlockPos camp;
     @Nullable
     private MerchantOffers offers;
     @Nullable
@@ -146,6 +149,14 @@ public class Survivor extends PathfinderMob implements Merchant {
 
     public int state() {
         return entityData.get(STATE);
+    }
+
+    void settle(int job, BlockPos at) {
+        setJob(job);
+        setCustomName(Component.literal(NAMES[random.nextInt(NAMES.length)]));
+        setCustomNameVisible(true);
+        entityData.set(STATE, HOME);
+        camp = at;
     }
 
     private void setJob(int j) {
@@ -248,7 +259,8 @@ public class Survivor extends PathfinderMob implements Merchant {
         if (state() == FOLLOWING && tickCount % 20 == 0 && d.core != null && DeadHorizon.isOverworld(level) && blockPosition().distSqr(d.core) < 14 * 14) arrive(level, d);
         if (state() != HOME) return;
         if (d.core == null) {
-            clearRestriction();
+            if (camp != null) restrictTo(camp, 9);
+            else clearRestriction();
             return;
         }
         if (tickCount % 40 == 0) restrictTo(d.core, 11);
@@ -452,6 +464,7 @@ public class Survivor extends PathfinderMob implements Merchant {
         t.putInt("DhJob", entityData.get(JOB));
         t.putInt("DhState", state());
         t.putInt("DhGift", giftDay);
+        if (camp != null) t.putLong("DhCamp", camp.asLong());
         if (owner != null) t.putUUID("DhOwner", owner);
     }
 
@@ -461,6 +474,7 @@ public class Survivor extends PathfinderMob implements Merchant {
         entityData.set(JOB, t.getInt("DhJob"));
         entityData.set(STATE, t.getInt("DhState"));
         giftDay = t.getInt("DhGift");
+        if (t.contains("DhCamp")) camp = BlockPos.of(t.getLong("DhCamp"));
         if (t.hasUUID("DhOwner")) owner = t.getUUID("DhOwner");
     }
 

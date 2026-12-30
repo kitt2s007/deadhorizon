@@ -28,7 +28,7 @@ public final class ClientEvents {
 
     public static boolean aiming() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.screen == null && mc.options.keyUse.isDown() && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem;
+        return mc.screen == null && !StoryHud.locked() && mc.options.keyUse.isDown() && mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunItem;
     }
 
     /** The recipe book is one click away from the inventory. */
@@ -84,6 +84,8 @@ public final class ClientEvents {
         Ambience.tick();
         Torch.tick(clock);
         Shake.tick(p);
+        StoryHud.tick(p);
+        if (StoryHud.locked()) return;
         while (ClientSetup.PING.consumeClick()) Net.toServer(new Net.Key(0));
         while (ClientSetup.LIGHT.consumeClick()) Net.toServer(new Net.Key(1));
         while (ClientSetup.OPTIONS.consumeClick()) if (mc.screen == null) mc.setScreen(new OptionsScreen());
@@ -150,5 +152,6 @@ public final class ClientEvents {
         ClientState.clear();
         MapCache.clear();
         Torch.clear();
+        StoryHud.clear();
     }
 }

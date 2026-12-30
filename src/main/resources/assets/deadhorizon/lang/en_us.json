@@ -891,5 +891,19 @@
  "poi.deadhorizon.void_lab": "Void Lab",
  "poi.deadhorizon.void_throne": "Void Throne",
  "msg.deadhorizon.throne": "You sense the %s, %s blocks to the %s. The pink mark leads the way.",
- "msg.deadhorizon.throne_far": "The %s is too far. Travel to the outer islands and read a note."
+ "msg.deadhorizon.throne_far": "The %s is too far. Travel to the outer islands and read a note.",
+ "key.deadhorizon.next": "Story: next line",
+ "entity.deadhorizon.story_npc": "Survivor",
+ "msg.deadhorizon.story_role": "You are now %s",
+ "msg.deadhorizon.story_retry": "The whole team is down. Once more!",
+ "msg.deadhorizon.story_rest": "The team rests and heals",
+ "msg.deadhorizon.story_lost": "%s is down! Try again.",
+ "msg.deadhorizon.story_fate": "You did not agree, so fate chose: %s",
+ "msg.deadhorizon.story_end": "The story is over. Stay as long as you like.",
+ "hud.deadhorizon.story_next": "[%s] Next",
+ "gui.deadhorizon.story_mode": "How do you want to play?",
+ "gui.deadhorizon.story_vote": "Chosen by: %s",
+ "gui.deadhorizon.story_split": "You disagree! Decide quickly or fate will.",
+ "gui.deadhorizon.story_swap": "Swap roles",
+ "gui.deadhorizon.story_skip": "Skip stuck part"
 }

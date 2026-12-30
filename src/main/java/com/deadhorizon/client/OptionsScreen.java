@@ -68,6 +68,13 @@ public class OptionsScreen extends Screen {
         toggle(x + 10, y + 72, "compass", Options.COMPASS);
         toggle(x + 170, y + 72, "hands", Options.HANDS);
         toggle(x + 10, y + 94, "shake", Options.SHAKE);
+        if (ClientState.tale != null && ClientState.tale.mode() == 2 && !ClientState.tale.done()) {
+            addRenderableWidget(new Ui.FlatButton(x + 170, y + 94, 72, 18, Component.translatable("gui.deadhorizon.story_swap"), Ui.BLUE, b -> Net.toServer(new Net.Key(31))));
+            addRenderableWidget(new Ui.FlatButton(x + 248, y + 94, 72, 18, Component.translatable("gui.deadhorizon.story_skip"), Ui.RED, b -> {
+                Net.toServer(new Net.Key(32));
+                onClose();
+            }));
+        }
         Net.State s = ClientState.current;
         if (s != null && s.host()) {
             for (int i = 0; i < 3; i++) {

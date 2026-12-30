@@ -59,6 +59,7 @@ public final class WaveManager {
     }
 
     public static int areaTier(ServerLevel level, BlockPos pos) {
+        if (Story.tier() > 0) return Story.tier();
         if (level.dimension() == net.minecraft.world.level.Level.NETHER) return 3;
         if (level.dimension() == net.minecraft.world.level.Level.END) return 4;
         BlockPos spawn = level.getSharedSpawnPos();
@@ -97,7 +98,16 @@ public final class WaveManager {
             return;
         }
         if (d.over) return;
+        if (d.story.mode == 0) return; // the first screen is still open
+        if (d.story.mode == 2 && !d.story.done) {
+            Story.tick(level.getServer());
+            return;
+        }
         Airdrop.tick(level, d, players);
+        if (d.story.mode == 2) {
+            Story.tick(level.getServer());
+            return;
+        }
         if (d.critical > 0) {
             if (d.critical % 20 == 0 && d.core != null) {
                 level.playSound(null, d.core, ModSounds.get("core.hit"), SoundSource.BLOCKS, 4F, 0.6F);
@@ -411,7 +421,7 @@ public final class WaveManager {
 
     public static void addNoise(ServerLevel level, BlockPos at, double points) {
         WorldData d = WorldData.get(level);
-        if (d.over || d.state != State.IDLE || d.ambushCooldown > 0 || !DeadHorizon.isOverworld(level)) return;
+        if (d.story.mode != 1 || d.over || d.state != State.IDLE || d.ambushCooldown > 0 || !DeadHorizon.isOverworld(level)) return;
         d.noise += points;
         if (d.noise < 1000) return;
         d.noise = 0;

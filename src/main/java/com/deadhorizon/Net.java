@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -253,6 +253,107 @@ public final class Net {
         }
     }
 
+    // ---- story
+
+    /** What the story wants from the players right now. */
+    public record Tale(int mode, int chapter, String title, String kiet, String db, String goal, int left, float progress, boolean marked, net.minecraft.world.phys.Vec3 marker, boolean scene, boolean fade, boolean done) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(mode);
+            b.writeVarInt(chapter);
+            b.writeUtf(title);
+            b.writeUtf(kiet);
+            b.writeUtf(db);
+            b.writeUtf(goal);
+            b.writeVarInt(left);
+            b.writeFloat(progress);
+            b.writeBoolean(marked);
+            vec(b, marker);
+            b.writeBoolean(scene);
+            b.writeBoolean(fade);
+            b.writeBoolean(done);
+        }
+
+        static Tale read(FriendlyByteBuf b) {
+            return new Tale(b.readVarInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readFloat(), b.readBoolean(), vec(b), b.readBoolean(), b.readBoolean(), b.readBoolean());
+        }
+    }
+
+    public record Line(String who, String name, String player, String text, int ticks, boolean radio) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(who);
+            b.writeUtf(name);
+            b.writeUtf(player);
+            b.writeUtf(text);
+            b.writeVarInt(ticks);
+            b.writeBoolean(radio);
+        }
+
+        static Line read(FriendlyByteBuf b) {
+            return new Line(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readBoolean());
+        }
+    }
+
+    public record Title(String small, String big, String sub) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(small);
+            b.writeUtf(big);
+            b.writeUtf(sub);
+        }
+
+        static Title read(FriendlyByteBuf b) {
+            return new Title(b.readUtf(), b.readUtf(), b.readUtf());
+        }
+    }
+
+    /** A camera move; "turn" makes it circle around the point it looks at. No ticks gives the view back to the player. */
+    public record Shot(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to, net.minecraft.world.phys.Vec3 look, net.minecraft.world.phys.Vec3 lookTo, int ticks, float turn) {
+        static final Shot NONE = new Shot(net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec3.ZERO, 0, 0F);
+
+        public static Shot none() {
+            return NONE;
+        }
+
+        void write(FriendlyByteBuf b) {
+            vec(b, from);
+            vec(b, to);
+            vec(b, look);
+            vec(b, lookTo);
+            b.writeVarInt(ticks);
+            b.writeFloat(turn);
+        }
+
+        static Shot read(FriendlyByteBuf b) {
+            return new Shot(vec(b), vec(b), vec(b), vec(b), b.readVarInt(), b.readFloat());
+        }
+    }
+
+    /** Votes are the number of an option followed by a player name. */
+    public record Choice(String question, List<String> options, List<String> votes) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(question);
+            b.writeCollection(options, FriendlyByteBuf::writeUtf);
+            b.writeCollection(votes, FriendlyByteBuf::writeUtf);
+        }
+
+        static Choice read(FriendlyByteBuf b) {
+            return new Choice(b.readUtf(), b.readList(FriendlyByteBuf::readUtf), b.readList(FriendlyByteBuf::readUtf));
+        }
+    }
+
+    public record Credits(List<String> lines) {
+        void write(FriendlyByteBuf b) {
+            b.writeCollection(lines, FriendlyByteBuf::writeUtf);
+        }
+
+        static Credits read(FriendlyByteBuf b) {
+            return new Credits(b.readList(FriendlyByteBuf::readUtf));
+        }
+    }
+
+    private static void onClient(Supplier<NetworkEvent.Context> c, Supplier<Runnable> action) {
+        client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, action));
+    }
+
     /** Opens a note on the reader's screen. */
     public record Page(int id) {
         void write(FriendlyByteBuf b) { b.writeVarInt(id); }
@@ -262,7 +363,13 @@ public final class Net {
     private static final Map<UUID, Integer> LAST_PING = new HashMap<>();
 
     private static void key(ServerPlayer p, int id) {
-        if (id == 20) Arms.upgrade(p);
+        if (id == 30) Story.hurry(p);
+        else if (id == 31) Story.swap(p);
+        else if (id == 32) {
+            if (host(p) || p.server.getPlayerList().getPlayerCount() == 1) Story.skip(p.server);
+        } else if (id == 50 || id == 51) Story.vote(p, id - 50);
+        else if (Story.locked) return;
+        else if (id == 20) Arms.upgrade(p);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
             if (!host(p)) return;
@@ -320,6 +427,12 @@ public final class Net {
         CHANNEL.registerMessage(13, Burst.class, Burst::write, Burst::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.Fx.burst(m))), down);
         CHANNEL.registerMessage(14, Way.class, Way::write, Way::read, (m, c) -> client(c, () -> ClientState.goal = m.place.isEmpty() ? null
                 : new ClientState.Goal(m.x, m.z, net.minecraft.network.chat.Component.translatable("poi.deadhorizon." + m.place))), down);
+        CHANNEL.registerMessage(15, Tale.class, Tale::write, Tale::read, (m, c) -> client(c, () -> ClientState.tale(m)), down);
+        CHANNEL.registerMessage(16, Line.class, Line::write, Line::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.line(m)), down);
+        CHANNEL.registerMessage(17, Title.class, Title::write, Title::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.title(m)), down);
+        CHANNEL.registerMessage(18, Shot.class, Shot::write, Shot::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.shot(m)), down);
+        CHANNEL.registerMessage(19, Choice.class, Choice::write, Choice::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.ChoiceScreen.show(m)), down);
+        CHANNEL.registerMessage(20, Credits.class, Credits::write, Credits::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.credits(m)), down);
         CHANNEL.registerMessage(9, Ping.class, Ping::write, Ping::read, (m, c) -> client(c, () -> ClientState.ping(m)), down);
         Optional<NetworkDirection> up = Optional.of(NetworkDirection.PLAY_TO_SERVER);
         CHANNEL.registerMessage(10, Key.class, Key::write, Key::read, (m, c) -> server(c, p -> key(p, m.id)), up);
@@ -394,6 +507,6 @@ public final class Net {
                 Downed.left(p), Downed.progress(p), mate == null ? 0 : Downed.progress(mate), d.dropPos != null, d.dropPos == null ? 0 : d.dropPos.getX(), d.dropPos == null ? 0 : d.dropPos.getZ(),
                 WaveManager.forecast(d, next, p.server.getPlayerList().getPlayerCount()),
                 d.state == WaveManager.State.IDLE ? -999 : (int) Math.toDegrees(d.angle), d.critical, Power.made, d.load,
-                d.state == WaveManager.State.IDLE ? 0 : d.bossType, d.bosses, d.won, d.difficulty, host(p)));
+                d.state == WaveManager.State.IDLE ? 0 : d.bossType, d.bosses, d.won || d.story.healed, d.difficulty, host(p)));
     }
 }

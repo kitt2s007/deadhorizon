@@ -59,6 +59,7 @@ public class WorldData extends SavedData {
             return core != null && p.blockPosition().distSqr(core) < 100;
         }
     };
+    public final StoryData story = new StoryData();
     // ---- 0.3 ----
     /** Wave difficulty chosen by the host: 0 easy, 1 normal, 2 hard. */
     public int difficulty = 1;
@@ -188,6 +189,8 @@ public class WorldData extends SavedData {
         for (String k : st3.getAllKeys()) d.stats.put(UUID.fromString(k), st3.getCompound(k));
         CompoundTag lo = t.getCompound("Loot");
         for (String k : lo.getAllKeys()) d.loot.put(k, lo.getList(k, Tag.TAG_COMPOUND));
+        if (t.contains("Story")) d.story.load(t.getCompound("Story"));
+        else if (d.core != null || d.coreGiven || !d.kits.isEmpty()) d.story.mode = 1; // a world from before the story
         long[] keys = t.getLongArray("DamagePos");
         int[] vals = t.getIntArray("DamageVal");
         for (int i = 0; i < Math.min(keys.length, vals.length); i++) d.damage.put(keys[i], vals[i]);
@@ -257,6 +260,7 @@ public class WorldData extends SavedData {
         CompoundTag chests = new CompoundTag();
         loot.forEach(chests::put);
         t.put("Loot", chests);
+        t.put("Story", story.save());
         long[] keys = new long[damage.size()];
         int[] vals = new int[damage.size()];
         int n = 0;

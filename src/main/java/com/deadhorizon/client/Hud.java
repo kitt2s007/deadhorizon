@@ -25,7 +25,7 @@ public final class Hud {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         Net.State s = ClientState.current;
-        if (p == null || s == null || mc.options.hideGui) return;
+        if (p == null || s == null || mc.options.hideGui || StoryHud.locked()) return;
         Font f = mc.font;
         com.deadhorizon.GunType held = Scopes.held(p);
         if (GunFx.scoped() && held != null) Scopes.full(g, f, p, held, width, height);
@@ -66,8 +66,10 @@ public final class Hud {
         if (bad) ry = 56;
         else if (good) ry = 30;
         Ui.panel(g, rx, ry, W, 28, s.nextBoss() ? Ui.RED : Ui.AMBER);
+        Net.Tale tale = ClientState.tale;
         g.drawString(f, Component.translatable("hud.deadhorizon.day", s.day(), s.tier()), rx + 7, ry + 5, Ui.TEXT);
-        g.drawString(f, Component.translatable(s.nextBoss() ? "hud.deadhorizon.next_boss" : "hud.deadhorizon.next_wave", s.nextWaveDay()), rx + 7, ry + 16, s.nextWaveDay() == s.day() ? Ui.AMBER : Ui.DIM);
+        if (tale != null && tale.mode() == 2) g.drawString(f, f.plainSubstrByWidth(tale.done() ? "Hòa bình" : tale.chapter() + ". " + tale.title(), W - 12), rx + 7, ry + 16, Ui.AMBER);
+        else g.drawString(f, Component.translatable(s.nextBoss() ? "hud.deadhorizon.next_boss" : "hud.deadhorizon.next_wave", s.nextWaveDay()), rx + 7, ry + 16, s.nextWaveDay() == s.day() ? Ui.AMBER : Ui.DIM);
         if (s.hasDrop()) {
             int d = (int) Math.hypot(s.dropX() - p.getX(), s.dropZ() - p.getZ());
             Ui.panel(g, rx, ry + 33, W, 16, Ui.GREEN);
@@ -181,6 +183,7 @@ public final class Hud {
         if (s.hasCore()) mark(g, p, s.core().getX() + 0.5, s.core().getZ() + 0.5, yaw, half, cx, Ui.TEAL);
         if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, p, s.mateX() + 0.5, s.mateZ() + 0.5, yaw, half, cx, s.mateDown() ? Ui.RED : Ui.BLUE);
         if (s.hasDrop()) mark(g, p, s.dropX() + 0.5, s.dropZ() + 0.5, yaw, half, cx, Ui.GREEN);
+        if (ClientState.tale != null && ClientState.tale.marked()) mark(g, p, ClientState.tale.marker().x, ClientState.tale.marker().z, yaw, half, cx, Ui.AMBER);
         if (ClientState.goal != null) {
             mark(g, p, ClientState.goal.x(), ClientState.goal.z(), yaw, half, cx, 0xFFFF66D8);
             int far = (int) Math.hypot(ClientState.goal.x() - p.getX(), ClientState.goal.z() - p.getZ());

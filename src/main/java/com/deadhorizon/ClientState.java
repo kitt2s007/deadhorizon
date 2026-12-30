@@ -39,6 +39,17 @@ public final class ClientState {
     public static Goal goal;
     public static boolean pinged;
 
+    /** The story as the server last described it, null outside the story. */
+    @Nullable
+    public static Net.Tale tale;
+    public static final String[] heroes = {"", ""};
+
+    public static void tale(Net.Tale t) {
+        tale = t;
+        heroes[0] = t.kiet();
+        heroes[1] = t.db();
+    }
+
     private ClientState() {}
 
     public static void clear() {
@@ -49,5 +60,7 @@ public final class ClientState {
         end = null;
         marks.clear();
         goal = null;
+        tale = null;
+        heroes[0] = heroes[1] = "";
     }
 }

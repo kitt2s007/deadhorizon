@@ -92,6 +92,7 @@ public class HordeZombie extends Monster {
             this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
             this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
             this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Survivor.class, 10, true, false, Survivor::prey));
+            this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, StoryNpc.class, 10, true, false, e -> e instanceof StoryNpc n && n.prey()));
         }
     }
 
@@ -175,6 +176,12 @@ public class HordeZombie extends Monster {
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(kind.damage * (kind.boss() ? 1 + (tier - 1) * 0.15 : dmg[tier - 1]));
         if (waveMob) this.setPersistenceRequired();
         this.setHealth(this.getMaxHealth());
+    }
+
+    /** Bosses of the story are fought without a base full of turrets. */
+    void soften(float health, float damage) {
+        damageDivisor *= health;
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * damage);
     }
 
     public void setStash(ListTag items) {

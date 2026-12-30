@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="deadhorizon"
-version="3.0.0"
+version="4.0.0"
 displayName="Dead Horizon"
 description='''Sinh ton zombie co-op 2 nguoi'''
 [[dependencies.deadhorizon]]

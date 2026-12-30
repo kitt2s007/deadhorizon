@@ -195,6 +195,8 @@ public class DeadHorizon {
 
     public static final RegistryObject<EntityType<Survivor>> SURVIVOR = ENTITIES.register("survivor", () -> EntityType.Builder.<Survivor>of(Survivor::new, MobCategory.CREATURE)
             .sized(0.6F, 1.8F).clientTrackingRange(8).build(ID + ":survivor"));
+    public static final RegistryObject<EntityType<StoryNpc>> STORY_NPC = ENTITIES.register("story_npc", () -> EntityType.Builder.<StoryNpc>of(StoryNpc::new, MobCategory.MISC)
+            .sized(0.6F, 1.8F).clientTrackingRange(10).build(ID + ":story_npc"));
     public static final RegistryObject<EntityType<Thrown>> THROWN = ENTITIES.register("thrown", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)
             .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(5).build(ID + ":thrown"));
     public static final RegistryObject<EntityType<Thrown>> BOULDER = ENTITIES.register("boulder", () -> EntityType.Builder.<Thrown>of(Thrown::new, MobCategory.MISC)

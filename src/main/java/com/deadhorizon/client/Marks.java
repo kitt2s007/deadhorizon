@@ -65,7 +65,7 @@ public final class Marks {
         return v.w <= 0.05F ? null : new float[]{(v.x / v.w * 0.5F + 0.5F) * width, (0.5F - v.y / v.w * 0.5F) * height};
     }
 
-    private static void point(GuiGraphics g, Font f, Vec3 at, int color, Component text, int width, int height) {
+    static void point(GuiGraphics g, Font f, Vec3 at, int color, Component text, int width, int height) {
         float[] q = project(at, width, height);
         if (q == null) return;
         int x = (int) q[0], y = (int) q[1];

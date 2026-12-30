@@ -29,6 +29,8 @@ public final class ClientSetup {
 
     public static final KeyMapping RECIPES = new KeyMapping("key.deadhorizon.recipes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.deadhorizon");
 
+    public static final KeyMapping NEXT = new KeyMapping("key.deadhorizon.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.deadhorizon");
+
     private ClientSetup() {}
 
     @SubscribeEvent
@@ -78,6 +80,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(DeadHorizon.BOULDER.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 5F, false));
         e.registerEntityRenderer(DeadHorizon.BICYCLE_ENTITY.get(), BicycleRenderer::new);
         e.registerEntityRenderer(DeadHorizon.SURVIVOR.get(), SurvivorRenderer::new);
+        e.registerEntityRenderer(DeadHorizon.STORY_NPC.get(), StoryNpcRenderer::new);
         e.registerEntityRenderer(DeadHorizon.MOTORBIKE_ENTITY.get(), MotorbikeRenderer::new);
         e.registerBlockEntityRenderer(DeadHorizon.SENTRY_BE.get(), SentryRenderer::new);
     }
@@ -85,6 +88,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent e) {
         e.registerAboveAll("hud", Hud::render);
+        e.registerAboveAll("story", StoryHud::render);
     }
 
     @SubscribeEvent
@@ -95,5 +99,6 @@ public final class ClientSetup {
         e.register(LIGHT);
         e.register(OPTIONS);
         e.register(RECIPES);
+        e.register(NEXT);
     }
 }
