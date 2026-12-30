@@ -47,11 +47,12 @@ public final class Pois {
                     if (!e.getValue().isValid()) continue;
                     ResourceLocation key = registry.getKey(e.getKey());
                     if (key == null || !key.getNamespace().equals(DeadHorizon.ID)) continue;
+                    String name = key.getPath().endsWith("_big") ? key.getPath().substring(0, key.getPath().length() - 4) : key.getPath();
                     BlockPos c = e.getValue().getBoundingBox().getCenter();
                     Poi poi = null;
-                    for (Poi q : d.pois) if (q.dim.equals(dim) && (q.x == c.getX() && q.z == c.getZ() || q.id.equals(key.getPath()) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56)) poi = q;
+                    for (Poi q : d.pois) if (q.dim.equals(dim) && (q.x == c.getX() && q.z == c.getZ() || q.id.equals(name) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56)) poi = q;
                     if (poi == null) {
-                        d.pois.add(poi = new Poi(key.getPath(), c.getX(), c.getZ(), false, dim));
+                        d.pois.add(poi = new Poi(name, c.getX(), c.getZ(), false, dim));
                         changed = true;
                     }
                     double dx = c.getX() - p.getX(), dz = c.getZ() - p.getZ();

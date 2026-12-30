@@ -1,15 +1,15 @@
 {
  "structures": [
   {
-   "structure": "deadhorizon:hospital",
+   "structure": "deadhorizon:hospital_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:military_camp",
+   "structure": "deadhorizon:military_camp_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:heli_crash",
+   "structure": "deadhorizon:heli_crash_big",
    "weight": 1
   },
   {
@@ -21,38 +21,38 @@
    "weight": 1
   },
   {
-   "structure": "deadhorizon:prison",
+   "structure": "deadhorizon:prison_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:amusement_park",
+   "structure": "deadhorizon:amusement_park_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:cargo_ship",
+   "structure": "deadhorizon:cargo_ship_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:skyscraper",
+   "structure": "deadhorizon:skyscraper_big",
    "weight": 1
   },
   {
-   "structure": "deadhorizon:plane_crash",
+   "structure": "deadhorizon:plane_crash_big",
    "weight": 2
   },
   {
-   "structure": "deadhorizon:power_plant",
+   "structure": "deadhorizon:power_plant_big",
    "weight": 2
   },
   {
-   "structure": "deadhorizon:stadium",
+   "structure": "deadhorizon:stadium_big",
    "weight": 2
   }
  ],
  "placement": {
   "type": "deadhorizon:distance",
-  "spacing": 20,
-  "separation": 8,
+  "spacing": 21,
+  "separation": 9,
   "salt": 71203,
   "min_distance": 700
  }

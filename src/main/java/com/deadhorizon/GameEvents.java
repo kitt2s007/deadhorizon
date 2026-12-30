@@ -266,6 +266,7 @@ public final class GameEvents {
         e.getDispatcher().register(Commands.literal("deadhorizon").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.day(c.getSource().getLevel()), false))
                         .then(Commands.argument("night", IntegerArgumentType.integer(1, 999)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "night"), false))))
+                .then(Commands.literal("make").then(Commands.argument("item", StringArgumentType.word()).executes(c -> BenchRecipes.make(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "item")) ? 1 : 0)))
                 .then(Commands.literal("night").executes(c -> {
                             ServerLevel l = c.getSource().getServer().overworld();
                             WaveManager.cancel(l);

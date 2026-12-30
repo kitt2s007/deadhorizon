@@ -188,14 +188,25 @@ public final class BenchRecipes {
         Recipe r = all().get(index);
         if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64) return;
         if (!(p.level().getBlockState(pos).getBlock() instanceof BenchBlock b) || !b.station.equals(r.station)) return;
+        make(p, r, pos);
+    }
+
+    /** Used by tests: makes the first recipe for an item without a bench. */
+    static boolean make(ServerPlayer p, String id) {
+        for (Recipe r : all()) if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(r.result).getPath().equals(id)) return make(p, r, p.blockPosition());
+        return false;
+    }
+
+    private static boolean make(ServerPlayer p, Recipe r, net.minecraft.core.BlockPos pos) {
         WorldData d = WorldData.get(p.serverLevel());
-        if (!p.getAbilities().instabuild && r.coreLevel > 1 && (d.core == null || d.coreLevel < r.coreLevel)) return;
+        if (!p.getAbilities().instabuild && r.coreLevel > 1 && (d.core == null || d.coreLevel < r.coreLevel)) return false;
         net.minecraft.nbt.CompoundTag inside = p.getAbilities().instabuild ? null : content(p, d, r);
-        if (!Cost.pay(p, r.costs)) return;
+        if (!Cost.pay(p, r.costs)) return false;
         ItemStack out = new ItemStack(r.result, r.count);
         if (inside != null) out.setTag(inside);
         if (!p.getInventory().add(out)) p.drop(out, false);
         p.level().playSound(null, pos, ModSounds.get("ui.craft"), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.2F);
         p.inventoryMenu.broadcastChanges();
+        return true;
     }
 }

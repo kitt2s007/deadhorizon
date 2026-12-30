@@ -1,5 +1,7 @@
 ok = joined("Tester"); print("joined", ok); time.sleep(20)
 shot("mode")
+if os.environ.get("PART","").startswith("v5"):
+    PART = os.environ["PART"][3:]; exec(open(".github/v5.py").read()); raise SystemExit
 sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")
 if "mode 2" not in run("deadhorizon story status"): run("execute as Tester run deadhorizon story vote 0", 2)
 run("gamerule sendCommandFeedback false"); run("effect give Tester resistance 99999 4 true"); 

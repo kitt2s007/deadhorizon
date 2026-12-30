@@ -50,10 +50,16 @@ import java.util.Map;
 public final class Relics {
     private Relics() {}
 
+    /** Most places of the open world stand in a yard of their own; the plain ones belong to the story. */
+    private static java.util.Optional<net.minecraft.core.Holder.Reference<Structure>> find(net.minecraft.core.Registry<Structure> reg, String place) {
+        var big = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place + "_big")));
+        return big.isPresent() ? big : reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place)));
+    }
+
     static BlockPos locate(ServerPlayer p, String place, int reach) {
         ServerLevel level = p.serverLevel();
         var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var holder = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place)));
+        var holder = find(reg, place);
         if (holder.isEmpty()) return null;
         var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder.get()), p.blockPosition(), reach, false);
         return found == null ? null : found.getFirst();
@@ -337,7 +343,7 @@ public final class Relics {
                 return;
             }
             var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-            var holder = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, DeadHorizon.rl(place)));
+            var holder = find(reg, place);
             if (holder.isEmpty()) return;
             var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder.get()), p.blockPosition(), 12, false);
             if (found == null) return;
