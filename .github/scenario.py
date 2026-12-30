@@ -3,7 +3,10 @@ shot("mode")
 sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")
 if "mode 2" not in run("deadhorizon story status"): run("execute as Tester run deadhorizon story vote 0", 2)
 run("gamerule sendCommandFeedback false"); run("effect give Tester resistance 99999 4 true"); 
-A, B = map(int, os.environ.get("PART", "1-15").split("-"))
+PART = os.environ.get("PART", "1-15"); TWO = "two" in PART; A, B = map(int, PART.split()[0].split("-"))
+if TWO:
+    subprocess.Popen("./gradlew runClientTwo > client2.log 2>&1", shell=True); print("buddy", joined("Buddy")); time.sleep(15)
+    run("effect give Buddy resistance 99999 4 true"); run("effect give Buddy slow_falling 99999 0 true"); run("tp Buddy Tester")
 if A > 1: run("gamemode creative Tester"); run(f"deadhorizon story chapter {A}", 3); run("gamemode survival Tester"); run("effect give Tester slow_falling 99999 0 true"); run("give Tester deadhorizon:a5_sentinel{Ammo:30}")
 if A > 1: q0 = send(2, "deadhorizon story fast 4")
 SHOTS = int(os.environ.get("MAXSHOTS", "34")); taken = 0; last = None; since = time.time(); begin = time.time(); seen = set(); acts = 0
@@ -40,13 +43,16 @@ while time.time() - begin < 1100:
         q("tp Tester @e[tag=dhstory,type=item,limit=1]"); time.sleep(.4)
     elif cmd in ("pads", "zone"):
         if key_ not in seen: seen.add(key_); time.sleep(2); snap(tag)
-        q("execute as Tester at @s if entity @e[tag=dhstory,type=item] run tp Tester @e[tag=dhstory,type=item,sort=nearest,limit=1]"); q("kill @e[tag=dhstory,type=!item]")
+        q("execute as Tester at @s if entity @e[tag=dhstory,type=item] run tp Tester @e[tag=dhstory,type=item,sort=nearest,limit=1]")
+        if TWO: q("execute as Tester at @s run tp Buddy @e[tag=dhstory,type=item,sort=furthest,limit=1]")
+        q("kill @e[tag=dhstory,type=!item]")
     elif cmd == "talk":
         w = args.split()[0]
         if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải", "mai": "Mai", "hanh": "Chị Hạnh", "lan": "Bác sĩ Lan"}[w]; print(q(f'execute at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
         elif age > 9: print("TALK CLICK FAILED", w); q("deadhorizon story skip")
     elif cmd == "choice":
         if acts == 0: acts = 1; time.sleep(1.2); snap(tag); sh("xdotool mousemove 640 330 click 1"); time.sleep(.8)
+        if TWO and age > 1: q("execute as Tester run deadhorizon story vote 0"); q("execute as Buddy run deadhorizon story vote 1"); time.sleep(1); snap(tag + "_split")
         elif age > 6: print("CHOICE CLICK FAILED"); q("execute as Tester run deadhorizon story vote 0")
     elif cmd in ("hunt", "signs"):
         since = time.time() if (foes, re.findall(r"\{(\w+ \d \w+)", st)) != globals().get("prev") else since; prev = (foes, re.findall(r"\{(\w+ \d \w+)", st))

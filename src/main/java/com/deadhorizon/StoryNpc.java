@@ -46,7 +46,7 @@ public class StoryNpc extends PathfinderMob {
     /** Where a stand-in for a missing player has to hold a switch. */
     @Nullable
     public BlockPos post;
-    private int aim, shots, wait = 30;
+    private int aim, shots, wait = 30, late;
     @Nullable
     private LivingEntity mark;
 
@@ -208,9 +208,10 @@ public class StoryNpc extends PathfinderMob {
         }
         if (mode() != FOLLOW) return;
         if (post != null) {
-            if (tickCount % 10 == 0 && post.distToCenterSqr(position()) > 1.5) {
-                if (!getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 1.3) && tickCount % 100 == 0) moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5);
-            }
+            boolean there = distanceToSqr(post.getX() + 0.5, post.getY(), post.getZ() + 0.5) < 2.5;
+            late = there ? 0 : late + 1;
+            if (!there && tickCount % 10 == 0) getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 1.3);
+            if (late > 160) moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5); // no way there on foot
         } else if (tickCount % 10 == 0) {
             ServerPlayer p = nearest(400);
             if (p != null) {

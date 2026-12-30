@@ -43,7 +43,7 @@ final class StoryMap {
         double score = Double.MAX_VALUE;
         int span = "town airport station7 mall base3 campus red_tower".contains(name) ? 90 : 40;
         double turn = r.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < 36; i++) {
+        for (int i = 0; i < 60; i++) {
             double a = turn + i * 2.399963, d = near + (far - near) * (i % 12) / 12.0 + (i / 12) * (far - near) * 0.8;
             int x = from.getX() + (int) (Math.cos(a) * d) & ~15, z = from.getZ() + (int) (Math.sin(a) * d) & ~15;
             int low = 999, high = -999;
@@ -53,8 +53,7 @@ final class StoryMap {
                     low = Math.min(low, h);
                     high = Math.max(high, h);
                 }
-            boolean wet = low <= level.getSeaLevel() + 1;
-            double v = (high - low) * 3 + (wet ? 120 : 0) + d * 0.06;
+            double v = (high - low) * 3 + (low <= level.getSeaLevel() ? 400 : 0) + d * 0.06;
             for (Pois.Poi p : WorldData.get(level).pois) if (Math.abs(p.x - x) < 46 + span && Math.abs(p.z - z) < 46 + span) v += 90; // not on top of another building
             if (v < score) {
                 score = v;
@@ -66,6 +65,7 @@ final class StoryMap {
         if (!start.isValid()) return null;
         BoundingBox box = start.getBoundingBox();
         load(level, box);
+        level(level, box, box.minY() + DEPTH.getOrDefault(name, 0));
         ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).forEach(c ->
                 start.placeInChunk(level, level.structureManager(), gen, r, new BoundingBox(c.getMinBlockX(), level.getMinBuildHeight(), c.getMinBlockZ(), c.getMaxBlockX(), level.getMaxBuildHeight(), c.getMaxBlockZ()), c));
         for (int x = box.minX(); x <= box.maxX(); x++)
@@ -75,6 +75,37 @@ final class StoryMap {
                 for (int n = 0; n < 14 && !level.getBlockState(p).isSolidRender(level, p); n++, p = p.below()) level.setBlock(p, (n == 0 ? Blocks.COARSE_DIRT : Blocks.STONE).defaultBlockState(), 2);
             }
         return box;
+    }
+
+    /** Levels of ground above the lowest block of places that reach below the surface. */
+    private static final java.util.Map<String, Integer> DEPTH = java.util.Map.of("lab", 14, "subway", 11, "crater", 8, "bunker", 9, "base3", 12, "black_lab", 40);
+
+    /** Cuts away hill and trees where the building goes, with a slope around it. */
+    private static void level(ServerLevel level, BoundingBox b, int ground) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = b.minX() - 8; x <= b.maxX() + 8; x++)
+            for (int z = b.minZ() - 8; z <= b.maxZ() + 8; z++) {
+                int out = Math.max(Math.max(b.minX() - x, x - b.maxX()), Math.max(b.minZ() - z, z - b.maxZ()));
+                int floor = ground + (out <= 0 ? 0 : out);
+                boolean cut = false;
+                for (int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); y > floor; y--) {
+                    p.set(x, y, z);
+                    if (!level.getBlockState(p).isAir()) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                        cut = true;
+                    }
+                }
+                p.set(x, floor, z);
+                if (cut && out > 0 && level.getBlockState(p).isSolidRender(level, p)) level.setBlock(p, ((x * 7 + z * 3) % 5 == 0 ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK).defaultBlockState(), 2 | 16);
+            }
+    }
+
+    /** How much of a straight way lies under water. */
+    static int wet(ServerLevel level, BlockPos[] at) {
+        int n = 0;
+        var state = level.getChunkSource().randomState();
+        for (BlockPos p : at) if (level.getChunkSource().getGenerator().getBaseHeight(p.getX(), p.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, state) <= level.getSeaLevel()) n++;
+        return n;
     }
 
     /** The nearest natural one, for the other two worlds. */
@@ -188,16 +219,21 @@ final class StoryMap {
         }
         BlockPos best = null;
         double score = Double.MAX_VALUE;
-        for (int y = b.minY(); y <= b.maxY(); y++)
+        for (int pass = inside ? 0 : 1; pass < 2 && best == null; pass++) for (int y = b.minY(); y <= b.maxY(); y++)
             for (int x = b.minX(); x <= b.maxX(); x += 2)
                 for (int z = b.minZ(); z <= b.maxZ(); z += 2) {
                     BlockPos p = new BlockPos(x, y, z);
                     double d = Math.hypot(x - cx, z - cz), v = (inside ? d : Math.abs(d - Math.min(b.getXSpan(), b.getZSpan()) * 0.42) * 1.5) + (y - b.minY()) * 2.2;
-                    if (v >= score || !stand(level, p) || level.getBlockState(p).is(BlockTags.CLIMBABLE) || flood(level, p, 16, 90).size() < 90) continue;
+                    if (v >= score || !stand(level, p) || level.getBlockState(p).is(BlockTags.CLIMBABLE) || pass == 0 && !roofed(level, p) || flood(level, p, 16, 70).size() < 70) continue;
                     score = v;
                     best = p;
                 }
         return best != null ? best : level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(cx, 0, cz));
+    }
+
+    private static boolean roofed(ServerLevel l, BlockPos p) {
+        for (int y = 2; y < 9; y++) if (l.getBlockState(p.above(y)).isSolidRender(l, p.above(y))) return true;
+        return false;
     }
 
     /** Several spots far away from each other. */

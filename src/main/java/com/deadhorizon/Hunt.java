@@ -80,10 +80,19 @@ final class Hunt {
         for (int i = 0; i < ids.length; i++) {
             if (s.hunts.containsKey(ids[i])) continue;
             Trail t = new Trail();
-            double a = turn + i * Math.PI * 2 / ids.length;
-            for (int k = 0; k < 5; k++) {
-                double d = 62 + k * 52, b = a + (l.random.nextDouble() - 0.5) * 0.42;
-                t.at[k] = new BlockPos(from.getX() + (int) (Math.cos(b) * d), 0, from.getZ() + (int) (Math.sin(b) * d));
+            int dry = 99;
+            for (int tries = 0; tries < 12 && dry > 0; tries++) { // rather a small detour than a swim
+                double a = turn + (i + (tries % 2 == 0 ? 1 : -1) * tries * 0.07) * Math.PI * 2 / ids.length;
+                BlockPos[] way = new BlockPos[5];
+                for (int k = 0; k < 5; k++) {
+                    double d = 62 + k * 52, b = a + (l.random.nextDouble() - 0.5) * 0.42;
+                    way[k] = new BlockPos(from.getX() + (int) (Math.cos(b) * d), 0, from.getZ() + (int) (Math.sin(b) * d));
+                }
+                int wet = StoryMap.wet(l, way);
+                if (wet < dry) {
+                    dry = wet;
+                    System.arraycopy(way, 0, t.at, 0, 5);
+                }
             }
             s.hunts.put(ids[i], t);
         }

@@ -353,6 +353,7 @@ son: Sổ tay này tôi ghi từ ngày đầu. Bốn con đầu đàn, bốn hư
 == 9 | Bốn Chân Trời Đen | Lần theo dấu hiệu, đi săn đầu đàn
 @time 1000
 @give binoculars 1
+@give flashlight 1
 @give gas_mask 1
 @give pump_12 1
 @give ammo_12ga 48
@@ -392,6 +393,7 @@ mai: Mẹ em ở đó đúng không? Cho em đi với!
 @site lab
 @go 24 | Theo Sơn tới phòng thí nghiệm Chân Trời
 @save
+@effect night_vision 4800
 @fight Dọn khu cách ly | armored*4 toxic*2 healer*2 runner*4
 @find 4 microchip | Mở hồ sơ mật của Khải
 @scene
@@ -586,6 +588,7 @@ kiet: Không. Vì tụi mình là kietvu với ddbcd.
 @dog
 @signs kien | Lần theo dấu vết của Kiên tới tòa tháp
 @save
+@effect night_vision 6000
 @fight Mở đường vào sảnh tháp | runner*7 armored*4 leaper*2 toxic*2
 @pads 18 | Cùng bật hai cầu dao thang máy | runner*4 stalker*1 armored*1
 @fade 1
