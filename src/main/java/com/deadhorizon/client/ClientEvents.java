@@ -154,5 +154,6 @@ public final class ClientEvents {
         MapCache.clear();
         Torch.clear();
         StoryHud.clear();
+        Vitals.clear();
     }
 }

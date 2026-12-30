@@ -264,7 +264,7 @@ final class Hunt {
         t.lair = new StoryData.Site(b.lair(), Level.OVERWORLD, box);
         WorldData d = WorldData.get(l);
         BlockPos c = t.lair.center();
-        d.pois.add(new Pois.Poi(b.lair(), c.getX(), c.getZ(), true));
+        d.pois.add(new Pois.Poi(b.lair(), c.getX(), c.getZ(), true, "overworld"));
         d.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Net.sendPois(p, d, "");

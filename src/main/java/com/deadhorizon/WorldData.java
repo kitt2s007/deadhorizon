@@ -75,6 +75,11 @@ public class WorldData extends SavedData {
     /** Ticks left to save a core that reached 0 health. */
     public int critical;
     public int criticals;
+    /** Attack of the whole night: which round is running, 0 for a single wave. */
+    public int round;
+    public boolean endless;
+    public int rest;
+    public int nightNo;
     public int warned = 100;
     /** Power needed by everything wired in the base. */
     public int load;
@@ -137,6 +142,22 @@ public class WorldData extends SavedData {
         setDirty();
     }
 
+    /** A builder patches the worst wall within reach. Returns the place, or null when all is whole. */
+    @Nullable
+    public BlockPos patch(BlockPos center, int reach, int amount) {
+        long worst = 0;
+        int most = 0;
+        for (Map.Entry<Long, Integer> e : damage.entrySet()) if (e.getValue() > most && BlockPos.of(e.getKey()).distSqr(center) < reach * reach) {
+            most = e.getValue();
+            worst = e.getKey();
+        }
+        if (most == 0) return null;
+        damage.put(worst, Math.max(0, most - amount));
+        if (most <= amount) damage.remove(worst);
+        setDirty();
+        return BlockPos.of(worst);
+    }
+
     public void clearDamage(BlockPos p) {
         if (damage.remove(p.asLong()) != null) setDirty();
     }
@@ -153,6 +174,10 @@ public class WorldData extends SavedData {
         int st = t.getInt("State");
         d.state = WaveManager.State.values()[Math.min(Math.max(st, 0), WaveManager.State.values().length - 1)];
         d.timer = t.getInt("Timer");
+        d.round = t.getInt("Round");
+        d.endless = t.getBoolean("Endless");
+        d.rest = t.getInt("Rest");
+        d.nightNo = t.getInt("NightNo");
         d.toSpawn = t.getInt("ToSpawn");
         d.waveTier = Math.max(1, t.getInt("WaveTier"));
         d.bossPending = t.getBoolean("Boss");
@@ -166,7 +191,7 @@ public class WorldData extends SavedData {
         }
         for (Tag x : t.getList("Pois", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) x;
-            d.pois.add(new Pois.Poi(c.getString("Id"), c.getInt("X"), c.getInt("Z"), c.getBoolean("Found")));
+            d.pois.add(new Pois.Poi(c.getString("Id"), c.getInt("X"), c.getInt("Z"), c.getBoolean("Found"), c.contains("Dim") ? c.getString("Dim") : "overworld"));
         }
         d.nextDrop = t.getLong("NextDrop");
         if (t.contains("DropPos")) d.dropPos = BlockPos.of(t.getLong("DropPos"));
@@ -211,6 +236,10 @@ public class WorldData extends SavedData {
         t.putInt("CoreHp", coreHp);
         t.putInt("Turrets", turrets);
         t.putInt("State", state.ordinal());
+        t.putInt("Round", round);
+        t.putBoolean("Endless", endless);
+        t.putInt("Rest", rest);
+        t.putInt("NightNo", nightNo);
         t.putInt("Timer", timer);
         t.putInt("ToSpawn", toSpawn);
         t.putInt("WaveTier", waveTier);
@@ -234,6 +263,7 @@ public class WorldData extends SavedData {
             c.putInt("X", p.x);
             c.putInt("Z", p.z);
             c.putBoolean("Found", p.found);
+            c.putString("Dim", p.dim);
             places.add(c);
         }
         t.put("Pois", places);

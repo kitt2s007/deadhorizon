@@ -69,6 +69,11 @@ public class DeadHorizon {
     public static final RegistryObject<Item> STEEL_BOLT = simple("steel_bolt");
     public static final RegistryObject<Item> FLARE = simple("flare");
 
+    public static final RegistryObject<Item> NAILS = simple("nails");
+    public static final RegistryObject<Item> SAW_BLADE = simple("saw_blade");
+    public static final RegistryObject<Item> CRYO_CELL = simple("cryo_cell");
+    public static final RegistryObject<Item> SILVER = simple("silver_ingot");
+
     // ---- tools ----
     public static final Tier STEEL_TIER = new ForgeTier(2, 750, 7.0F, 2.5F, 14, BlockTags.NEEDS_IRON_TOOL,
             () -> Ingredient.of(STEEL.get()));
@@ -79,6 +84,18 @@ public class DeadHorizon {
     public static final RegistryObject<Item> KATANA = item("katana", () -> new SwordItem(STEEL_TIER, 6, -2.2F, new Item.Properties()) {});
     public static final RegistryObject<Item> WRENCH = item("wrench", () -> new WrenchItem(new Item.Properties().stacksTo(1)));
 
+    public static final Tier MOTOR_TIER = new ForgeTier(3, 1400, 9.0F, 3F, 12, BlockTags.NEEDS_DIAMOND_TOOL, () -> Ingredient.of(STEEL.get()));
+    public static final Tier EMBER_TIER = new ForgeTier(3, 1900, 10.0F, 3.5F, 18, BlockTags.NEEDS_DIAMOND_TOOL, () -> Ingredient.of(Items.BLAZE_ROD));
+    public static final Tier VOID_TIER = new ForgeTier(4, 2800, 12.0F, 5F, 22, net.minecraftforge.common.Tags.Blocks.NEEDS_NETHERITE_TOOL, () -> Ingredient.of(Items.ENDER_PEARL));
+    public static final RegistryObject<Item> CHAINSAW = item("chainsaw", () -> new Tools.Chainsaw(MOTOR_TIER));
+    public static final RegistryObject<Item> DRILL = item("drill", () -> new Tools.Drill(MOTOR_TIER));
+    public static final RegistryObject<Item> ARMY_SHOVEL = item("army_shovel", () -> new Tools.Spade(STEEL_TIER));
+    public static final RegistryObject<Item> BIG_SCYTHE = item("big_scythe", () -> new Tools.Scythe(STEEL_TIER));
+    public static final RegistryObject<Item> GRAPPLE = item("grapple", Tools.Hook::new);
+    public static final RegistryObject<Item> EMBER_PICKAXE = item("ember_pickaxe", () -> new Tools.Pick(EMBER_TIER, true));
+    public static final RegistryObject<Item> VOID_PICKAXE = item("void_pickaxe", () -> new Tools.Pick(VOID_TIER, false));
+    public static final RegistryObject<Item> ARCHITECT_BOOK = item("architect_book", Blueprints.Book::new);
+
     // ---- medicine ----
     public static final RegistryObject<Item> BANDAGE = item("bandage", () -> new MedItem(MedItem.Kind.BANDAGE));
     public static final RegistryObject<Item> MEDKIT = item("medkit", () -> new MedItem(MedItem.Kind.MEDKIT));
@@ -86,7 +103,13 @@ public class DeadHorizon {
     public static final RegistryObject<Item> SERUM = item("serum", () -> new MedItem(MedItem.Kind.SERUM));
     public static final RegistryObject<Item> VACCINE = item("vaccine", () -> new MedItem(MedItem.Kind.VACCINE));
 
-    public static final RegistryObject<Item> BACKPACK = item("backpack", BackpackItem::new);
+    public static final Map<BackpackItem.Tier, RegistryObject<Item>> BAGS = new EnumMap<>(BackpackItem.Tier.class);
+    static {
+        for (BackpackItem.Tier t : BackpackItem.Tier.values()) BAGS.put(t, item(t.id, () -> new BackpackItem(t)));
+    }
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<BackpackItem.Menu>> BAG_MENU = MENUS.register("bag", () -> net.minecraftforge.common.extensions.IForgeMenuType.create(
+            (id, inv, buf) -> new BackpackItem.Menu(id, inv, inv.getSelected(), BackpackItem.Tier.values()[buf.readVarInt()])));
 
     // ---- skins ----
     public static final Map<Skin, RegistryObject<Item>> SKINS = new EnumMap<>(Skin.class);
@@ -118,9 +141,9 @@ public class DeadHorizon {
     /** Set id to helmet, chestplate, leggings, boots. */
     public static final Map<GearItems.Armor, java.util.List<RegistryObject<Item>>> ARMOR = new EnumMap<>(GearItems.Armor.class);
     static {
-        for (GearItems.Armor a : new GearItems.Armor[]{GearItems.Armor.POLICE, GearItems.Armor.MILITARY, GearItems.Armor.HAZMAT}) {
+        for (GearItems.Armor a : GearItems.Armor.SETS) {
             java.util.List<RegistryObject<Item>> set = new java.util.ArrayList<>();
-            for (ArmorItem.Type t : ArmorItem.Type.values()) set.add(item(a.id + "_" + t.getName(), () -> new ArmorItem(a, t, new Item.Properties())));
+            for (ArmorItem.Type t : ArmorItem.Type.values()) set.add(item(a.id + "_" + t.getName(), () -> new ArmorItem(a, t, a == GearItems.Armor.EMBER || a == GearItems.Armor.VOID ? new Item.Properties().fireResistant() : new Item.Properties())));
             ARMOR.put(a, set);
         }
     }
@@ -174,6 +197,8 @@ public class DeadHorizon {
     public static final RegistryObject<Block> POSTER = block("poster", () -> new Relics.Poster(loose(SoundType.WOOL)));
     public static final RegistryObject<Block> REMAINS = block("remains", () -> new Relics.Remains(loose(SoundType.BONE_BLOCK)));
     public static final RegistryObject<Block> VAULT = block("vault", () -> new Relics.Vault(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
+    public static final RegistryObject<Block> STRONGBOX = block("strongbox", () -> new Strongbox(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 6).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
@@ -232,6 +257,7 @@ public class DeadHorizon {
         ENTITIES.register(bus);
         BLOCK_ENTITIES.register(bus);
         TABS.register(bus);
+        MENUS.register(bus);
         PARTICLES.register(bus);
         ModSounds.SOUNDS.register(bus);
         WorldGen.register(bus);

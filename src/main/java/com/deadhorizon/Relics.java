@@ -345,7 +345,7 @@ public final class Relics {
             WorldData d = WorldData.get(level);
             Pois.Poi poi = null;
             for (Pois.Poi q : d.pois) if (q.id.equals(place) && Math.abs(q.x - at.getX()) < 64 && Math.abs(q.z - at.getZ()) < 64) poi = q;
-            if (poi == null) d.pois.add(poi = new Pois.Poi(place, at.getX() + 8, at.getZ() + 8, true));
+            if (poi == null) d.pois.add(poi = new Pois.Poi(place, at.getX() + 8, at.getZ() + 8, true, p.level().dimension().location().getPath()));
             poi.found = true;
             d.setDirty();
             for (ServerPlayer o : p.server.getPlayerList().getPlayers()) Net.sendPois(o, d, "");

@@ -54,7 +54,7 @@ import java.util.UUID;
 
 /** Somebody still alive in the ruins. Bring them to the core and they stay, trade, give presents and do their job. */
 public class Survivor extends PathfinderMob implements Merchant {
-    public enum Job { TRADER, MEDIC, GUARD, MECHANIC, COOK }
+    public enum Job { TRADER, MEDIC, GUARD, MECHANIC, COOK, MINER, GUNSMITH }
 
     public static final int LOST = 0, FOLLOWING = 1, HOME = 2;
     private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(Survivor.class, EntityDataSerializers.INT);
@@ -67,6 +67,9 @@ public class Survivor extends PathfinderMob implements Merchant {
     /** Home of people who live in the camp of the story. */
     @Nullable
     private BlockPos camp;
+    /** Rounds a guard carries, and whether the gun was a present from a player. */
+    private int rounds;
+    private boolean given;
     @Nullable
     private MerchantOffers offers;
     @Nullable
@@ -159,6 +162,59 @@ public class Survivor extends PathfinderMob implements Merchant {
         camp = at;
     }
 
+    static boolean atHome(ServerLevel level, WorldData d, Job job) {
+        return d.core != null && !level.getEntitiesOfClass(Survivor.class, new AABB(d.core).inflate(64), s -> s.isAlive() && s.state() == HOME && s.job() == job).isEmpty();
+    }
+
+    /** Guns, rounds and armour for a guard; a broken tool for the gunsmith. */
+    private boolean equip(ServerPlayer p) {
+        ItemStack held = p.getMainHandItem();
+        if (held.isEmpty()) return false;
+        if (job() == Job.GUNSMITH && held.isDamaged()) {
+            if (!Cost.pay(p, Cost.of(DeadHorizon.STEEL.get(), 2))) {
+                p.displayClientMessage(Component.translatable("msg.deadhorizon.need", Cost.text(Cost.of(DeadHorizon.STEEL.get(), 2))), true);
+                return true;
+            }
+            held.setDamageValue(0);
+            playSound(SoundEvents.ANVIL_USE, 0.6F, 1.2F);
+            say(p, "fixed");
+            return true;
+        }
+        if (job() != Job.GUARD) return false;
+        if (held.getItem() instanceof GunItem g) {
+            ItemStack old = given ? getMainHandItem().copy() : ItemStack.EMPTY;
+            if (given && old.getItem() instanceof GunItem o && rounds >= o.gun.perItem()) giveBack(p, new ItemStack(o.gun.ammo.get(), Math.min(64, rounds / o.gun.perItem())));
+            setItemSlot(EquipmentSlot.MAINHAND, held.copy());
+            p.setItemInHand(InteractionHand.MAIN_HAND, old);
+            rounds = GunItem.ammo(getMainHandItem());
+            given = true;
+            setGuaranteedDrop(EquipmentSlot.MAINHAND);
+            playSound(ModSounds.get("gun.reload_in"), 1F, 1F);
+            say(p, "gun");
+            return true;
+        }
+        if (getMainHandItem().getItem() instanceof GunItem g && held.is(g.gun.ammo.get())) {
+            rounds += held.getCount() * g.gun.perItem();
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            playSound(ModSounds.get("gun.reload_out"), 1F, 1F);
+            p.displayClientMessage(Component.translatable("msg.deadhorizon.guard_ammo", getName(), rounds), true);
+            return true;
+        }
+        if (held.getItem() instanceof net.minecraft.world.item.ArmorItem a) {
+            ItemStack old = getItemBySlot(a.getEquipmentSlot()).copy();
+            setItemSlot(a.getEquipmentSlot(), held.copy());
+            setGuaranteedDrop(a.getEquipmentSlot());
+            p.setItemInHand(InteractionHand.MAIN_HAND, old);
+            say(p, "armor");
+            return true;
+        }
+        return false;
+    }
+
+    private static void giveBack(ServerPlayer p, ItemStack s) {
+        if (!s.isEmpty() && !p.getInventory().add(s)) p.drop(s, false);
+    }
+
     private void setJob(int j) {
         entityData.set(JOB, j);
         if (job() == Job.GUARD) {
@@ -202,6 +258,7 @@ public class Survivor extends PathfinderMob implements Merchant {
             playSound(SoundEvents.VILLAGER_YES, 0.7F, 0.9F);
             return InteractionResult.CONSUME;
         }
+        if (!p.isShiftKeyDown() && equip(sp)) return InteractionResult.CONSUME;
         if (p.isShiftKeyDown()) {
             owner = p.getUUID();
             entityData.set(STATE, FOLLOWING);
@@ -240,6 +297,8 @@ public class Survivor extends PathfinderMob implements Merchant {
             case MEDIC -> List.of(st(DeadHorizon.BANDAGE.get(), 2 + n), random.nextInt(3) == 0 ? st(DeadHorizon.SERUM.get(), 1) : st(DeadHorizon.MEDKIT.get(), 1));
             case GUARD -> List.of(st(DeadHorizon.AMMO_556.get(), 24 + n * 8), st(DeadHorizon.AMMO_9MM.get(), 24 + n * 8), st(DeadHorizon.GRENADE.get(), 1));
             case MECHANIC -> List.of(st(DeadHorizon.STEEL.get(), 3 + n * 2), st(DeadHorizon.FUEL.get(), 1 + n / 2));
+            case MINER -> List.of(st(Items.COAL, 8 + n * 2), st(Items.RAW_IRON, 6 + n * 3), random.nextInt(3) == 0 ? st(Items.DIAMOND, 1 + n / 3) : st(DeadHorizon.SILVER.get(), 1 + n));
+            case GUNSMITH -> List.of(st(DeadHorizon.AMMO_762.get(), 16 + n * 6), st(DeadHorizon.AMMO_12GA.get(), 12 + n * 4), random.nextInt(5) == 0 ? LootShare.randomGun(random, 1 + n / 2, 1) : st(DeadHorizon.PARTS.get(), 2 + n));
             case COOK -> List.of(st(Items.COOKED_BEEF, 6 + n), st(Items.BREAD, 6), random.nextInt(4) == 0 ? st(Items.GOLDEN_APPLE, 1) : st(Items.GOLDEN_CARROT, 3));
         };
     }
@@ -263,7 +322,12 @@ public class Survivor extends PathfinderMob implements Merchant {
             else clearRestriction();
             return;
         }
-        if (tickCount % 40 == 0) restrictTo(d.core, 11);
+        BlockPos work = job() == Job.MECHANIC ? Blueprints.site(level, d.core) : null;
+        if (work != null) { // to the building site
+            restrictTo(work, 12);
+            if (tickCount % 20 == 0 && blockPosition().distSqr(work) > 20) getNavigation().moveTo(work.getX() + 0.5, work.getY(), work.getZ() - 1.5, 1.2);
+            if (tickCount % 12 == 0 && blockPosition().distSqr(work) < 144) swing(InteractionHand.MAIN_HAND);
+        } else if (tickCount % 40 == 0) restrictTo(d.core, 11);
         if (tickCount % 100 == 0 && getHealth() < getMaxHealth()) heal(2F);
         switch (job()) {
             case GUARD -> {
@@ -283,16 +347,60 @@ public class Survivor extends PathfinderMob implements Merchant {
                     if (tickCount % 60 == 0) level.sendParticles(ParticleTypes.CRIT, d.core.getX() + 0.5, d.core.getY() + 1.1, d.core.getZ() + 0.5, 6, 0.4, 0.2, 0.4, 0.05);
                 }
             }
+            case COOK -> {
+                if (tickCount % 100 == 0) harvest(level, d);
+                if (tickCount % 2400 == 0) store(level, d, st(random.nextInt(3) == 0 ? Items.COOKED_BEEF : Items.BREAD, 2 + d.coreLevel));
+            }
+            case MINER -> {
+                if (tickCount % 1200 == 0) {
+                    int x = random.nextInt(100);
+                    store(level, d, x < 26 ? st(Items.COBBLESTONE, 16) : x < 44 ? st(Items.COAL, 5) : x < 66 ? st(Items.RAW_IRON, 3 + d.coreLevel) : x < 78 ? st(Items.RAW_COPPER, 6) : x < 86 ? st(Items.REDSTONE, 5) : x < 92 ? st(Items.RAW_GOLD, 2) : x < 97 ? st(DeadHorizon.SILVER.get(), 2) : st(Items.DIAMOND, 1));
+                    swing(InteractionHand.MAIN_HAND);
+                    level.playSound(null, blockPosition(), SoundEvents.STONE_BREAK, SoundSource.NEUTRAL, 0.8F, 0.9F);
+                }
+            }
+            case GUNSMITH -> {
+                if (tickCount % 1600 == 0) {
+                    Item[] kinds = {DeadHorizon.AMMO_9MM.get(), DeadHorizon.AMMO_556.get(), DeadHorizon.AMMO_12GA.get(), DeadHorizon.AMMO_762.get(), DeadHorizon.NAILS.get()};
+                    store(level, d, st(kinds[random.nextInt(d.coreLevel < 2 ? 3 : 5)], 12 + d.coreLevel * 5));
+                    swing(InteractionHand.MAIN_HAND);
+                    level.playSound(null, blockPosition(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.3F, 1.4F);
+                }
+            }
             default -> {
             }
+        }
+        if (job() == Job.MECHANIC && tickCount % 20 == 0) {
+            BlockPos q = d.patch(d.core, CoreBlock.radius(d.coreLevel) + 8, 12 + d.coreLevel * 8);
+            if (q != null) level.sendParticles(ParticleTypes.CRIT, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 6, 0.6, 0.6, 0.6, 0.05);
+        }
+    }
+
+    private void store(ServerLevel level, WorldData d, ItemStack s) {
+        d.storage.addItem(s); // what does not fit is left behind
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.8, getZ(), 4, 0.3, 0.2, 0.3, 0);
+    }
+
+    /** Ripe plants anywhere in the base go into the shared storage and are sown again. */
+    private void harvest(ServerLevel level, WorldData d) {
+        int done = 0;
+        for (int i = 0; i < 260 && done < 4; i++) {
+            BlockPos q = d.core.offset(random.nextInt(49) - 24, random.nextInt(9) - 4, random.nextInt(49) - 24);
+            var s = level.getBlockState(q);
+            if (!(s.getBlock() instanceof net.minecraft.world.level.block.CropBlock c) || !c.isMaxAge(s)) continue;
+            for (ItemStack x : net.minecraft.world.level.block.Block.getDrops(s, level, q, null)) d.storage.addItem(x);
+            level.setBlock(q, c.getStateForAge(0), 3);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, q.getX() + 0.5, q.getY() + 0.6, q.getZ() + 0.5, 5, 0.3, 0.2, 0.3, 0);
+            done++;
         }
     }
 
     private void arrive(ServerLevel level, WorldData d) {
         int here = level.getEntitiesOfClass(Survivor.class, new AABB(d.core).inflate(48), s -> s.state() == HOME).size();
         ServerPlayer p = leader() instanceof ServerPlayer sp ? sp : null;
-        if (here >= 3 + d.coreLevel) {
-            if (p != null && tickCount % 200 == 0) p.displayClientMessage(Component.translatable("msg.deadhorizon.full_house", 3 + d.coreLevel), true);
+        int room = 4 + d.coreLevel * 2;
+        if (here >= room) {
+            if (p != null && tickCount % 200 == 0) p.displayClientMessage(Component.translatable("msg.deadhorizon.full_house", room), true);
             return;
         }
         entityData.set(STATE, HOME);
@@ -307,9 +415,11 @@ public class Survivor extends PathfinderMob implements Merchant {
     }
 
     private void shoot(ServerLevel level, WorldData d) {
+        GunType g = getMainHandItem().getItem() instanceof GunItem i ? i.gun : GunType.A5;
+        double reach = Math.max(12, Math.min(44, g.range));
         HordeZombie best = null;
-        double near = 26 * 26;
-        for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(26, 14, 26), z -> z.isAlive() && !z.asleep())) {
+        double near = reach * reach;
+        for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(reach, 16, reach), z -> z.isAlive() && !z.asleep())) {
             double dist = distanceToSqr(z);
             if (dist < near && hasLineOfSight(z)) {
                 near = dist;
@@ -320,10 +430,21 @@ public class Survivor extends PathfinderMob implements Merchant {
         getLookControl().setLookAt(best, 60F, 60F);
         Vec3 from = getEyePosition(), to = best.getBoundingBox().getCenter();
         best.invulnerableTime = 0;
-        best.hurt(damageSources().mobAttack(this), 7F + d.coreLevel * 3F);
+        float shots = g.rpm * 8 / 1200F, damage = 7F + d.coreLevel * 3F;
+        if (given) { // a present from a player shoots with real rounds: own ones first, then from the shared storage
+            if (rounds <= 0 && d.countStored(g.ammo.get()) > 0) {
+                int n = Math.min(32, d.countStored(g.ammo.get()));
+                d.takeStored(g.ammo.get(), n);
+                rounds = n * g.perItem();
+            }
+            damage = Math.min(90F, Math.max(damage, g.damage * g.pellets * Arms.power(getMainHandItem()) * Math.max(shots, Math.min(1F, shots * 2)) * 0.6F));
+            if (rounds > 0) rounds = Math.max(0, rounds - Math.max(1, Math.round(shots)));
+            else damage *= 0.35F;
+        }
+        best.hurt(damageSources().mobAttack(this), damage);
         best.invulnerableTime = 0;
-        Net.beam(level, getId(), from, List.of(to), 0xFFE0A0, 0.03F);
-        if (tickCount % 16 == 0) level.playSound(null, blockPosition(), ModSounds.get("gun.rifle"), SoundSource.NEUTRAL, 0.6F, 1.05F);
+        Net.beam(level, getId(), from, List.of(to), g == GunType.LASER ? 0xFF3A48 : g == GunType.ARC ? 0x6FD8FF : 0xFFE0A0, 0.03F);
+        if (tickCount % 16 == 0) level.playSound(null, blockPosition(), ModSounds.get(GunItem.voice(g)), SoundSource.NEUTRAL, 0.6F, 1.05F);
     }
 
     @Override
@@ -412,6 +533,20 @@ public class Survivor extends PathfinderMob implements Merchant {
                 sell(l, chip, 3, st(DeadHorizon.TESLA_TURRET.get(), 1), 1);
                 sell(l, steel, 20, st(DeadHorizon.MOTORBIKE.get(), 1), 1);
             }
+            case MINER -> {
+                sell(l, scrap, 8, st(Items.IRON_INGOT, 6), 8);
+                sell(l, scrap, 10, st(Items.COPPER_INGOT, 12), 8);
+                sell(l, scrap, 18, st(DeadHorizon.SILVER.get(), 4), 5);
+                sell(l, steel, 10, st(Items.DIAMOND, 1), 3);
+                sell(l, steel, 24, st(DeadHorizon.DRILL.get(), 1), 1);
+            }
+            case GUNSMITH -> {
+                sell(l, scrap, 10, st(DeadHorizon.NAILS.get(), 48), 8);
+                sell(l, scrap, 16, st(DeadHorizon.SAW_BLADE.get(), 8), 6);
+                sell(l, scrap, 14, st(DeadHorizon.CRYO_CELL.get(), 2), 6);
+                sell(l, steel, 12, LootShare.randomGun(random, 1 + core / 2, core), 1);
+                sell(l, chip, 5, LootShare.randomGun(random, 2 + core / 2, core + 2), 1);
+            }
             case COOK -> {
                 sell(l, Items.ROTTEN_FLESH, 8, st(Items.BREAD, 4), 8);
                 sell(l, scrap, 6, st(Items.COOKED_BEEF, 6), 8);
@@ -464,6 +599,8 @@ public class Survivor extends PathfinderMob implements Merchant {
         t.putInt("DhJob", entityData.get(JOB));
         t.putInt("DhState", state());
         t.putInt("DhGift", giftDay);
+        t.putInt("DhRounds", rounds);
+        t.putBoolean("DhGiven", given);
         if (camp != null) t.putLong("DhCamp", camp.asLong());
         if (owner != null) t.putUUID("DhOwner", owner);
     }
@@ -474,6 +611,8 @@ public class Survivor extends PathfinderMob implements Merchant {
         entityData.set(JOB, t.getInt("DhJob"));
         entityData.set(STATE, t.getInt("DhState"));
         giftDay = t.getInt("DhGift");
+        rounds = t.getInt("DhRounds");
+        given = t.getBoolean("DhGiven");
         if (t.contains("DhCamp")) camp = BlockPos.of(t.getLong("DhCamp"));
         if (t.hasUUID("DhOwner")) owner = t.getUUID("DhOwner");
     }

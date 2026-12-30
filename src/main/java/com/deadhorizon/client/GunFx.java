@@ -56,9 +56,9 @@ public class GunFx implements IClientItemExtensions {
         if (reload > 0) a *= 0.2F;
         float t = (System.currentTimeMillis() - lastShot) / 150F;
         float kick = t < 1F && stack == player.getMainHandItem() ? (1F - t) * (1F - t) * power : 0F;
-        boolean pistol = item.gun == GunType.P9 || item.gun == GunType.R44 || item.gun == GunType.FLARE;
+        boolean pistol = item.gun.small(), twin = item.gun == GunType.TWIN;
         float idle = Mth.sin((player.tickCount + partial) * 0.07F) * 0.004F * (1F - a);
-        pose.translate(side * Mth.lerp(a, 0.42F, 0F), Mth.lerp(a, pistol ? -0.40F : -0.42F, pistol ? -0.27F : -0.305F) - equip * 0.7F + idle, Mth.lerp(a, pistol ? -0.78F : -0.70F, pistol ? -0.72F : -0.52F) + kick * 0.075F);
+        pose.translate(side * Mth.lerp(a, twin ? 0.04F : 0.42F, 0F), Mth.lerp(a, pistol ? -0.40F : -0.42F, pistol ? -0.27F : -0.305F) - equip * 0.7F + idle, Mth.lerp(a, pistol ? -0.78F : -0.70F, pistol ? -0.72F : -0.52F) + kick * 0.075F);
         pose.mulPose(Axis.XP.rotationDegrees(kick * Mth.lerp(a, 5.5F, 2.2F)));
         pose.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(a, 3.5F, 0F)));
         if (reload > 0) {
@@ -77,7 +77,12 @@ public class GunFx implements IClientItemExtensions {
         if (!(mc.getEntityRenderDispatcher().getRenderer(p) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)) return;
         var buffers = mc.renderBuffers().bufferSource();
         int light = mc.getEntityRenderDispatcher().getPackedLightCoords(p, partial);
-        boolean pistol = g == GunType.P9 || g == GunType.R44 || g == GunType.FLARE, box = g == GunType.VULCAN;
+        if (g == GunType.TWIN) { // one gun in each hand
+            arm(pose, r, p, buffers, light, true, 0.17F, 0.0F, 0.30F, 0.36F, -0.62F, 0.80F);
+            arm(pose, r, p, buffers, light, false, -0.17F, 0.0F - reload * 0.3F, 0.30F, -0.36F, -0.62F, 0.80F);
+            return;
+        }
+        boolean pistol = g.small(), box = g == GunType.VULCAN;
         arm(pose, r, p, buffers, light, side > 0, side * 0.015F, pistol ? 0.03F : 0.05F, pistol ? 0.30F : 0.33F, side * 0.42F, -0.62F, 0.80F);
         float z = pistol ? 0.24F : box ? 0.06F : -0.17F;
         arm(pose, r, p, buffers, light, side < 0, -side * 0.02F, (pistol ? 0.0F : 0.075F) - reload * 0.34F, z + reload * 0.16F, -side * 0.62F, -0.62F, 0.72F);

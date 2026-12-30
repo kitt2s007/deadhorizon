@@ -80,7 +80,7 @@ public class CoreScreen extends Screen {
             for (int i = 0; i < 6; i++) { // bosses beaten so far
                 boolean done = (s.bosses() >> i & 1) != 0;
                 int bx = x + 252 + i * 11;
-                g.fill(bx, y + 68, bx + 9, y + 77, done ? Ui.RED : 0xFF2B3037);
+                g.fill(bx, y + 68, bx + 9, y + 77, done ? Ui.RED : 0xFF2A2220);
                 g.fill(bx + 2, y + 71, bx + 4, y + 73, done ? 0xFFFFFFFF : 0xFF0C0E11);
                 g.fill(bx + 5, y + 71, bx + 7, y + 73, done ? 0xFFFFFFFF : 0xFF0C0E11);
             }

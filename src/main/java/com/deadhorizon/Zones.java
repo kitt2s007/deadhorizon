@@ -26,6 +26,7 @@ public final class Zones {
         final double radius;
         final boolean fire;
         final UUID owner;
+        float acid;
         int left;
 
         Zone(ServerLevel level, Vec3 pos, double radius, boolean fire, int left, UUID owner) {
@@ -47,6 +48,14 @@ public final class Zones {
     public static void fire(ServerLevel level, Vec3 pos, double radius, int ticks, @Nullable LivingEntity owner) {
         if (ACTIVE.size() >= LIMIT) return;
         ACTIVE.add(new Zone(level, pos, radius, true, ticks, owner == null ? null : owner.getUUID()));
+    }
+
+    /** A puddle that eats through armour: whoever stands in it takes more from every bullet. */
+    public static void acid(ServerLevel level, Vec3 pos, double radius, int ticks, @Nullable LivingEntity owner, float damage) {
+        if (ACTIVE.size() >= LIMIT) return;
+        Zone z = new Zone(level, pos, radius, true, ticks, owner == null ? null : owner.getUUID());
+        z.acid = damage;
+        ACTIVE.add(z);
     }
 
     public static void smoke(ServerLevel level, Vec3 pos) {
@@ -79,13 +88,25 @@ public final class Zones {
                 continue;
             }
             if (now % 4 == i % 4) {
-                if (z.fire) level.sendParticles(ParticleTypes.FLAME, z.pos.x, z.pos.y + 0.2, z.pos.z, (int) (2 + z.radius * 2), z.radius * 0.45, 0.12, z.radius * 0.45, 0.02);
+                if (z.acid > 0) level.sendParticles(ParticleTypes.ITEM_SLIME, z.pos.x, z.pos.y + 0.1, z.pos.z, 9, z.radius * 0.5, 0.05, z.radius * 0.5, 0.02);
+                else if (z.fire) level.sendParticles(ParticleTypes.FLAME, z.pos.x, z.pos.y + 0.2, z.pos.z, (int) (2 + z.radius * 2), z.radius * 0.45, 0.12, z.radius * 0.45, 0.02);
                 else level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, z.pos.x, z.pos.y + 0.8, z.pos.z, 6, z.radius * 0.45, 0.8, z.radius * 0.45, 0.004);
             }
             if (now % 10 != i % 10) continue;
             AABB box = new AABB(z.pos, z.pos).inflate(z.radius, 1.6, z.radius);
             if (!z.fire) {
                 for (HordeZombie h : level.getEntitiesOfClass(HordeZombie.class, box.inflate(24))) if (h.getTarget() != null && smoked(h.getTarget())) h.setTarget(null);
+                continue;
+            }
+            if (z.acid > 0) {
+                Player by = z.owner == null ? null : level.getPlayerByUUID(z.owner);
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, x -> x.isAlive() && x instanceof net.minecraft.world.entity.monster.Enemy)) {
+                    e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false));
+                    Special.corrode(level, e);
+                    e.invulnerableTime = 0;
+                    e.hurt(by instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().magic(), z.acid * 0.5F);
+                    e.invulnerableTime = 0;
+                }
                 continue;
             }
             if (now % 40 == i % 40) level.playSound(null, z.pos.x, z.pos.y, z.pos.z, ModSounds.get("fire.loop"), SoundSource.BLOCKS, 0.5F, 1F);

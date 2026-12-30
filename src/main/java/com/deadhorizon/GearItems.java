@@ -45,10 +45,22 @@ public final class GearItems {
     }
 
     public enum Armor implements ArmorMaterial {
-        POLICE("police", 16, new int[]{2, 5, 6, 2}, 0.5F, 0F),
-        MILITARY("military", 30, new int[]{3, 6, 8, 3}, 2F, 0.05F),
-        HAZMAT("hazmat", 14, new int[]{1, 3, 4, 2}, 0F, 0F),
-        GAS_MASK("gas_mask", 12, new int[]{0, 0, 0, 1}, 0F, 0F);
+        POLICE("police", 16, new int[]{2, 5, 6, 2}, 0.5F, 0F, 0.16F),
+        MILITARY("military", 30, new int[]{3, 6, 8, 3}, 2F, 0.05F, 0.32F),
+        HAZMAT("hazmat", 14, new int[]{1, 3, 4, 2}, 0F, 0F, 0.08F),
+        GAS_MASK("gas_mask", 12, new int[]{0, 0, 0, 1}, 0F, 0F, 0F),
+        // ---- 5.0, from the first day to the last
+        SCRAPPER("scrapper", 14, new int[]{2, 5, 6, 2}, 0F, 0F, 0.14F),
+        HUNTER("hunter", 20, new int[]{2, 5, 6, 3}, 1F, 0F, 0.20F),
+        SPIKED("spiked", 28, new int[]{3, 6, 7, 3}, 1.5F, 0F, 0.28F),
+        IRONCLAD("ironclad", 45, new int[]{4, 8, 9, 4}, 3F, 0.25F, 0.46F),
+        SHOCK("shock", 40, new int[]{3, 7, 8, 4}, 3F, 0.05F, 0.42F),
+        EMBER("emberplate", 42, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.48F),
+        VOID("voidplate", 60, new int[]{4, 8, 9, 5}, 4F, 0.15F, 0.60F);
+
+        public static final Armor[] SETS = {POLICE, MILITARY, HAZMAT, SCRAPPER, HUNTER, SPIKED, IRONCLAD, SHOCK, EMBER, VOID};
+        /** Share of a zombie's bite a full set stops. */
+        public final float bite;
 
         private static final int[] BASE = {13, 15, 16, 11};
         public final String id;
@@ -56,12 +68,13 @@ public final class GearItems {
         private final int[] defense; // boots, leggings, chestplate, helmet
         private final float toughness, knockback;
 
-        Armor(String id, int durability, int[] defense, float toughness, float knockback) {
+        Armor(String id, int durability, int[] defense, float toughness, float knockback, float bite) {
             this.id = id;
             this.durability = durability;
             this.defense = defense;
             this.toughness = toughness;
             this.knockback = knockback;
+            this.bite = bite;
         }
 
         @Override
@@ -76,17 +89,17 @@ public final class GearItems {
 
         @Override
         public int getEnchantmentValue() {
-            return 12;
+            return this == VOID ? 20 : this == EMBER || this == SHOCK ? 15 : 12;
         }
 
         @Override
         public net.minecraft.sounds.SoundEvent getEquipSound() {
-            return this == MILITARY ? SoundEvents.ARMOR_EQUIP_IRON : SoundEvents.ARMOR_EQUIP_LEATHER;
+            return this == HUNTER || this == POLICE || this == HAZMAT || this == GAS_MASK ? SoundEvents.ARMOR_EQUIP_LEATHER : this == VOID || this == EMBER ? SoundEvents.ARMOR_EQUIP_NETHERITE : this == MILITARY || bite > 0 ? SoundEvents.ARMOR_EQUIP_IRON : SoundEvents.ARMOR_EQUIP_LEATHER;
         }
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(this == HAZMAT || this == GAS_MASK ? DeadHorizon.CLOTH.get() : DeadHorizon.STEEL.get());
+            return Ingredient.of(this == HAZMAT || this == GAS_MASK || this == HUNTER ? DeadHorizon.CLOTH.get() : this == SCRAPPER ? DeadHorizon.SCRAP.get() : this == EMBER ? DeadHorizon.EMBER_SHARD.get() : this == VOID ? DeadHorizon.VOID_SHARD.get() : DeadHorizon.STEEL.get());
         }
 
         @Override
@@ -112,6 +125,10 @@ public final class GearItems {
             if (!(s.getItem() instanceof ArmorItem a)) continue;
             if (a.getMaterial() == Armor.HAZMAT) f -= 0.2F;
             if (a.getMaterial() == Armor.GAS_MASK) f -= 0.25F;
+            if (a.getMaterial() == Armor.SCRAPPER) f -= 0.1F;
+            if (a.getMaterial() == Armor.SPIKED || a.getMaterial() == Armor.SHOCK) f -= 0.06F;
+            if (a.getMaterial() == Armor.IRONCLAD || a.getMaterial() == Armor.EMBER) f -= 0.12F;
+            if (a.getMaterial() == Armor.VOID) f -= 0.2F;
         }
         return Math.max(0.15F, f);
     }

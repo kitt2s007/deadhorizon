@@ -20,9 +20,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** Grenades, bottles, launcher shells and the rocks thrown by giants. */
 public class Thrown extends ThrowableItemProjectile {
-    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE }
+    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE, ACID, DISC }
 
     private Kind kind = Kind.GRENADE;
+    private float power;
+    private int bounces;
+    private final java.util.Set<Integer> cut = new java.util.HashSet<>();
 
     public Thrown(EntityType<? extends Thrown> type, Level level) {
         super(type, level);
@@ -37,6 +40,13 @@ public class Thrown extends ThrowableItemProjectile {
     public static void toss(LivingEntity owner, Kind kind, ItemStack look, float speed) {
         Thrown t = new Thrown(DeadHorizon.THROWN.get(), owner, kind, look.copyWithCount(1));
         t.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), kind == Kind.SHELL || kind == Kind.FLARE ? 0F : -8F, speed, 0.4F);
+        owner.level().addFreshEntity(t);
+    }
+
+    public static void toss(LivingEntity owner, Kind kind, ItemStack look, float speed, float power) {
+        Thrown t = new Thrown(DeadHorizon.THROWN.get(), owner, kind, look.copyWithCount(1));
+        t.power = power;
+        t.shootFromRotation(owner, owner.getXRot(), owner.getYRot(), 0F, speed, 0.2F);
         owner.level().addFreshEntity(t);
     }
 
@@ -59,7 +69,7 @@ public class Thrown extends ThrowableItemProjectile {
 
     @Override
     protected float getGravity() {
-        return kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
+        return kind == Kind.DISC ? 0F : kind == Kind.ACID ? 0.035F : kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
     }
 
     @Override
@@ -71,6 +81,11 @@ public class Thrown extends ThrowableItemProjectile {
             return;
         }
         if (kind == Kind.BOULDER || kind == Kind.SHELL) s.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), kind == Kind.BOULDER ? 3 : 1, 0.2, 0.2, 0.2, 0);
+        if (kind == Kind.ACID) s.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 2, 0.05, 0.05, 0.05, 0);
+        if (kind == Kind.DISC) {
+            s.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 1, 0.02, 0.02, 0.02, 0);
+            if (tickCount > 70) discard();
+        }
         if (kind == Kind.MOLOTOV) s.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 1, 0.02, 0.02, 0.02, 0);
         if (kind == Kind.GRENADE && tickCount >= 45) burst(s, position());
         if (tickCount > 300) discard();
@@ -99,6 +114,7 @@ public class Thrown extends ThrowableItemProjectile {
     @Override
     protected boolean canHitEntity(Entity e) {
         if (e instanceof Bicycle || kind == Kind.GRENADE) return false;
+        if (kind == Kind.DISC || kind == Kind.ACID) return super.canHitEntity(e) && e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof Survivor) && !(e instanceof StoryNpc n && !n.foe()) && !cut.contains(e.getId());
         return super.canHitEntity(e) && (kind != Kind.BOULDER || !(e instanceof HordeZombie));
     }
 
@@ -114,7 +130,48 @@ public class Thrown extends ThrowableItemProjectile {
             if (r.lengthSqr() > 0.02) playSound(SoundEvents.METAL_HIT, 0.6F, 1.5F);
             return;
         }
+        if (kind == Kind.DISC) {
+            if (level() instanceof ServerLevel s) ricochet(s, hit);
+            return;
+        }
         if (level() instanceof ServerLevel s) burst(s, hit.getLocation());
+    }
+
+    /** A saw blade jumps from body to body and off walls until it has no more bite. */
+    private void ricochet(ServerLevel s, HitResult hit) {
+        Vec3 at = hit.getLocation();
+        double speed = Math.max(1.2, getDeltaMovement().length());
+        if (hit instanceof EntityHitResult h && h.getEntity() instanceof LivingEntity e) {
+            cut.add(e.getId());
+            e.invulnerableTime = 0;
+            e.hurt(getOwner() instanceof net.minecraft.server.level.ServerPlayer p ? s.damageSources().playerAttack(p) : s.damageSources().generic(), power * (float) Math.pow(0.88, bounces));
+            e.invulnerableTime = 0;
+            s.sendParticles(DeadHorizon.BLOOD.get(), at.x, at.y, at.z, 10, 0.1, 0.1, 0.1, 0.2);
+            if (getOwner() instanceof net.minecraft.server.level.ServerPlayer p) Net.sendHit(p, false, !e.isAlive());
+            LivingEntity next = null;
+            double best = 11 * 11;
+            for (LivingEntity x : s.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(11), x -> x instanceof net.minecraft.world.entity.monster.Enemy && x.isAlive() && !cut.contains(x.getId()) && hasClear(x))) {
+                double d = x.distanceToSqr(at);
+                if (d < best) {
+                    best = d;
+                    next = x;
+                }
+            }
+            if (next != null) setDeltaMovement(next.getBoundingBox().getCenter().subtract(at).normalize().scale(speed));
+        } else if (hit instanceof BlockHitResult b) {
+            Vec3 n = Vec3.atLowerCornerOf(b.getDirection().getNormal()), v = getDeltaMovement();
+            setPos(at.add(n.scale(0.15)));
+            setDeltaMovement(v.subtract(n.scale(2 * v.dot(n))));
+            cut.clear();
+            s.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.2);
+            s.playSound(null, at.x, at.y, at.z, SoundEvents.METAL_HIT, SoundSource.PLAYERS, 0.8F, 1.6F);
+        }
+        hasImpulse = true;
+        if (++bounces > 8) discard();
+    }
+
+    private boolean hasClear(LivingEntity x) {
+        return level().clip(new net.minecraft.world.level.ClipContext(position(), x.getBoundingBox().getCenter(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     private void burst(ServerLevel s, Vec3 at) {
@@ -124,6 +181,12 @@ public class Thrown extends ThrowableItemProjectile {
             case SHELL -> Blast.at(s, at, 4.5, GunType.GL6.damage, owner, false);
             case FLARE -> {
                 if (tickCount < 25) Zones.fire(s, at, 1.8, 120, owner);
+            }
+            case ACID -> {
+                Zones.acid(s, at, 2.8, 160, owner, power);
+                s.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 1.4F, 0.7F);
+            }
+            case DISC -> {
             }
             case SMOKE -> {
                 Zones.smoke(s, at);

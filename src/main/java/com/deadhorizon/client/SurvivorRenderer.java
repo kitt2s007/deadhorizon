@@ -12,10 +12,11 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class SurvivorRenderer extends HumanoidMobRenderer<Survivor, PlayerModel<Survivor>> {
-    private static final ResourceLocation[] SKINS = {skin("trader"), skin("medic"), skin("guard"), skin("mechanic"), skin("cook")};
+    private static final ResourceLocation[] SKINS = {skin("trader"), skin("medic"), skin("guard"), skin("mechanic"), skin("cook"), skin("miner"), skin("gunsmith")};
 
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.45F);
+        addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this, new net.minecraft.client.model.HumanoidArmorModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)), new net.minecraft.client.model.HumanoidArmorModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));
     }
 
     private static ResourceLocation skin(String n) {

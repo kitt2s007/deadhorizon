@@ -883,7 +883,7 @@ public final class Story {
         com.mojang.logging.LogUtils.getLogger().info("Story: {} ready in {} ms", name, System.currentTimeMillis() - start);
         if (over) {
             WorldData d = WorldData.get(l);
-            d.pois.add(new Pois.Poi(name, s.site.center().getX(), s.site.center().getZ(), true));
+            d.pois.add(new Pois.Poi(name, s.site.center().getX(), s.site.center().getZ(), true, "overworld"));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sendPois(p, d, "");
         }
     }

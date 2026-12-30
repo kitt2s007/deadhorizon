@@ -45,7 +45,17 @@ public final class BenchRecipes {
         gun(l, GunType.GL6, 30, 20, 8, 1, DeadHorizon.FRAME3.get(), 1);
         gun(l, GunType.ARC, 40, 32, 14, 4, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 3);
         add(l, "gun_bench", DeadHorizon.GUNS.get(GunType.FLARE).get(), 1, 1, scrap, 12, steel, 3, parts, 2);
+        gun(l, GunType.NAIL, 14, 3, 2, 0, Items.OAK_PLANKS, 2);
+        gun(l, GunType.SAWED, 20, 7, 3, 0, DeadHorizon.FRAME2.get(), 1, Items.OAK_PLANKS, 4);
+        gun(l, GunType.TWIN, 36, 20, 9, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.GUNS.get(GunType.V9).get(), 1);
+        gun(l, GunType.ACID, 30, 16, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.CHEMICALS.get(), 6, Items.GLASS, 4);
+        gun(l, GunType.DISC, 32, 20, 9, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.SAW_TRAP.get(), 1);
+        gun(l, GunType.CRYO, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.CRYO_CELL.get(), 2);
+        gun(l, GunType.LASER, 45, 36, 16, 5, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 4, Items.DIAMOND, 2);
         // ammo
+        add(l, "gun_bench", DeadHorizon.NAILS.get(), 64, 1, Items.IRON_INGOT, 1, scrap, 1);
+        add(l, "gun_bench", DeadHorizon.SAW_BLADE.get(), 8, 2, steel, 2, scrap, 2);
+        add(l, "gun_bench", DeadHorizon.CRYO_CELL.get(), 2, 2, DeadHorizon.CHEMICALS.get(), 2, scrap, 3);
         add(l, "gun_bench", DeadHorizon.FLARE.get(), 2, 1, powder, 4, DeadHorizon.CHEMICALS.get(), 1, Items.REDSTONE, 2, scrap, 2);
         add(l, "gun_bench", DeadHorizon.AMMO_9MM.get(), 60, 1, copper, 2, scrap, 1, powder, 1);
         add(l, "gun_bench", DeadHorizon.AMMO_12GA.get(), 24, 1, copper, 1, scrap, 1, Items.PAPER, 2, powder, 2);
@@ -87,10 +97,35 @@ public final class BenchRecipes {
         add(l, "scrap_bench", DeadHorizon.TESLA_TURRET.get(), 1, 3, steel, 16, parts, 7, copper, 8, DeadHorizon.BATTERY.get(), 1);
         int[] sizes = {5, 8, 7, 4};
         for (int i = 0; i < 4; i++) {
+            suit(l, GearItems.Armor.SCRAPPER, i, 1, scrap, sizes[i] + 2, DeadHorizon.CLOTH.get(), 1 + sizes[i] / 3);
+            suit(l, GearItems.Armor.HUNTER, i, 1, Items.LEATHER, sizes[i] / 2 + 1, DeadHorizon.CLOTH.get(), 3, steel, 1);
+            suit(l, GearItems.Armor.SPIKED, i, 2, steel, sizes[i], DeadHorizon.BARBED_WIRE.get(), 2, parts, 1);
+            suit(l, GearItems.Armor.IRONCLAD, i, 3, steel, sizes[i] * 3, parts, 4, DeadHorizon.ARMOR.get(GearItems.Armor.MILITARY).get(i).get(), 1);
+            suit(l, GearItems.Armor.SHOCK, i, 3, steel, sizes[i] * 2, chip, 1 + sizes[i] / 4, DeadHorizon.BATTERY.get(), 2, copper, sizes[i]);
+            suit(l, GearItems.Armor.EMBER, i, 3, DeadHorizon.EMBER_SHARD.get(), sizes[i] * 2, steel, sizes[i], Items.MAGMA_CREAM, 2, Items.DIAMOND, 1);
+            suit(l, GearItems.Armor.VOID, i, 4, DeadHorizon.VOID_SHARD.get(), sizes[i] * 2, i == 1 ? DeadHorizon.VOID_CORE.get() : Items.ENDER_PEARL, i == 1 ? 1 : 2, Items.NETHERITE_SCRAP, 1, chip, 2);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.POLICE).get(i).get(), 1, 1, steel, sizes[i] / 2 + 1, DeadHorizon.CLOTH.get(), 3, scrap, sizes[i]);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.HAZMAT).get(i).get(), 1, 1, DeadHorizon.CLOTH.get(), sizes[i], DeadHorizon.CHEMICALS.get(), 1, Items.LEATHER, 1);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.MILITARY).get(i).get(), 1, 3, steel, sizes[i] * 2, DeadHorizon.CLOTH.get(), 4, parts, 2);
         }
+        // bags: each one is made from the one before and keeps what is inside
+        bag(l, BackpackItem.Tier.WOOD, 1, Items.LEATHER, 2, DeadHorizon.CLOTH.get(), 4, Items.OAK_PLANKS, 6);
+        bag(l, BackpackItem.Tier.COPPER, 1, copper, 16, DeadHorizon.CLOTH.get(), 4);
+        bag(l, BackpackItem.Tier.IRON, 1, Items.IRON_INGOT, 16, DeadHorizon.CLOTH.get(), 6);
+        bag(l, BackpackItem.Tier.SILVER, 2, DeadHorizon.SILVER.get(), 12, parts, 3);
+        bag(l, BackpackItem.Tier.GOLD, 2, Items.GOLD_INGOT, 16, parts, 4);
+        bag(l, BackpackItem.Tier.DIAMOND, 3, Items.DIAMOND, 8, steel, 12);
+        bag(l, BackpackItem.Tier.NETHERITE, 4, Items.NETHERITE_INGOT, 1, DeadHorizon.EMBER_SHARD.get(), 12);
+        add(l, "scrap_bench", DeadHorizon.SILVER.get(), 3, 1, Items.IRON_INGOT, 3, Items.QUARTZ, 1, DeadHorizon.CHEMICALS.get(), 1);
+        // tools
+        add(l, "scrap_bench", DeadHorizon.CHAINSAW.get(), 1, 2, steel, 10, parts, 4, DeadHorizon.FUEL.get(), 1, DeadHorizon.SAW_BLADE.get(), 2);
+        add(l, "scrap_bench", DeadHorizon.DRILL.get(), 1, 2, steel, 14, parts, 6, Items.DIAMOND, 1, DeadHorizon.FUEL.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.ARMY_SHOVEL.get(), 1, 1, steel, 4, Items.STICK, 2, scrap, 2);
+        add(l, "scrap_bench", DeadHorizon.BIG_SCYTHE.get(), 1, 1, steel, 5, Items.STICK, 3);
+        add(l, "scrap_bench", DeadHorizon.GRAPPLE.get(), 1, 2, steel, 6, parts, 2, Items.STRING, 6);
+        add(l, "scrap_bench", DeadHorizon.EMBER_PICKAXE.get(), 1, 3, DeadHorizon.EMBER_SHARD.get(), 12, Items.BLAZE_ROD, 2, Items.DIAMOND, 3);
+        add(l, "scrap_bench", DeadHorizon.VOID_PICKAXE.get(), 1, 4, DeadHorizon.VOID_SHARD.get(), 16, Items.ENDER_PEARL, 4, Items.NETHERITE_SCRAP, 2);
+        add(l, "scrap_bench", DeadHorizon.ARCHITECT_BOOK.get(), 1, 1, Items.PAPER, 6, scrap, 4, Items.OAK_PLANKS, 4);
         add(l, "scrap_bench", DeadHorizon.SANDBAGS.get(), 4, 1, Items.SAND, 6, DeadHorizon.CLOTH.get(), 1);
         add(l, "scrap_bench", DeadHorizon.BARRICADE.get(), 4, 1, Items.OAK_PLANKS, 4, scrap, 1);
         add(l, "scrap_bench", DeadHorizon.MOTORBIKE.get(), 1, 2, steel, 16, parts, 8, scrap, 20, Items.LEATHER, 2, DeadHorizon.FUEL.get(), 1);
@@ -120,6 +155,30 @@ public final class BenchRecipes {
         l.add(new Recipe("gun_bench", DeadHorizon.GUNS.get(g).get(), 1, g.tier, costs));
     }
 
+    private static void suit(List<Recipe> l, GearItems.Armor a, int piece, int core, Object... costs) {
+        add(l, "scrap_bench", DeadHorizon.ARMOR.get(a).get(piece).get(), 1, core, costs);
+    }
+
+    private static void bag(List<Recipe> l, BackpackItem.Tier t, int core, Object... costs) {
+        List<Cost> c = new ArrayList<>();
+        if (t.ordinal() > 0) c.addAll(Cost.of(DeadHorizon.BAGS.get(BackpackItem.Tier.values()[t.ordinal() - 1]).get(), 1));
+        c.addAll(Cost.of(costs));
+        l.add(new Recipe("scrap_bench", DeadHorizon.BAGS.get(t).get(), 1, core, c));
+    }
+
+    /** The content of the bag that is about to be used up: the first one in the inventory, then the shared storage. */
+    private static net.minecraft.nbt.CompoundTag content(ServerPlayer p, WorldData d, Recipe r) {
+        if (!(r.result instanceof BackpackItem b) || b.tier.ordinal() == 0) return null;
+        Item old = DeadHorizon.BAGS.get(BackpackItem.Tier.values()[b.tier.ordinal() - 1]).get();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(old)) return tag(p.getInventory().getItem(i));
+        for (int i = 0; i < d.storage.getContainerSize(); i++) if (d.storage.getItem(i).is(old)) return tag(d.storage.getItem(i));
+        return null;
+    }
+
+    private static net.minecraft.nbt.CompoundTag tag(ItemStack s) {
+        return s.hasTag() ? s.getTag().copy() : null;
+    }
+
     private static void add(List<Recipe> l, String station, ItemLike result, int count, int core, Object... costs) {
         l.add(new Recipe(station, result.asItem(), count, core, Cost.of(costs)));
     }
@@ -131,8 +190,10 @@ public final class BenchRecipes {
         if (!(p.level().getBlockState(pos).getBlock() instanceof BenchBlock b) || !b.station.equals(r.station)) return;
         WorldData d = WorldData.get(p.serverLevel());
         if (!p.getAbilities().instabuild && r.coreLevel > 1 && (d.core == null || d.coreLevel < r.coreLevel)) return;
+        net.minecraft.nbt.CompoundTag inside = p.getAbilities().instabuild ? null : content(p, d, r);
         if (!Cost.pay(p, r.costs)) return;
         ItemStack out = new ItemStack(r.result, r.count);
+        if (inside != null) out.setTag(inside);
         if (!p.getInventory().add(out)) p.drop(out, false);
         p.level().playSound(null, pos, ModSounds.get("ui.craft"), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.2F);
         p.inventoryMenu.broadcastChanges();

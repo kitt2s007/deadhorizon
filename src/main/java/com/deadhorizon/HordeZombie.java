@@ -152,7 +152,7 @@ public class HordeZombie extends Monster {
     private void listen() {
         Player p = level().getNearestPlayer(this, 12);
         if (p == null || p.isCreative() || p.isSpectator()) return;
-        double hearing = p.isCrouching() ? 2.2 : p.isSprinting() ? 11 : 6;
+        double hearing = (Sets.wears(p, GearItems.Armor.HUNTER) ? 0.5 : 1) * (p.isCrouching() ? 2.2 : p.isSprinting() ? 11 : 6);
         if (distanceTo(p) < hearing) wake();
     }
 
@@ -176,6 +176,23 @@ public class HordeZombie extends Monster {
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(kind.damage * (kind.boss() ? 1 + (tier - 1) * 0.15 : dmg[tier - 1]));
         if (waveMob) this.setPersistenceRequired();
         this.setHealth(this.getMaxHealth());
+    }
+
+    private boolean elite;
+
+    /** The leader of a round or of a treasure room: three times the life, a bar of its own, better loot. */
+    void crown(Component name) {
+        elite = true;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1000, getAttributeBaseValue(Attributes.MAX_HEALTH) * 3));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * 1.25);
+        setHealth(getMaxHealth());
+        setPersistenceRequired();
+        setGlowingTag(true);
+        title(name);
+    }
+
+    boolean elite() {
+        return elite;
     }
 
     void title(Component name) {
@@ -243,6 +260,7 @@ public class HordeZombie extends Monster {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) level();
         if (kind.boss()) bossTick(level);
+        else if (elite) bossBar.setProgress(getHealth() / getMaxHealth());
         if (kind.giant()) lumber(level);
         else if (wave && tickCount % 200 == 0) checkStuck(level);
         if (kind == ZombieType.STALKER && tickCount % 5 == 0) { // seen only when it is almost there
@@ -655,7 +673,9 @@ public class HordeZombie extends Monster {
         boolean head = headshot;
         if (!level().isClientSide) wake();
         if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker) {
-            if (kind == ZombieType.ARMORED && !head) amount *= 0.5F;
+            boolean eaten = Special.corroded(this);
+            if (eaten) amount *= 1.35F;
+            if (kind == ZombieType.ARMORED && !head && !eaten) amount *= 0.5F;
             amount *= weakness(source, attacker);
             // the glowing chest of the last boss: always a good spot, wide open while it roars
             if (kind == ZombieType.OMEGA && hitHeight > 0.5F && hitHeight < 0.76F) amount *= windup() > 0 && move() == 3 ? 4F : 1.6F;
@@ -728,6 +748,13 @@ public class HordeZombie extends Monster {
         if (kind.end() && random.nextFloat() < 0.4F) spawnAtLocation(DeadHorizon.VOID_SHARD.get());
         if (kind.mutant() || random.nextFloat() < 0.08F) spawnAtLocation(DeadHorizon.TISSUE.get());
         if (kind.mutant() && random.nextFloat() < 0.30F) spawnAtLocation(DeadHorizon.PARTS.get());
+        if (elite) {
+            spawnAtLocation(new ItemStack(DeadHorizon.MICROCHIP.get(), 1 + random.nextInt(tier + 1)));
+            spawnAtLocation(new ItemStack(DeadHorizon.PARTS.get(), 3 + tier * 2));
+            spawnAtLocation(new ItemStack(DeadHorizon.SILVER.get(), 2 + random.nextInt(4)));
+            spawnAtLocation(LootShare.randomGun(random, tier, 2));
+            if (random.nextInt(3) == 0) spawnAtLocation(DeadHorizon.PERK_CHIP.get());
+        }
         if (kind.boss()) {
             Skin[] skins = Skin.values();
             spawnAtLocation(DeadHorizon.SKINS.get(skins[random.nextInt(skins.length)]).get());
@@ -780,7 +807,7 @@ public class HordeZombie extends Monster {
     @Override
     public void startSeenByPlayer(ServerPlayer p) {
         super.startSeenByPlayer(p);
-        if (kind.boss()) bossBar.addPlayer(p);
+        if (kind.boss() || elite) bossBar.addPlayer(p);
     }
 
     @Override
@@ -838,6 +865,7 @@ public class HordeZombie extends Monster {
         tag.putInt("DhTier", tier);
         tag.putBoolean("DhAsleep", asleep());
         tag.putBoolean("DhWave", wave);
+        tag.putBoolean("DhElite", elite);
         tag.putFloat("DhDivisor", damageDivisor);
         tag.put("DhStash", stash);
     }
@@ -847,6 +875,8 @@ public class HordeZombie extends Monster {
         super.readAdditionalSaveData(tag);
         if (tag.contains("DhTier")) tier = tag.getInt("DhTier");
         wave = tag.getBoolean("DhWave");
+        elite = tag.getBoolean("DhElite");
+        if (elite && hasCustomName()) bossBar.setName(getCustomName());
         setAsleep(tag.getBoolean("DhAsleep"));
         if (tag.contains("DhDivisor")) damageDivisor = tag.getFloat("DhDivisor");
         stash = tag.getList("DhStash", Tag.TAG_COMPOUND);

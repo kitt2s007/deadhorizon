@@ -27,6 +27,8 @@ public final class Hud {
         Net.State s = ClientState.current;
         if (p == null || s == null || mc.options.hideGui || StoryHud.locked()) return;
         Font f = mc.font;
+        Vitals.eyes(g, p, s, width, height);
+        boolean home = com.deadhorizon.DeadHorizon.isOverworld(p.level());
         com.deadhorizon.GunType held = Scopes.held(p);
         if (GunFx.scoped() && held != null) Scopes.full(g, f, p, held, width, height);
         else if (ClientEvents.looking()) scope(g, width, height);
@@ -38,7 +40,7 @@ public final class Hud {
 
         int y = 8;
         boolean wave = s.phase() != 0;
-        if (s.hasCore() && (wave || p.blockPosition().distSqr(s.core()) < 96 * 96)) {
+        if (s.hasCore() && home && (wave || p.blockPosition().distSqr(s.core()) < 96 * 96)) {
             int max = CoreBlock.hp(s.coreLevel());
             float share = s.critical() > 0 ? s.critical() / 600F : s.coreHp() / (float) max;
             Ui.panel(g, 8, y, W, 28, s.critical() > 0 && blink(200) ? Ui.RED : Ui.TEAL);
@@ -70,7 +72,7 @@ public final class Hud {
         g.drawString(f, Component.translatable("hud.deadhorizon.day", s.day(), s.tier()), rx + 7, ry + 5, Ui.TEXT);
         if (tale != null && tale.mode() == 2) g.drawString(f, f.plainSubstrByWidth(tale.done() ? "Hòa bình" : tale.chapter() + ". " + tale.title(), W - 12), rx + 7, ry + 16, Ui.AMBER);
         else g.drawString(f, Component.translatable(s.nextBoss() ? "hud.deadhorizon.next_boss" : "hud.deadhorizon.next_wave", s.nextWaveDay()), rx + 7, ry + 16, s.nextWaveDay() == s.day() ? Ui.AMBER : Ui.DIM);
-        if (s.hasDrop()) {
+        if (s.hasDrop() && home) {
             int d = (int) Math.hypot(s.dropX() - p.getX(), s.dropZ() - p.getZ());
             Ui.panel(g, rx, ry + 33, W, 16, Ui.GREEN);
             g.drawString(f, Component.translatable("hud.deadhorizon.airdrop", d, arrow(p, s.dropX(), s.dropZ())), rx + 7, ry + 37, 0xFFBDE8B4);
@@ -79,8 +81,19 @@ public final class Hud {
         if (wave) { // on the right, clear of the boss bars
             Component t = s.phase() == 1 ? Component.translatable("hud.deadhorizon.incoming") : Component.translatable("hud.deadhorizon.left", s.zombies());
             int top = ry + (s.hasDrop() ? 54 : 33);
+            if (s.round() > 0) {
+                Ui.panel(g, rx, top, W, 38, s.boss() > 0 ? Ui.RED : Ui.AMBER);
+                Ui.emblem(g, 3, rx + 5, top + 5, 13);
+                g.drawString(f, "ROUND " + s.round(), rx + 22, top + 7, s.boss() > 0 ? 0xFFFF7A5A : 0xFFFFD9A8);
+                g.drawString(f, String.valueOf(s.zombies()), rx + W - 8 - f.width(String.valueOf(s.zombies())), top + 7, 0xFFFFD9D2);
+                Ui.emblem(g, 4, rx + 6, top + 20, 11);
+                String dawn = clock(s.light());
+                Ui.bar(g, rx + 22, top + 24, W - 60, 3, 1 - s.light() / 10000F, Ui.AMBER);
+                g.drawString(f, dawn, rx + W - 8 - f.width(dawn), top + 22, Ui.DIM);
+            } else {
             Ui.panel(g, rx, top, W, 17, s.phase() == 1 && blink(300) ? Ui.AMBER : Ui.RED);
             g.drawString(f, t, rx + 7, top + 5, 0xFFFFD9D2);
+            }
         }
 
         int by = height - 8;
@@ -149,6 +162,8 @@ public final class Hud {
 
         if (Infection.stage(s.infection()) == 3) g.fillGradient(0, height - height / 3, width, height, 0x00500000, 0x80500000);
         downed(g, f, s, width, height);
+        Ghost.hud(g, width, height);
+        Vitals.round(g, f, width, height);
     }
 
     static boolean compassShown() {
@@ -161,8 +176,7 @@ public final class Hud {
         int half = Math.min(110, width / 2 - 130), cx = width / 2;
         if (half < 50) half = 50;
         float yaw = p.getViewYRot(partial);
-        g.fillGradient(cx - half, 4, cx + half, 20, 0xB01A1F25, 0x90101316);
-        g.fill(cx - half, 20, cx + half, 21, 0xFF3A424B);
+        Ui.panel(g, cx - half - 6, 1, half * 2 + 12, 21, Ui.AMBER);
         String[] names = {"s", "sw", "w", "nw", "n", "ne", "e", "se"};
         for (int d = 0; d < 360; d += 15) {
             int x = spot(d, yaw, half);
@@ -173,17 +187,18 @@ public final class Hud {
                 Ui.small(g, f, t, cx + x - f.width(t) * (main ? 0.5F : 0.35F), main ? 8 : 9, main ? 1F : 0.7F, main ? d == 180 ? Ui.RED : Ui.TEXT : Ui.DIM);
             } else g.fill(cx + x, 15, cx + x + 1, 19, 0xFF6C747C);
         }
-        if (s.waveDir() != -999) { // the angle is measured from +x towards +z
+        if (s.waveDir() != -999 && com.deadhorizon.DeadHorizon.isOverworld(p.level())) { // the angle is measured from +x towards +z
             int x = spot(s.waveDir() - 90, yaw, half);
             boolean left = Mth.wrapDegrees(s.waveDir() - 90 - yaw) < 0;
             int at = cx + (x == -999 ? left ? -half + 4 : half - 5 : x);
             int c = blink(300) ? 0xFFFF5A4A : 0xFFB02A20;
             for (int i = 0; i < 6; i++) g.fill(at - 5 + i, 21 + i, at + 6 - i, 22 + i, c);
         }
-        if (s.hasCore()) mark(g, p, s.core().getX() + 0.5, s.core().getZ() + 0.5, yaw, half, cx, Ui.TEAL);
+        boolean home = com.deadhorizon.DeadHorizon.isOverworld(p.level());
+        if (s.hasCore() && home) mark(g, p, s.core().getX() + 0.5, s.core().getZ() + 0.5, yaw, half, cx, Ui.TEAL);
         if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, p, s.mateX() + 0.5, s.mateZ() + 0.5, yaw, half, cx, s.mateDown() ? Ui.RED : Ui.BLUE);
-        if (s.hasDrop()) mark(g, p, s.dropX() + 0.5, s.dropZ() + 0.5, yaw, half, cx, Ui.GREEN);
-        if (ClientState.tale != null && ClientState.tale.marked()) mark(g, p, ClientState.tale.marker().x, ClientState.tale.marker().z, yaw, half, cx, Ui.AMBER);
+        if (s.hasDrop() && home) mark(g, p, s.dropX() + 0.5, s.dropZ() + 0.5, yaw, half, cx, Ui.GREEN);
+        if (ClientState.tale != null && ClientState.tale.marked() && home) mark(g, p, ClientState.tale.marker().x, ClientState.tale.marker().z, yaw, half, cx, Ui.AMBER);
         if (ClientState.goal != null) {
             mark(g, p, ClientState.goal.x(), ClientState.goal.z(), yaw, half, cx, 0xFFFF66D8);
             int far = (int) Math.hypot(ClientState.goal.x() - p.getX(), ClientState.goal.z() - p.getZ());

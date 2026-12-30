@@ -74,7 +74,7 @@ public class GunItem extends Item {
                 break;
             }
             shoot(p, g, aiming);
-            if (!p.getAbilities().instabuild) setAmmo(stack, ammo(stack) - 1);
+            if (!p.getAbilities().instabuild) setAmmo(stack, Math.max(0, ammo(stack) - g.cost()));
             next += g.ticksPerShot();
             shots++;
         }
@@ -100,6 +100,20 @@ public class GunItem extends Item {
             loud(p, g);
             return;
         }
+        if (g == GunType.CRYO) {
+            Special.freeze(level, from.add(0, -0.25, 0), look, g.range, g.damage * power, p);
+            if (level.getGameTime() % 8 < 2) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.cryo"), SoundSource.PLAYERS, 0.7F, 1F);
+            loud(p, g);
+            return;
+        }
+        if (g == GunType.ACID || g == GunType.DISC) {
+            Thrown.toss(p, g == GunType.ACID ? Thrown.Kind.ACID : Thrown.Kind.DISC, new ItemStack(g == GunType.ACID ? Items.SLIME_BALL : DeadHorizon.SAW_BLADE.get()), g == GunType.ACID ? 1.8F : 2.0F, g.damage * power);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(g == GunType.ACID ? "gun.acid" : "gun.disc"), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
+            loud(p, g);
+            return;
+        }
+        if (g == GunType.LASER) power *= Special.heat(p);
+        float headBonus = Sets.wears(p, GearItems.Armor.HUNTER) ? 1.35F : 1F;
         float spread = g.spread * (aiming ? 0.35F : 1F);
         if (g == GunType.FLARE) {
             Thrown.toss(p, Thrown.Kind.FLARE, new ItemStack(DeadHorizon.FLARE.get()), 1.9F);
@@ -129,7 +143,7 @@ public class GunItem extends Item {
             for (int h = 0; h < hits.size() && h <= g.pierce; h++) {
                 Hit hit = hits.get(h);
                 boolean head = hit.at.y > hit.target.getY() + hit.target.getBbHeight() * 0.76;
-                damage.merge(hit.target, g.damage * power * (head ? g.headMultiplier : 1F), Float::sum);
+                damage.merge(hit.target, g.damage * power * (head ? g.headMultiplier * headBonus : 1F) * Special.shatter(level, hit.target, g), Float::sum);
                 heads.merge(hit.target, head, Boolean::logicalOr);
                 if (i < 4) level.sendParticles(DeadHorizon.BLOOD.get(), hit.at.x, hit.at.y, hit.at.z, head ? 9 : 5, 0.06, 0.06, 0.06, 0.14);
                 if (hit.target instanceof HordeZombie z) z.hitHeight = (float) ((hit.at.y - z.getY()) / z.getBbHeight());
@@ -152,7 +166,7 @@ public class GunItem extends Item {
             LivingEntity first = damage.keySet().iterator().next();
             SentryBlockEntity.chain(level, first.getBoundingBox().getCenter(), first, 4, g.damage * power * 0.6F, p);
         }
-        if (g != GunType.BOLT && g != GunType.ARC) {
+        if (g != GunType.BOLT && g != GunType.ARC && g != GunType.LASER && g != GunType.NAIL) {
             Vec3 side = Vec3.directionFromRotation(0, p.getYRot() + 90);
             Vec3 at = from.add(look.scale(0.55)).add(side.scale(0.28)).add(0, -0.24, 0);
             level.sendParticles(DeadHorizon.SHELL.get(), at.x, at.y, at.z, 0, side.x * 0.12, 0.14, side.z * 0.12, 1);
@@ -166,14 +180,24 @@ public class GunItem extends Item {
             boolean killed = !target.isAlive();
             Net.sendHit(p, heads.get(target), killed);
             Arms.after(p, held, perk, target, dealt / Math.max(1, g.pellets / 3F), killed);
-            if (g.pellets > 1) target.knockback(0.9, p.getX() - target.getX(), p.getZ() - target.getZ());
+            if (g == GunType.NAIL) Special.pin(level, target);
+            if (g.pellets > 1) target.knockback(g == GunType.SAWED ? 2.2 : 0.9, p.getX() - target.getX(), p.getZ() - target.getZ());
         });
-        int tint = skin != null ? skin.color : perk != null ? perk.color : g == GunType.ARC ? 0x6FD8FF : g == GunType.VOID ? 0xC070FF : 0xFFE2A8;
-        if (g != GunType.BOLT || skin != null) Net.beam(level, p.getId(), from, ends, tint, g == GunType.VOID ? 0.14F : g.damage >= 30 ? 0.06F : skin != null ? 0.045F : 0.026F);
-        String voice = switch (g) {
+        int tint = skin != null ? skin.color : perk != null ? perk.color : g == GunType.ARC ? 0x6FD8FF : g == GunType.VOID ? 0xC070FF : g == GunType.LASER ? 0xFF3A48 : 0xFFE2A8;
+        if (g != GunType.BOLT || skin != null) Net.beam(level, p.getId(), from, ends, tint, g == GunType.VOID ? 0.14F : g == GunType.LASER ? 0.03F + 0.03F * (power / Arms.power(held)) : g.damage >= 30 ? 0.06F : skin != null ? 0.045F : 0.026F);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(voice(g)), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
+        if (skin != null) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("skin." + skin.id), SoundSource.PLAYERS, 0.7F, 1F);
+        loud(p, g);
+    }
+
+    static String voice(GunType g) {
+        return switch (g) {
             case P9 -> "gun.pistol";
             case BOLT -> "gun.crossbow";
-            case PUMP, BREAKER -> "gun.shotgun";
+            case PUMP, BREAKER, SAWED -> "gun.shotgun";
+            case NAIL -> "gun.nail";
+            case TWIN -> "gun.smg";
+            case LASER -> "gun.laser";
             case R44 -> "gun.magnum";
             case V9 -> "gun.smg";
             case K45 -> "gun.suppressed";
@@ -185,14 +209,12 @@ public class GunItem extends Item {
             case VOID -> "gun.heavy";
             default -> "tesla.zap";
         };
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(voice), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);
-        if (skin != null) level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("skin." + skin.id), SoundSource.PLAYERS, 0.7F, 1F);
-        loud(p, g);
     }
 
     private static void loud(ServerPlayer p, GunType g) {
-        WaveManager.addNoise(p.serverLevel(), p.blockPosition(), g.noise * g.ticksPerShot() / 20.0);
-        HordeZombie.wakeAround(p.serverLevel(), p.position(), 2 + g.noise * 1.3);
+        double quiet = Sets.wears(p, GearItems.Armor.HUNTER) ? 0.5 : 1;
+        WaveManager.addNoise(p.serverLevel(), p.blockPosition(), g.noise * quiet * g.ticksPerShot() / 20.0);
+        HordeZombie.wakeAround(p.serverLevel(), p.position(), 2 + g.noise * quiet * 1.3);
     }
 
     private record Hit(LivingEntity target, Vec3 at, double dist) {}

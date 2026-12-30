@@ -16,6 +16,9 @@ public final class ClientState {
     public static List<Pois.Poi> pois = new ArrayList<>();
     public static String news = "";
     public static long newsTime;
+    @Nullable
+    public static Net.Round round;
+    public static long roundTime;
     public static long hitTime;
     public static boolean hitHead, hitKill;
 
@@ -56,6 +59,7 @@ public final class ClientState {
 
     public static void clear() {
         current = null;
+        round = null;
         storage = new HashMap<>();
         pois = new ArrayList<>();
         news = "";

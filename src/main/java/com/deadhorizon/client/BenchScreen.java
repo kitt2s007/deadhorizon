@@ -40,9 +40,9 @@ public class BenchScreen extends Screen {
             BenchRecipes.Recipe r = BenchRecipes.all().get(i);
             if (!r.station().equals(station)) continue;
             String id = BuiltInRegistries.ITEM.getKey(r.result()).getPath();
-            int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") || id.equals("flare") ? 2 : 3;
+            int kind = r.result() instanceof GunItem ? 1 : id.startsWith("ammo_") || id.equals("steel_bolt") || id.equals("flare") || id.equals("nails") || id.equals("saw_blade") || id.equals("cryo_cell") ? 2 : 3;
             if (station.equals("scrap_bench")) kind = r.result() instanceof net.minecraft.world.item.BlockItem ? 1
-                    : r.result() instanceof net.minecraft.world.item.ArmorItem || "grenade molotov smoke_bomb flashlight binoculars bicycle".contains(id) ? 2 : 3;
+                    : r.result() instanceof net.minecraft.world.item.ArmorItem || (r.result() instanceof com.deadhorizon.BackpackItem || r.result() instanceof net.minecraft.world.item.TieredItem || "grenade molotov smoke_bomb flashlight binoculars bicycle grapple architect_book".contains(id)) ? 2 : 3;
             if (tab == 0 || tab == kind) ids.add(i);
         }
         scroll = selected = 0;
@@ -102,7 +102,7 @@ public class BenchScreen extends Screen {
             BenchRecipes.Recipe r = BenchRecipes.all().get(ids.get(n));
             int ry = ly + i * ROW;
             boolean hover = mx >= x + 9 && mx < x + 9 + LIST && my >= ry && my < ry + ROW - 1;
-            g.fillGradient(x + 9, ry, x + 9 + LIST, ry + ROW - 1, n == selected ? 0xFF5A4720 : hover ? 0xFF39424B : 0xFF272D34, n == selected ? 0xFF33290F : hover ? 0xFF2A3138 : 0xFF1D2227);
+            g.fillGradient(x + 9, ry, x + 9 + LIST, ry + ROW - 1, n == selected ? 0xFF6E2A14 : hover ? 0xFF4A3A2E : 0xFF26211E, n == selected ? 0xFF3A120A : hover ? 0xFF2E241C : 0xFF1A1614);
             if (n == selected) g.fill(x + 9, ry, x + 11, ry + ROW - 1, Ui.AMBER);
             g.renderItem(new ItemStack(r.result()), x + 14, ry + 2);
             String name = r.result().getDescription().getString() + (r.count() > 1 ? " x" + r.count() : "");

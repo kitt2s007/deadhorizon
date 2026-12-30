@@ -45,6 +45,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
         e.enqueueWork(() -> {
+            net.minecraft.client.gui.screens.MenuScreens.register(DeadHorizon.BAG_MENU.get(), BagScreen::new);
             for (var gun : DeadHorizon.GUNS.values()) {
                 ItemProperties.register(gun.get(), DeadHorizon.rl("skin"), (stack, level, entity, seed) -> {
                     Skin s = Skin.of(stack);

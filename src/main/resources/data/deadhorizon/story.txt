@@ -20,6 +20,7 @@ db: Còn. Mà ước gì không, giường này cứng quá.
 kiet: Nhìn tờ lịch kìa. Khoanh đỏ bốn mươi bảy ngày trước.
 db: Trên áo tao kẹp mảnh giấy. "Đừng bật đèn. Đừng hét. Đi theo tiếng gõ ba nhịp."
 @give spiked_club 1
+@give wooden_pickaxe 1
 @give bandage 2
 @knock
 @talk mai | Đi nhẹ thôi. Tìm chỗ phát ra ba tiếng gõ

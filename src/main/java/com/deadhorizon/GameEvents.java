@@ -36,13 +36,18 @@ public final class GameEvents {
     @SubscribeEvent
     public static void levelTick(TickEvent.LevelTickEvent e) {
         if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s && DeadHorizon.isOverworld(s)) WaveManager.tick(s);
-        if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s) Zones.tick(s);
+        if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s) {
+            Zones.tick(s);
+            Blueprints.tick(s);
+        }
     }
 
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         GunItem.tickReload(p);
+        Tools.tick(p);
+        Sets.tick(p);
         Downed.tick(p);
         if (p.tickCount % 20 == 7) Net.syncStorage(p);
         if (p.tickCount % 60 == 11) Pois.scan(p);
@@ -234,12 +239,21 @@ public final class GameEvents {
         if (!e.getLevel().isClientSide && e.loadedFromDisk() && Story.stale(e.getEntity())) e.setCanceled(true);
     }
 
+    /** Whatever is still being built is finished before the world is saved. */
+    @SubscribeEvent
+    public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        Blueprints.finish(e.getServer());
+    }
+
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
         Airdrop.reset();
         Story.reset();
         Zones.clear();
         Relics.Vault.reset();
+        Strongbox.reset();
+        Special.clear();
+        Tools.clear();
         Power.reset();
         GunItem.clearState();
         WaveManager.alive = 0;
@@ -252,6 +266,13 @@ public final class GameEvents {
         e.getDispatcher().register(Commands.literal("deadhorizon").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.day(c.getSource().getLevel()), false))
                         .then(Commands.argument("night", IntegerArgumentType.integer(1, 999)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "night"), false))))
+                .then(Commands.literal("night").executes(c -> {
+                            ServerLevel l = c.getSource().getServer().overworld();
+                            WaveManager.cancel(l);
+                            WaveManager.night(l, WaveManager.day(l));
+                            WorldData.get(l).timer = 60;
+                            return 1;
+                        }))
                 .then(Commands.literal("boss").executes(c -> wave(c.getSource(), 7, true))
                         .then(Commands.argument("number", IntegerArgumentType.integer(1, 6)).executes(c -> bossWave(c.getSource(), IntegerArgumentType.getInteger(c, "number")))))
                 .then(Commands.literal("difficulty").then(Commands.argument("level", IntegerArgumentType.integer(0, 2)).executes(c -> {
@@ -297,7 +318,7 @@ public final class GameEvents {
                 .then(Commands.literal("status").executes(c -> {
                     ServerLevel l = c.getSource().getServer().overworld();
                     WorldData d = WorldData.get(l);
-                    String text = "day " + WaveManager.day(l) + ", state " + d.state + ", waiting " + d.toSpawn + ", alive " + WaveManager.alive
+                    String text = "day " + WaveManager.day(l) + ", state " + d.state + ", round " + d.round + ", waiting " + d.toSpawn + ", alive " + WaveManager.alive
                             + ", core level " + d.coreLevel + " hp " + d.coreHp + ", next wave night " + WaveManager.nextWave(l, d) + ", bosses " + d.bosses + ", won " + d.won + ", over " + d.over + ", critical " + d.critical + ", power " + Power.made + "/" + d.load;
                     c.getSource().sendSuccess(() -> Component.literal(text), false);
                     return 1;
@@ -358,6 +379,7 @@ public final class GameEvents {
         GunItem.setAmmo(gun, GunType.P9.magazine);
         if (!p.getInventory().add(gun)) p.drop(gun, false);
         give(p, Items.WOODEN_AXE, 1);
+        give(p, Items.WOODEN_PICKAXE, 1);
         give(p, DeadHorizon.AMMO_9MM.get(), 64);
         give(p, DeadHorizon.AMMO_9MM.get(), 64);
         WorldData.get(p.serverLevel()).stat(p, "ammo128", 1);

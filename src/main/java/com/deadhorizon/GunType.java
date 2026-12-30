@@ -25,13 +25,31 @@ public enum GunType {
     ARC("arc_rifle", 4, 26, 1, 150, 30, 3.0F, 32, 20, 0.5F, 0, 1.5F, () -> DeadHorizon.BATTERY.get()),
     FLARE("flare_gun", 1, 8, 1, 60, 1, 1.8F, 80, 20, 0.3F, 0, 1F, () -> DeadHorizon.FLARE.get()),
     SOUL("soul_burner", 4, 8, 1, 600, 200, 3.5F, 15, 14, 5F, 9, 1F, () -> DeadHorizon.FUEL.get()),
-    VOID("void_rail", 4, 130, 1, 45, 6, 3.4F, 160, 30, 0.02F, 12, 2F, () -> DeadHorizon.BATTERY.get());
+    VOID("void_rail", 4, 130, 1, 45, 6, 3.4F, 160, 30, 0.02F, 12, 2F, () -> DeadHorizon.BATTERY.get()),
+    // ---- 5.0
+    NAIL("nail_gun", 1, 4, 1, 380, 32, 1.8F, 26, 7, 1.6F, 0, 2F, () -> DeadHorizon.NAILS.get()),
+    SAWED("sawed_off", 2, 5, 16, 80, 2, 2.0F, 9, 34, 10F, 1, 1.5F, () -> DeadHorizon.AMMO_12GA.get()),
+    TWIN("twin_wasp", 3, 5, 1, 1400, 64, 2.8F, 28, 22, 3.2F, 0, 2F, () -> DeadHorizon.AMMO_9MM.get()),
+    ACID("acid_gun", 3, 22, 1, 90, 12, 3.0F, 40, 10, 0.5F, 0, 1F, () -> DeadHorizon.CHEMICALS.get()),
+    DISC("disc_gun", 3, 55, 1, 75, 6, 3.0F, 60, 20, 0.2F, 0, 1.5F, () -> DeadHorizon.SAW_BLADE.get()),
+    CRYO("cryo_gun", 3, 4, 1, 600, 150, 3.0F, 12, 9, 5F, 9, 1F, () -> DeadHorizon.CRYO_CELL.get()),
+    LASER("laser_rifle", 4, 7, 1, 600, 180, 3.2F, 90, 12, 0.1F, 2, 1.5F, () -> DeadHorizon.BATTERY.get());
+
+    /** Rounds used up by one pull of the trigger. */
+    public int cost() {
+        return this == SAWED ? 2 : 1;
+    }
+
+    /** Held like a pistol. */
+    public boolean small() {
+        return this == P9 || this == R44 || this == FLARE || this == NAIL || this == SAWED;
+    }
 
     /** What you see when aiming: 0 iron sights, 1 red dot, 2 holographic, 3 marksman, 4 sniper, 5 thermal, 6 void, 7 launcher ladder. */
     public int sight() {
         return switch (this) {
-            case A5, K45, MG7 -> 1;
-            case V9, BREAKER, ARC, N7 -> 2;
+            case A5, K45, MG7, DISC -> 1;
+            case V9, BREAKER, ARC, N7, LASER -> 2;
             case W14, BOLT -> 3;
             case LR7 -> 4;
             case B50 -> 5;
@@ -92,7 +110,7 @@ public enum GunType {
 
     /** Rounds in one ammo item: a fuel can or a battery lasts for many shots. */
     public int perItem() {
-        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : 1;
+        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : this == ACID ? 4 : this == CRYO ? 75 : this == LASER ? 60 : 1;
     }
 
     public double ticksPerShot() {

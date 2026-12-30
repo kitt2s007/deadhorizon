@@ -17,7 +17,9 @@ public final class ModSounds {
         for (String s : ("step.drag step.run step.armor step.crawl step.wet step.heavy screamer.inhale screamer.scream swarmer.climb leaper.leap smasher.charge "
                 + "butcher.hook butcher.roar spitter.spit zombie.alert gun.pistol gun.magnum gun.smg gun.rifle gun.battle gun.sniper gun.heavy gun.shotgun gun.minigun "
                 + "gun.suppressed gun.crossbow gun.reload_out gun.reload_in gun.empty skin.crystal skin.dragon skin.neon skin.frost siren ambient.wind ambient.far heartbeat "
-                + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level siren.wail omega.roar omega.stomp fire.loop tesla.zap gun.launcher explosion saw lure ping defeat victory helicopter vehicle.engine vehicle.start").split(" ")) add(s);
+                + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level siren.wail omega.roar omega.stomp fire.loop tesla.zap gun.launcher explosion saw lure ping defeat victory helicopter vehicle.engine vehicle.start "
+                + "skin.eclipse gun.nail gun.disc gun.acid gun.laser gun.cryo tool.chainsaw tool.drill tool.grapple ice.break round.start round.clear build.place armor.spark armor.revive "
+                + "music.menu music.explore music.night music.battle music.boss music.abyss music.home").split(" ")) add(s);
     }
 
     private ModSounds() {}
@@ -27,6 +29,7 @@ public final class ModSounds {
     }
 
     public static SoundEvent get(String id) {
-        return ALL.get(id).get();
+        RegistryObject<SoundEvent> s = ALL.get(id);
+        return s == null ? net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value() : s.get(); // a missing sound must never break a gun again
     }
 }

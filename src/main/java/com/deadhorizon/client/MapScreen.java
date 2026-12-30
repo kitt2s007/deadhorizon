@@ -21,6 +21,8 @@ public class MapScreen extends Screen {
     private double cx, cz, zoom = 1.0;
     private int mw, mh, age;
     private boolean dirty = true;
+    /** Which world is on the table. */
+    private String dim = MapCache.here();
     private DynamicTexture texture;
     private ResourceLocation id;
 
@@ -37,11 +39,32 @@ public class MapScreen extends Screen {
         mw = Math.min(width - 40 - SIDE, 400);
         mh = Math.min(height - 56, 250);
         addRenderableWidget(new Ui.FlatButton(left() + mw + 8, topY() + mh - 38, SIDE - 8, 17, Component.translatable("gui.deadhorizon.center"), Ui.TEAL, b -> {
+            dim = MapCache.here();
             cx = minecraft.player.getX();
             cz = minecraft.player.getZ();
-            dirty = true;
+            minecraft.setScreen(new MapScreen());
         }));
         addRenderableWidget(new Ui.FlatButton(left() + mw + 8, topY() + mh - 18, SIDE - 8, 17, Component.translatable("gui.deadhorizon.goal_clear"), Ui.RED, b -> ClientState.goal = null));
+        String[] worlds = {"overworld", "the_nether", "the_end"};
+        for (int i = 0; i < 3; i++) {
+            final String w = worlds[i];
+            Ui.FlatButton b = addRenderableWidget(new Ui.FlatButton(left() + mw + SIDE - 194 + i * 64, topY() - 22, 62, 15, Component.translatable("gui.deadhorizon.world_" + w), i == 0 ? Ui.GREEN : i == 1 ? Ui.RED : 0xFFB06AFF, q -> {
+                dim = w;
+                children().forEach(c -> {
+                    if (c instanceof Ui.FlatButton f && f.getY() == q.getY()) f.selected = f == q;
+                });
+                boolean mine = dim.equals(MapCache.here());
+                cx = mine ? minecraft.player.getX() : dim.equals("the_nether") ? minecraft.player.getX() / 8 : 0;
+                cz = mine ? minecraft.player.getZ() : dim.equals("the_nether") ? minecraft.player.getZ() / 8 : 0;
+                if (dim.equals("overworld") && !mine) {
+                    boolean n = MapCache.here().equals("the_nether");
+                    cx = n ? minecraft.player.getX() * 8 : 0;
+                    cz = n ? minecraft.player.getZ() * 8 : 0;
+                }
+                dirty = true;
+            }));
+            b.selected = w.equals(dim);
+        }
         release();
         texture = new DynamicTexture(mw, mh, false);
         id = minecraft.getTextureManager().register("deadhorizon_map", texture);
@@ -76,14 +99,16 @@ public class MapScreen extends Screen {
         if (img == null) return;
         for (int y = 0; y < mh; y++) {
             for (int x = 0; x < mw; x++) {
-                int c = MapCache.color((int) Math.floor(cx + (x - mw / 2.0) / zoom), (int) Math.floor(cz + (y - mh / 2.0) / zoom));
-                if (c == 0) c = (x + y) % 12 == 0 ? 0xFF1E2226 : 0xFF15181B;
-                else { // a little sepia so it reads as an old map
+                int c = MapCache.color(dim, (int) Math.floor(cx + (x - mw / 2.0) / zoom), (int) Math.floor(cz + (y - mh / 2.0) / zoom));
+                if (c == 0 || c == 1) { // blank paper, faintly squared
+                    img.setPixelRGBA(x, y, (x % 32 == 0 || y % 32 == 0) && c == 0 ? 0x30203048 : 0);
+                    continue;
+                } else { // a little sepia so it reads as an old map
                     int b = c >> 16 & 255, g = c >> 8 & 255, r = c & 255, grey = (r + g + b) / 3;
-                    r = (r + grey) / 2 + 12;
-                    g = (g + grey) / 2 + 4;
-                    b = (b + grey) / 2 - 8;
-                    c = 0xFF000000 | clamp(b) << 16 | clamp(g) << 8 | clamp(r);
+                    r = (r + grey) / 2 + 18;
+                    g = (g + grey) / 2 + 6;
+                    b = (b + grey) / 2 - 12;
+                    c = 0xDC000000 | clamp(b) << 16 | clamp(g) << 8 | clamp(r);
                 }
                 img.setPixelRGBA(x, y, c);
             }
@@ -102,10 +127,18 @@ public class MapScreen extends Screen {
         int x0 = left(), y0 = topY();
         Ui.window(g, x0 - 6, y0 - 26, mw + SIDE + 12, mh + 34, title);
         if (dirty) paint();
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.fill(x0, y0, x0 + mw, y0 + mh, 0xFF120A06);
+        g.blit(Ui.PAPER, x0, y0, mw, mh, 0F, 0F, 256, 256, 256, 256);
+        g.enableScissor(x0 + 5, y0 + 5, x0 + mw - 5, y0 + mh - 5);
+        Ui.circle(g, x0 + mw / 2F, y0 + mh / 2F, mh * 1.1F, System.currentTimeMillis() % 180000L / 500F, 0x5A2A10, 0.22F);
         g.blit(id, x0, y0, 0F, 0F, mw, mh, mw, mh);
+        g.disableScissor();
+        boolean here = dim.equals(MapCache.here()), over = dim.equals("overworld");
         g.enableScissor(x0, y0, x0 + mw, y0 + mh);
         Component tip = null;
         for (Pois.Poi p : ClientState.pois) {
+            if (!p.dim.equals(dim)) continue;
             int x = sx(p.x, x0), y = sy(p.z, y0);
             boolean far = p.found && "hospital military_camp heli_crash lab crater prison amusement_park cargo_ship skyscraper plane_crash bank".contains(p.id);
             int c = !p.found ? 0xFF8A929A : far ? Ui.RED : Ui.AMBER;
@@ -117,12 +150,12 @@ public class MapScreen extends Screen {
         }
         Net.State s = ClientState.current;
         if (s != null) {
-            if (s.hasCore()) mark(g, sx(s.core().getX(), x0), sy(s.core().getZ(), y0), Ui.TEAL, Component.translatable("block.deadhorizon.core"));
-            if (ClientState.tale != null && ClientState.tale.marked()) mark(g, sx((int) ClientState.tale.marker().x, x0), sy((int) ClientState.tale.marker().z, y0), Ui.AMBER, Component.literal(ClientState.tale.goal()));
-            if (s.hasDrop()) mark(g, sx(s.dropX(), x0), sy(s.dropZ(), y0), Ui.GREEN, Component.translatable("block.deadhorizon.supply_crate"));
-            if (!s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, sx(s.mateX(), x0), sy(s.mateZ(), y0), Ui.BLUE, Component.literal(s.mate()));
+            if (s.hasCore() && over) mark(g, sx(s.core().getX(), x0), sy(s.core().getZ(), y0), Ui.TEAL, Component.translatable("block.deadhorizon.core"));
+            if (ClientState.tale != null && ClientState.tale.marked() && over) mark(g, sx((int) ClientState.tale.marker().x, x0), sy((int) ClientState.tale.marker().z, y0), Ui.AMBER, Component.literal(ClientState.tale.goal()));
+            if (s.hasDrop() && over) mark(g, sx(s.dropX(), x0), sy(s.dropZ(), y0), Ui.GREEN, Component.translatable("block.deadhorizon.supply_crate"));
+            if (here && !s.mate().isEmpty() && s.mateDistance() < 9999) mark(g, sx(s.mateX(), x0), sy(s.mateZ(), y0), Ui.BLUE, Component.literal(s.mate()));
         }
-        if (minecraft != null && minecraft.player != null) {
+        if (here && minecraft != null && minecraft.player != null) {
             int x = sx(minecraft.player.getX(), x0), y = sy(minecraft.player.getZ(), y0);
             if (ClientState.goal != null) { // dotted way to the destination
                 int gx = sx(ClientState.goal.x(), x0), gy = sy(ClientState.goal.z(), y0);
@@ -152,6 +185,7 @@ public class MapScreen extends Screen {
             }
         }
         g.disableScissor();
+        Ui.embers(g, x0, y0, mw, mh, 14, 0xFF7A2A);
         // compass letters on the frame, north is always up
         String[] dirs = {"n", "e", "s", "w"};
         int[][] at = {{x0 + mw / 2, y0 + 3}, {x0 + mw - 8, y0 + mh / 2 - 4}, {x0 + mw / 2, y0 + mh - 12}, {x0 + 8, y0 + mh / 2 - 4}};
@@ -162,7 +196,7 @@ public class MapScreen extends Screen {
         list(g, x0 + mw + 8, y0, mx, my);
         int bx = (int) Math.floor(cx + (mx - x0 - mw / 2.0) / zoom), bz = (int) Math.floor(cz + (my - y0 - mh / 2.0) / zoom);
         Component help = Component.translatable("gui.deadhorizon.map_help").append("   X " + bx + "  Z " + bz);
-        Ui.small(g, font, help, x0 + 60, y0 - 16, 0.75F, Ui.DIM);
+        Ui.small(g, font, help, x0 + 4, y0 + mh + 2, 0.7F, Ui.DIM);
         if (tip != null) g.renderTooltip(font, tip, mx, my);
         super.render(g, mx, my, partial);
     }
@@ -173,10 +207,12 @@ public class MapScreen extends Screen {
         Net.State s = ClientState.current;
         if (s == null || minecraft == null || minecraft.player == null) return;
         var p = minecraft.player;
-        if (s.hasCore()) places.add(new Place(s.core().getX(), s.core().getZ(), Component.translatable("block.deadhorizon.core"), Ui.TEAL));
-        if (s.hasDrop()) places.add(new Place(s.dropX(), s.dropZ(), Component.translatable("block.deadhorizon.supply_crate"), Ui.GREEN));
-        if (!s.mate().isEmpty() && s.mateDistance() < 9999) places.add(new Place(s.mateX(), s.mateZ(), Component.literal(s.mate()), Ui.BLUE));
+        boolean here = dim.equals(MapCache.here()), over = dim.equals("overworld");
+        if (s.hasCore() && over) places.add(new Place(s.core().getX(), s.core().getZ(), Component.translatable("block.deadhorizon.core"), Ui.TEAL));
+        if (s.hasDrop() && over) places.add(new Place(s.dropX(), s.dropZ(), Component.translatable("block.deadhorizon.supply_crate"), Ui.GREEN));
+        if (here && !s.mate().isEmpty() && s.mateDistance() < 9999) places.add(new Place(s.mateX(), s.mateZ(), Component.literal(s.mate()), Ui.BLUE));
         java.util.List<Pois.Poi> near = new java.util.ArrayList<>(ClientState.pois);
+        near.removeIf(q -> !q.dim.equals(dim));
         near.sort(java.util.Comparator.comparingDouble(q -> Math.hypot(q.x - p.getX(), q.z - p.getZ())));
         for (Pois.Poi q : near) places.add(new Place(q.x, q.z, q.found ? Component.translatable("poi.deadhorizon." + q.id) : Component.translatable("gui.deadhorizon.unknown"), q.found ? Ui.AMBER : 0xFFB6BEC6));
         g.drawString(font, Component.translatable("gui.deadhorizon.where"), x, y + 1, Ui.TEXT);
@@ -185,7 +221,7 @@ public class MapScreen extends Screen {
             Place q = places.get(i);
             int ry = y + 13 + i * 15;
             boolean on = ClientState.goal != null && ClientState.goal.x() == q.x && ClientState.goal.z() == q.z, hot = mx >= x && mx < x + SIDE - 8 && my >= ry && my < ry + 14;
-            g.fill(x, ry, x + SIDE - 8, ry + 14, on ? 0xFF5A2450 : hot ? 0xFF39424B : 0xFF22282F);
+            g.fill(x, ry, x + SIDE - 8, ry + 14, on ? 0xFF5A2450 : hot ? 0xFF4A3A2E : 0xFF241E1A);
             g.fill(x, ry, x + 2, ry + 14, q.color);
             String far = Hud.arrow(p, q.x, q.z) + (int) Math.hypot(q.x - p.getX(), q.z - p.getZ());
             int fw = (int) (font.width(far) * 0.8F);
@@ -203,6 +239,7 @@ public class MapScreen extends Screen {
     }
 
     private void go(int x, int z, Component name) {
+        if (!dim.equals(MapCache.here())) return; // one can only walk to places in this world
         ClientState.goal = new ClientState.Goal(x, z, name);
         if (minecraft != null && minecraft.player != null) minecraft.player.playSound(com.deadhorizon.ModSounds.get("ping"), 0.4F, 1.2F);
     }
@@ -234,7 +271,7 @@ public class MapScreen extends Screen {
             else if (button == 0) {
                 int wx = (int) Math.floor(cx + (mx - x0 - mw / 2.0) / zoom), wz = (int) Math.floor(cz + (my - y0 - mh / 2.0) / zoom);
                 Component name = Component.translatable("gui.deadhorizon.goal");
-                for (Pois.Poi q : ClientState.pois) if (Math.abs(sx(q.x, x0) - mx) < 8 && Math.abs(sy(q.z, y0) - my) < 8) {
+                for (Pois.Poi q : ClientState.pois) if (q.dim.equals(dim) && Math.abs(sx(q.x, x0) - mx) < 8 && Math.abs(sy(q.z, y0) - my) < 8) {
                     wx = q.x;
                     wz = q.z;
                     name = q.found ? Component.translatable("poi.deadhorizon." + q.id) : Component.translatable("gui.deadhorizon.unknown");

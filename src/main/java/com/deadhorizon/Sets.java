@@ -1,0 +1,123 @@
+package com.deadhorizon;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorMaterials;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.UUID;
+
+/** Armour against teeth: how much of a bite each piece stops, and what a full set can do. */
+@Mod.EventBusSubscriber(modid = DeadHorizon.ID)
+public final class Sets {
+    private static final UUID HEAVY = UUID.fromString("5b1f3a52-7a1e-4a6e-9a25-2f1cfe1a5001");
+    private static final int REVIVE = 20 * 60 * 10;
+    private static boolean busy;
+
+    private Sets() {}
+
+    public static boolean wears(LivingEntity p, GearItems.Armor a) {
+        for (ItemStack s : p.getArmorSlots()) if (!(s.getItem() instanceof ArmorItem i) || i.getMaterial() != a) return false;
+        return true;
+    }
+
+    /** Share of a zombie's damage a full set of this material takes away, before ordinary armour counts. */
+    public static float bite(ArmorMaterial m) {
+        if (m instanceof GearItems.Armor a) return a.bite;
+        if (m == ArmorMaterials.NETHERITE) return 0.42F;
+        if (m == ArmorMaterials.DIAMOND) return 0.30F;
+        if (m == ArmorMaterials.IRON) return 0.12F;
+        if (m == ArmorMaterials.CHAIN || m == ArmorMaterials.TURTLE) return 0.10F;
+        if (m == ArmorMaterials.GOLD) return 0.08F;
+        return 0.04F;
+    }
+
+    public static float guard(LivingEntity p) {
+        float f = 0;
+        for (ItemStack s : p.getArmorSlots()) if (s.getItem() instanceof ArmorItem i) f += bite(i.getMaterial()) / 4;
+        return Math.min(0.7F, f);
+    }
+
+    @SubscribeEvent
+    public static void hurt(LivingHurtEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getSource().getEntity() instanceof LivingEntity by) || !(by instanceof Enemy)) return;
+        e.setAmount(e.getAmount() * (1 - guard(p)));
+        if (busy || e.getSource().getDirectEntity() != by) return;
+        busy = true;
+        try {
+            ServerLevel s = p.serverLevel();
+            if (wears(p, GearItems.Armor.SPIKED)) {
+                by.invulnerableTime = 0;
+                by.hurt(s.damageSources().thorns(p), 9F);
+                s.sendParticles(DeadHorizon.BLOOD.get(), by.getX(), by.getY() + 1, by.getZ(), 8, 0.2, 0.3, 0.2, 0.1);
+            } else if (wears(p, GearItems.Armor.EMBER)) by.setSecondsOnFire(6);
+            else if (wears(p, GearItems.Armor.SHOCK) && s.getGameTime() - p.getPersistentData().getLong("dhShock") > 20) {
+                p.getPersistentData().putLong("dhShock", s.getGameTime());
+                SentryBlockEntity.chain(s, p.position().add(0, 1, 0), by, 7, 16F, p);
+                s.playSound(null, p.blockPosition(), ModSounds.get("armor.spark"), SoundSource.PLAYERS, 1F, 1F);
+            }
+        } finally {
+            busy = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void attack(LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && e.getSource().is(DamageTypeTags.IS_FIRE) && wears(p, GearItems.Armor.EMBER)) e.setCanceled(true);
+    }
+
+    /** Runs before a player is knocked down. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void death(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !wears(p, GearItems.Armor.VOID)) return;
+        long now = p.server.overworld().getGameTime(), until = p.getPersistentData().getLong("dhRevive");
+        if (now < until) return;
+        p.getPersistentData().putLong("dhRevive", now + REVIVE);
+        e.setCanceled(true);
+        p.setHealth(p.getMaxHealth() * 0.6F);
+        p.removeAllEffects();
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 3));
+        p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
+        ServerLevel s = p.serverLevel();
+        Net.burst(s, p.position().add(0, 1, 0), 1, 0xD49CFF, 3F);
+        s.playSound(null, p.blockPosition(), ModSounds.get("armor.revive"), SoundSource.PLAYERS, 1.5F, 1F);
+        for (LivingEntity x : s.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6), x -> x instanceof Enemy)) {
+            x.knockback(2.5, p.getX() - x.getX(), p.getZ() - x.getZ());
+            x.hurtMarked = true;
+        }
+        p.sendSystemMessage(Component.translatable("msg.deadhorizon.void_saved", REVIVE / 1200).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
+    static void tick(Player p) {
+        if (p.tickCount % 10 != 0) return;
+        if (wears(p, GearItems.Armor.EMBER)) {
+            p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, false));
+            p.clearFire();
+            if (p.level() instanceof ServerLevel s && p.isInLava()) s.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 6, 0.4, 0.6, 0.4, 0.02);
+        }
+        var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean on = wears(p, GearItems.Armor.IRONCLAD), has = speed.getModifier(HEAVY) != null;
+        if (on && !has) speed.addTransientModifier(new AttributeModifier(HEAVY, "dh heavy armour", -0.08, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        else if (!on && has) speed.removeModifier(HEAVY);
+    }
+}

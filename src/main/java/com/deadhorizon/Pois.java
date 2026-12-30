@@ -17,8 +17,11 @@ public final class Pois {
         public final String id;
         public final int x, z;
         public boolean found;
+        /** overworld, the_nether or the_end */
+        public final String dim;
 
-        public Poi(String id, int x, int z, boolean found) {
+        public Poi(String id, int x, int z, boolean found, String dim) {
+            this.dim = dim;
             this.id = id;
             this.x = x;
             this.z = z;
@@ -30,7 +33,7 @@ public final class Pois {
 
     public static void scan(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        if (!DeadHorizon.isOverworld(level)) return;
+        String dim = level.dimension().location().getPath();
         WorldData d = WorldData.get(level);
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         int cx = p.chunkPosition().x, cz = p.chunkPosition().z;
@@ -46,9 +49,9 @@ public final class Pois {
                     if (key == null || !key.getNamespace().equals(DeadHorizon.ID)) continue;
                     BlockPos c = e.getValue().getBoundingBox().getCenter();
                     Poi poi = null;
-                    for (Poi q : d.pois) if (q.x == c.getX() && q.z == c.getZ() || q.id.equals(key.getPath()) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56) poi = q;
+                    for (Poi q : d.pois) if (q.dim.equals(dim) && (q.x == c.getX() && q.z == c.getZ() || q.id.equals(key.getPath()) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56)) poi = q;
                     if (poi == null) {
-                        d.pois.add(poi = new Poi(key.getPath(), c.getX(), c.getZ(), false));
+                        d.pois.add(poi = new Poi(key.getPath(), c.getX(), c.getZ(), false, dim));
                         changed = true;
                     }
                     double dx = c.getX() - p.getX(), dz = c.getZ() - p.getZ();

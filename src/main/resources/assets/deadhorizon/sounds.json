@@ -2370,5 +2370,219 @@
     "pitch": 0.72
    }
   ]
+ },
+ "skin.eclipse": {
+  "sounds": [
+   {
+    "name": "deadhorizon:skin/eclipse0"
+   },
+   {
+    "name": "deadhorizon:skin/eclipse1"
+   },
+   {
+    "name": "deadhorizon:skin/eclipse2"
+   }
+  ]
+ },
+ "gun.nail": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/nail0"
+   },
+   {
+    "name": "deadhorizon:gun/nail1"
+   },
+   {
+    "name": "deadhorizon:gun/nail2"
+   }
+  ]
+ },
+ "gun.disc": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/disc0"
+   },
+   {
+    "name": "deadhorizon:gun/disc1"
+   },
+   {
+    "name": "deadhorizon:gun/disc2"
+   }
+  ]
+ },
+ "gun.acid": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/acid0"
+   },
+   {
+    "name": "deadhorizon:gun/acid1"
+   },
+   {
+    "name": "deadhorizon:gun/acid2"
+   }
+  ]
+ },
+ "gun.laser": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/laser0"
+   },
+   {
+    "name": "deadhorizon:gun/laser1"
+   },
+   {
+    "name": "deadhorizon:gun/laser2"
+   }
+  ]
+ },
+ "gun.cryo": {
+  "sounds": [
+   {
+    "name": "deadhorizon:gun/cryo0"
+   },
+   {
+    "name": "deadhorizon:gun/cryo1"
+   },
+   {
+    "name": "deadhorizon:gun/cryo2"
+   }
+  ]
+ },
+ "tool.chainsaw": {
+  "sounds": [
+   {
+    "name": "deadhorizon:tool/chainsaw0"
+   },
+   {
+    "name": "deadhorizon:tool/chainsaw1"
+   },
+   {
+    "name": "deadhorizon:tool/chainsaw2"
+   }
+  ]
+ },
+ "tool.drill": {
+  "sounds": [
+   {
+    "name": "deadhorizon:tool/drill0"
+   },
+   {
+    "name": "deadhorizon:tool/drill1"
+   },
+   {
+    "name": "deadhorizon:tool/drill2"
+   }
+  ]
+ },
+ "tool.grapple": {
+  "sounds": [
+   {
+    "name": "deadhorizon:tool/grapple0"
+   }
+  ]
+ },
+ "ice.break": {
+  "sounds": [
+   {
+    "name": "deadhorizon:ice/break0"
+   },
+   {
+    "name": "deadhorizon:ice/break1"
+   }
+  ]
+ },
+ "round.start": {
+  "sounds": [
+   {
+    "name": "deadhorizon:round/start0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "round.clear": {
+  "sounds": [
+   {
+    "name": "deadhorizon:round/clear0",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "build.place": {
+  "sounds": [
+   {
+    "name": "deadhorizon:build/place0"
+   }
+  ]
+ },
+ "armor.spark": {
+  "sounds": [
+   {
+    "name": "deadhorizon:armor/spark0"
+   }
+  ]
+ },
+ "armor.revive": {
+  "sounds": [
+   {
+    "name": "deadhorizon:armor/revive0"
+   }
+  ]
+ },
+ "music.menu": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/menu",
+    "stream": true
+   }
+  ]
+ },
+ "music.explore": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/explore",
+    "stream": true
+   }
+  ]
+ },
+ "music.night": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/night",
+    "stream": true
+   }
+  ]
+ },
+ "music.battle": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/battle",
+    "stream": true
+   }
+  ]
+ },
+ "music.boss": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/boss",
+    "stream": true
+   }
+  ]
+ },
+ "music.abyss": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/abyss",
+    "stream": true
+   }
+  ]
+ },
+ "music.home": {
+  "sounds": [
+   {
+    "name": "deadhorizon:music/home",
+    "stream": true
+   }
+  ]
  }
 }

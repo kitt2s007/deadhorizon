@@ -81,6 +81,7 @@ public final class LootShare {
     private static int finish(ServerLevel level, ServerPlayer p, BlockPos pos, String table, SimpleContainer box) {
         int luck = WaveManager.areaTier(level, pos) - 1 + (table.endsWith("rare") ? 2 : 0) + (table.contains("ash") || table.contains("void") ? 1 : 0);
         for (int i = 0; i < box.getContainerSize(); i++) Arms.roll(box.getItem(i), level.random, luck);
+        extras(level, table, luck, box);
         double x = level.random.nextDouble() * 100;
         int grade = x < 1.5 + luck * 0.9 ? 3 : x < 6 + luck * 2.5 ? 2 : x < 22 + luck * 5 ? 1 : 0;
         if (grade == 0) return 0;
@@ -98,6 +99,54 @@ public final class LootShare {
         Net.burst(level, Vec3.atCenterOf(pos).add(0, 0.6, 0), 5, Arms.COLORS[grade + 1], 0.8F + grade * 0.5F);
         if (grade == 3) WaveManager.say(level, Component.translatable("msg.deadhorizon.legend_chest", p.getGameProfile().getName()).withStyle(net.minecraft.ChatFormatting.GOLD));
         return grade;
+    }
+
+    /** Guns for any place, not only police and army, and the things of 5.0. */
+    private static void extras(ServerLevel level, String table, int luck, SimpleContainer box) {
+        if (table.endsWith("remains") || table.endsWith("bonus")) return;
+        var r = level.random;
+        boolean gun = false;
+        for (int i = 0; i < box.getContainerSize(); i++) gun |= box.getItem(i).getItem() instanceof GunItem;
+        if (!gun && r.nextInt(100) < 24 + luck * 4) {
+            ItemStack g = randomGun(r, 1 + luck / 2 + (r.nextInt(5) == 0 ? 1 : 0), luck);
+            place(box, g, r);
+            if (g.getItem() instanceof GunItem i) place(box, new ItemStack(i.gun.ammo.get(), i.gun.perItem() > 1 ? 1 + r.nextInt(3) : i.gun.tier == 4 ? 4 + r.nextInt(6) : 8 + r.nextInt(20)), r);
+        }
+        if (r.nextInt(100) < 14 + luck * 3) for (ItemStack s : treasure(r, 1 + luck / 2, 1)) place(box, s, r);
+    }
+
+    private static void place(SimpleContainer box, ItemStack s, net.minecraft.util.RandomSource r) {
+        for (int i = 0; i < 40; i++) {
+            int k = r.nextInt(box.getContainerSize());
+            if (!box.getItem(k).isEmpty()) continue;
+            box.setItem(k, s);
+            return;
+        }
+    }
+
+    public static ItemStack randomGun(net.minecraft.util.RandomSource r, int tier, int luck) {
+        java.util.List<GunType> l = new java.util.ArrayList<>();
+        int t = Math.max(1, Math.min(4, tier));
+        for (GunType g : GunType.values()) if ((g.tier == t || g.tier == t - 1 && r.nextBoolean()) && g != GunType.SOUL && g != GunType.VOID && g != GunType.FLARE) l.add(g);
+        return Arms.roll(new ItemStack(DeadHorizon.GUNS.get(l.get(r.nextInt(l.size()))).get()), r, luck);
+    }
+
+    /** Armour, tools, silver, bags and drawings; better ones further out. */
+    public static java.util.List<ItemStack> treasure(net.minecraft.util.RandomSource r, int tier, int count) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int x = r.nextInt(100);
+            if (x < 26) out.add(new ItemStack(DeadHorizon.SILVER.get(), 1 + r.nextInt(3 + tier)));
+            else if (x < 62) {
+                GearItems.Armor a = tier <= 1 ? r.nextBoolean() ? GearItems.Armor.SCRAPPER : GearItems.Armor.HUNTER : tier == 2 ? r.nextBoolean() ? GearItems.Armor.HUNTER : GearItems.Armor.SPIKED : r.nextInt(3) == 0 ? GearItems.Armor.SHOCK : r.nextBoolean() ? GearItems.Armor.IRONCLAD : GearItems.Armor.SPIKED;
+                out.add(new ItemStack(DeadHorizon.ARMOR.get(a).get(r.nextInt(4)).get()));
+            } else if (x < 72) out.add(new ItemStack(DeadHorizon.ARCHITECT_BOOK.get()));
+            else if (x < 88) {
+                var tools = tier <= 1 ? java.util.List.of(DeadHorizon.ARMY_SHOVEL, DeadHorizon.BIG_SCYTHE, DeadHorizon.GRAPPLE) : java.util.List.of(DeadHorizon.CHAINSAW, DeadHorizon.DRILL, DeadHorizon.GRAPPLE, DeadHorizon.ARMY_SHOVEL);
+                out.add(new ItemStack(tools.get(r.nextInt(tools.size())).get()));
+            } else out.add(new ItemStack(DeadHorizon.BAGS.get(BackpackItem.Tier.values()[Math.min(3, r.nextInt(1 + tier))]).get()));
+        }
+        return out;
     }
 
     /** Breaking such a chest gives nothing extra: each player's share is taken by opening it. */

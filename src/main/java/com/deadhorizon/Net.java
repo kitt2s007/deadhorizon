@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -52,7 +52,7 @@ public final class Net {
                         int noise, int infection, int pause, int vaccine, int nextWaveDay, boolean nextBoss,
                         String mate, float mateHp, float mateMax, int mateDistance, boolean mateDown, int mateX, int mateZ,
                         int downed, int revive, int mateRevive, boolean hasDrop, int dropX, int dropZ, int nextSize,
-                        int waveDir, int critical, int power, int load, int boss, int bosses, boolean won, int difficulty, boolean host) {
+                        int waveDir, int critical, int power, int load, int boss, int bosses, boolean won, int difficulty, boolean host, int round, int light) {
         void write(FriendlyByteBuf b) {
             b.writeBoolean(hasCore);
             b.writeBlockPos(core);
@@ -92,6 +92,8 @@ public final class Net {
             b.writeBoolean(won);
             b.writeVarInt(difficulty);
             b.writeBoolean(host);
+            b.writeVarInt(round);
+            b.writeVarInt(light);
         }
 
         static State read(FriendlyByteBuf b) {
@@ -99,7 +101,7 @@ public final class Net {
                     b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(),
                     b.readUtf(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readBoolean(), b.readInt(), b.readInt(),
                     b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readInt(), b.readInt(), b.readVarInt(),
-                    b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readBoolean());
+                    b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt());
         }
     }
 
@@ -128,6 +130,7 @@ public final class Net {
                 b.writeUtf(p.found ? p.id : "");
                 b.writeInt(p.x);
                 b.writeInt(p.z);
+                b.writeUtf(p.dim);
             }
         }
 
@@ -136,9 +139,22 @@ public final class Net {
             List<Pois.Poi> l = new ArrayList<>();
             for (int n = b.readVarInt(); n > 0; n--) {
                 String id = b.readUtf();
-                l.add(new Pois.Poi(id, b.readInt(), b.readInt(), !id.isEmpty()));
+                l.add(new Pois.Poi(id, b.readInt(), b.readInt(), !id.isEmpty(), b.readUtf()));
             }
             return new Places(l, news);
+        }
+    }
+
+    /** A new round of the night. */
+    public record Round(int number, int zombies, boolean boss) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(number);
+            b.writeVarInt(zombies);
+            b.writeBoolean(boss);
+        }
+
+        static Round read(FriendlyByteBuf b) {
+            return new Round(b.readVarInt(), b.readVarInt(), b.readBoolean());
         }
     }
 
@@ -391,6 +407,7 @@ public final class Net {
         else if (id >= 60 && id < 60 + Signs.ALL.size()) Story.track(p, id - 60);
         else if (Story.locked) return;
         else if (id == 20) Arms.upgrade(p);
+        else if (id >= 100 && id < 100 + Blueprints.IDS.length) Blueprints.choose(p, id - 100);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
             if (!host(p)) return;
@@ -433,6 +450,10 @@ public final class Net {
                 ClientState.news = m.news;
                 ClientState.newsTime = System.currentTimeMillis();
             }
+        }), down);
+        CHANNEL.registerMessage(22, Round.class, Round::write, Round::read, (m, c) -> client(c, () -> {
+            ClientState.round = m;
+            ClientState.roundTime = System.currentTimeMillis();
         }), down);
         CHANNEL.registerMessage(7, Hit.class, Hit::write, Hit::read, (m, c) -> client(c, () -> {
             ClientState.hitTime = System.currentTimeMillis();
@@ -532,6 +553,6 @@ public final class Net {
                 Downed.left(p), Downed.progress(p), mate == null ? 0 : Downed.progress(mate), d.dropPos != null, d.dropPos == null ? 0 : d.dropPos.getX(), d.dropPos == null ? 0 : d.dropPos.getZ(),
                 WaveManager.forecast(d, next, p.server.getPlayerList().getPlayerCount()),
                 d.state == WaveManager.State.IDLE ? -999 : (int) Math.toDegrees(d.angle), d.critical, Power.made, d.load,
-                d.state == WaveManager.State.IDLE ? 0 : d.bossType, d.bosses, d.won || d.story.healed, d.difficulty, host(p)));
+                d.state == WaveManager.State.IDLE ? 0 : d.bossType, d.bosses, d.won || d.story.healed, d.difficulty, host(p), d.round, d.endless ? (int) Math.max(0, 23000 - level.getServer().overworld().getDayTime() % 24000L) : 0));
     }
 }
