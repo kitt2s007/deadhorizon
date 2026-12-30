@@ -905,5 +905,15 @@
  "gui.deadhorizon.story_vote": "Đã chọn: %s",
  "gui.deadhorizon.story_split": "Hai người chọn khác nhau! Bàn nhanh, không thì số phận chọn giùm.",
  "gui.deadhorizon.story_swap": "Đổi vai",
- "gui.deadhorizon.story_skip": "Qua đoạn kẹt"
+ "gui.deadhorizon.story_skip": "Qua đoạn kẹt",
+ "poi.deadhorizon.mall": "Trung tâm thương mại",
+ "poi.deadhorizon.town": "Thị trấn bỏ hoang",
+ "poi.deadhorizon.campus": "Trường học lớn",
+ "poi.deadhorizon.airport": "Sân bay",
+ "poi.deadhorizon.car_park": "Bãi đỗ xe nhiều tầng",
+ "poi.deadhorizon.station7": "Ga Số 7",
+ "poi.deadhorizon.base3": "Căn cứ Hố Bom Số 3",
+ "poi.deadhorizon.black_lab": "Lab Đen",
+ "poi.deadhorizon.red_tower": "Tháp Vùng Đỏ",
+ "key.deadhorizon.journal": "Sổ tay điều tra"
 }

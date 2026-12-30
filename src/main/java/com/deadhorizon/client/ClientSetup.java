@@ -31,6 +31,8 @@ public final class ClientSetup {
 
     public static final KeyMapping NEXT = new KeyMapping("key.deadhorizon.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.deadhorizon");
 
+    public static final KeyMapping JOURNAL = new KeyMapping("key.deadhorizon.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.deadhorizon");
+
     private ClientSetup() {}
 
     @SubscribeEvent
@@ -100,5 +102,6 @@ public final class ClientSetup {
         e.register(OPTIONS);
         e.register(RECIPES);
         e.register(NEXT);
+        e.register(JOURNAL);
     }
 }

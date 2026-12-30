@@ -214,6 +214,7 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getNewTarget() instanceof ServerPlayer q && e.getEntity() instanceof HordeZombie z && z.getLastHurtByMob() != q && Story.data(q.server).done && "3".equals(Story.data(q.server).vars.get("ending"))) e.setCanceled(true); // the watchers of the night
         if (e.getNewTarget() instanceof ServerPlayer p && (Downed.is(p) || Zones.smoked(p) || Story.locked)) e.setCanceled(true);
     }
 
@@ -275,7 +276,7 @@ public final class GameEvents {
                             c.getSource().sendSuccess(() -> Component.literal(Story.status(c.getSource().getServer())), false);
                             return 1;
                         }))
-                        .then(Commands.literal("vote").then(Commands.argument("n", IntegerArgumentType.integer(0, 1)).executes(c -> {
+                        .then(Commands.literal("vote").then(Commands.argument("n", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             Story.vote(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n"));
                             return 1;
                         })))
@@ -291,7 +292,7 @@ public final class GameEvents {
                             Story.choose(c.getSource().getPlayerOrException(), 1);
                             return 1;
                         }))
-                        .then(Commands.literal("chapter").then(Commands.argument("n", IntegerArgumentType.integer(1, 14)).executes(c -> Story.jump(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n")) ? 1 : 0))))
+                        .then(Commands.literal("chapter").then(Commands.argument("n", IntegerArgumentType.integer(1, 15)).executes(c -> Story.jump(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n")) ? 1 : 0))))
                 .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
                 .then(Commands.literal("status").executes(c -> {
                     ServerLevel l = c.getSource().getServer().overworld();

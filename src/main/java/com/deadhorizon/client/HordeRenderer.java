@@ -86,8 +86,11 @@ public class HordeRenderer extends MobRenderer<HordeZombie, HordeModel> {
         pose.scale(v, v, v);
     }
 
+    private static final ResourceLocation CONDUCTOR = com.deadhorizon.DeadHorizon.rl("textures/entity/conductor.png");
+
     @Override
     public ResourceLocation getTextureLocation(HordeZombie z) {
+        if (z.kind == com.deadhorizon.ZombieType.PATIENT_ZERO && z.hasCustomName()) return CONDUCTOR;
         return skins[z.getId() % skins.length];
     }
 }

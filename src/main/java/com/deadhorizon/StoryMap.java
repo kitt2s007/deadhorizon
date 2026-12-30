@@ -41,20 +41,21 @@ final class StoryMap {
         RandomSource r = level.random;
         BlockPos best = null;
         double score = Double.MAX_VALUE;
+        int span = "town airport station7 mall base3 campus red_tower".contains(name) ? 90 : 40;
         double turn = r.nextDouble() * Math.PI * 2;
         for (int i = 0; i < 36; i++) {
             double a = turn + i * 2.399963, d = near + (far - near) * (i % 12) / 12.0 + (i / 12) * (far - near) * 0.8;
             int x = from.getX() + (int) (Math.cos(a) * d) & ~15, z = from.getZ() + (int) (Math.sin(a) * d) & ~15;
             int low = 999, high = -999;
-            for (int dx = -24; dx <= 40; dx += 16)
-                for (int dz = -24; dz <= 40; dz += 16) {
+            for (int dx = -span; dx <= span; dx += Math.max(16, span / 2))
+                for (int dz = -span; dz <= span; dz += Math.max(16, span / 2)) {
                     int h = gen.getBaseHeight(x + dx, z + dz, Heightmap.Types.WORLD_SURFACE_WG, level, state);
                     low = Math.min(low, h);
                     high = Math.max(high, h);
                 }
             boolean wet = low <= level.getSeaLevel() + 1;
             double v = (high - low) * 3 + (wet ? 120 : 0) + d * 0.06;
-            for (Pois.Poi p : WorldData.get(level).pois) if (Math.abs(p.x - x) < 70 && Math.abs(p.z - z) < 70) v += 60; // not on top of another building
+            for (Pois.Poi p : WorldData.get(level).pois) if (Math.abs(p.x - x) < 46 + span && Math.abs(p.z - z) < 46 + span) v += 90; // not on top of another building
             if (v < score) {
                 score = v;
                 best = new BlockPos(x, 0, z);
@@ -162,6 +163,10 @@ final class StoryMap {
 
     /** A place to arrive: outside next to the building, or inside it. */
     static BlockPos arrive(ServerLevel level, BoundingBox b, boolean inside) {
+        if (b.getYSpan() > 70 && inside) { // the roof of the tower
+            load(level, b);
+            return new BlockPos((b.minX() + b.maxX()) / 2, level.getHeight(Heightmap.Types.MOTION_BLOCKING, (b.minX() + b.maxX()) / 2, (b.minZ() + b.maxZ()) / 2), (b.minZ() + b.maxZ()) / 2 + 12);
+        }
         load(level, b);
         int cx = (b.minX() + b.maxX()) / 2, cz = (b.minZ() + b.maxZ()) / 2;
         if (!inside) {

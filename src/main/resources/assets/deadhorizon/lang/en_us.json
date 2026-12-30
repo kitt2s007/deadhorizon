@@ -905,5 +905,15 @@
  "gui.deadhorizon.story_vote": "Chosen by: %s",
  "gui.deadhorizon.story_split": "You disagree! Decide quickly or fate will.",
  "gui.deadhorizon.story_swap": "Swap roles",
- "gui.deadhorizon.story_skip": "Skip stuck part"
+ "gui.deadhorizon.story_skip": "Skip stuck part",
+ "poi.deadhorizon.mall": "Shopping Mall",
+ "poi.deadhorizon.town": "Abandoned Town",
+ "poi.deadhorizon.campus": "High School",
+ "poi.deadhorizon.airport": "Airport",
+ "poi.deadhorizon.car_park": "Parking Garage",
+ "poi.deadhorizon.station7": "Station No. 7",
+ "poi.deadhorizon.base3": "Crater Base No. 3",
+ "poi.deadhorizon.black_lab": "Black Lab",
+ "poi.deadhorizon.red_tower": "Red Zone Tower",
+ "key.deadhorizon.journal": "Notebook"
 }

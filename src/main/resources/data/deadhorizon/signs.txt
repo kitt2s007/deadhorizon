@@ -1,0 +1,46 @@
+# boss | kind | name | code name | lair | gene | mist | sound | reward
+== conductor | patient_zero | Trưởng Tàu Số 7 | Bóng Trên Ray | station7 | Huyết Thanh Thần Kinh | 0 | siren 1.7 | 0.075
+vatly | Đường ray hình chữ S | Hai thanh sắt bị bẻ cong gập. Mấy chiếc vali rách văng cách đều nhau, tà vẹt hằn vết đế giày cháy khét.
+mui | Vệt dầu pha máu | Dầu nhớt đen trộn máu khô kéo thẳng về một hướng. Bông sủa liên hồi, chạy zíc zắc bám mùi dầu máy.
+amthanh | Ba hồi còi tàu | Ba tiếng còi đồng rít ngắn, cắt ngang chuỗi tiếng rắc rắc chạy rất nhanh.
+congdong | Sổ soát vé của ông Hải | "Đừng đứng trên ray. Nó không phanh lại cho bất kỳ ai đâu."
+moitruong | Gió không đến từ trời | Trời lặng mà cờ hiệu vẫn rung phần phật. Bụi than thỉnh thoảng bị hút ngược về phía hầm.
+30 | Nhanh hơn mọi con từng gặp. Dấu giày cho thấy nó vẫn mặc đồng phục đường sắt. Đừng đối đầu giữa chỗ trống.
+65 | Sơn ghi: "Nó lao thẳng, húc trúng vật cứng là mất vài giây." Mang SHOTGUN hoặc súng điện, đứng sau cột mà bắn. Sát thương gần gấp đôi.
+100 | Nó ở Ga Số 7. Người soát vé cuối cùng đã tự khóa mình lại để hành khách chạy thoát. Giờ đến lượt ông được nghỉ.
+== siren | siren | Mẹ Tiếng Vọng | Người Ru Trên Mái Nhà | town | Tuyến Cộng Hưởng | 1 | siren.ambient 1.0 | 0.13
+vatly | Vết cào xoắn ốc | Vết móng dài cào quanh thân cây, cao quá đầu người. Búp bê vải bị treo ngược, chuông gió đều quấn giẻ cho khỏi kêu.
+mui | Đôi mắt trong sương | Có gì đó phản quang vàng lục chuyền ngang các mái nhà, không một tiếng động. Bông cụp tai, ép sát chân bạn.
+amthanh | Tiếng ru lệch nhịp | Một câu hát ru cứ mười hai giây lặp lại một lần. Bạn vừa bước mạnh, nó tắt phụt.
+congdong | Bảng phấn trước cổng | "ĐỪNG THỞ MẠNH. NÓ NGHE ĐƯỢC TIẾNG TIM."
+moitruong | Vùng câm | Không chim, không dế, không gió. Đến zombie thường cũng không dám bước vào đây.
+30 | Quanh đây không có xác thường. Cả bầy cũng sợ lại gần thứ này.
+65 | Sơn ghi: "Gần như mù, nhưng tai cực thính." Mang súng GIẢM THANH K45 hoặc NỎ. Sát thương gấp đôi mà nó khó lần ra bạn.
+100 | Nó làm tổ quanh nhà thờ thị trấn. Khi tiếng hát ru tắt, nghĩa là nó đã thấy bạn.
+== colossus | colossus | Thiết Giáp Hố Bom | Khối Đá Có Nhịp Thở | base3 | Tủy Kháng Lực | 3 | step.heavy 0.6 | 0.07
+vatly | Rãnh xích sắt | Xích kéo lê cày sâu nửa block. Chiếc xe thiết giáp bên cạnh bị vò nát như lon nhôm.
+mui | Hơi nóng từ lòng đất | Khói xám phả lên đều đặn, sáu giây một nhịp. Bông khịt mũi: lốp cháy, thuốc súng, gỉ thép.
+amthanh | Tiếng xích leng keng | Tiếng xích nặng hòa với nhịp thở trầm, dội thẳng qua bàn chân.
+congdong | Hồ sơ Đại tá Hale | "400 viên vào ngực không ăn thua. Nó chỉ khựng lại khi mìn nổ đúng sau gót."
+moitruong | Sỏi tự nảy | Bầu trời ngả màu bụi vàng. Sỏi ven đường nảy lạch cạch theo từng bước chân ở đâu đó.
+30 | Không phải quái tự nhiên. Vòng xích trên vai cho thấy quân đội từng cố xiềng nó lại.
+65 | Tuấn ghi: "Mặt trước dày hơn giáp xe tăng." Dùng SÚNG NGẮM, MÌN, LỰU ĐẠN, và vòng ra SAU LƯNG mà bắn.
+100 | Hố Bom Số 3, căn cứ phía đông. Đại tá Hale đã cố giết nó mà không được. Mang đủ hỏa lực rồi hãy bước xuống.
+== brood | broodmother | Mẫu Bào Tử | Trái Tim Dưới Đá Đen | black_lab | Enzyme Tái Tạo | 2 | broodmother.ambient 0.8 | 0.13
+vatly | Cỏ chết hình xoắn ốc | Cây cỏ khô xoắn lại, chụm về một hướng. Đá phủ lớp nhớt xanh phát sáng.
+mui | Khí độc | Bông hắt hơi dữ dội rồi lùi hẳn lại. Làn bào tử xanh phập phồng theo nhịp thở khổng lồ.
+amthanh | Máy thở dưới lòng đất | Tiếng máy thở bệnh viện rè khàn vọng lên, xen với tiếng bong bóng sôi ùng ục.
+congdong | Băng ghi âm số 04 của bác sĩ Lan | "Người tình nguyện ấy sắp mất. Khải bảo cứ tiêm. Từ hôm đó, cô ấy không bao giờ nhắm mắt nữa."
+moitruong | Nước đầm sủi bọt | Nước đục xanh, lửa đuốc mờ đi. Không có mặt nạ là ho ngay.
+30 | Dịch bệnh VESPER-7 sinh ra ở chính tầng đá này. Thứ dưới đó vẫn đang thở.
+65 | Hạnh ghi: "Phải có MẶT NẠ PHÒNG ĐỘC." Mang SÚNG PHUN LỬA hoặc BOM XĂNG, lửa làm nó đau gấp đôi.
+100 | Lab Đen, sâu 40 block dưới đầm lầy. Đi theo cầu thang xoắn. Đừng tháo mặt nạ.
+== kien | omega | Kiên, Đứa Trẻ Số 0 | SUBJECT ZERO | red_tower | Lõi Gen Gốc | 4 | music 1.0 | 0.06
+vatly | Tranh sáp màu | Hàng trăm bức tranh trẻ con: ngôi nhà, ông mặt trời, ba đeo kính. Càng gần tháp, dấu tay càng to dần.
+mui | Mạng gân xanh trên đỉnh tháp | Trên cao có thứ gì đó đập như tim. Bông không gầm gừ, nó chỉ rên khe khẽ rồi ngồi xuống nhìn lên.
+amthanh | Hộp nhạc sinh nhật | Cứ ba mươi giây, tiếng hộp nhạc méo dây lại vang xuống. Mọi zombie quanh đường đều đứng im lắng nghe.
+congdong | Tờ giấy nhòe của Khải | "Hôm nay con tròn tám tuổi. Nếu con còn khóc bên trong thứ đó... xin ai tới được đây hãy giúp thằng bé ngủ yên."
+moitruong | Tro bay ngược | Tro đen rơi ngược lên trời. Tất cả xác sống đều quay mặt về đỉnh tháp.
+30 | Bốn mẫu gen đều chỉ về đỉnh tháp này. Nó là điểm bắt đầu của tất cả.
+65 | Không còn ai nhắc chiến thuật nữa. Mỗi khi HỘP NHẠC vang lên, NGỰC nó mở ra đúng 4 giây. Dồn đạn vào đó.
+100 | Đỉnh tháp Tâm Chấn. Kiên à, tụi chú lên đây.

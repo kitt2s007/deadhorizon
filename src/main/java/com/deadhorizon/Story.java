@@ -64,7 +64,7 @@ public final class Story {
     private static final List<Step> STEPS = new ArrayList<>();
     /** Chapter number to the step it starts at. */
     private static final Map<Integer, Integer> CHAPTERS = new LinkedHashMap<>();
-    private static final Map<String, String> NAMES = Map.ofEntries(Map.entry("kiet", "kietvu"), Map.entry("db", "ddbcd"), Map.entry("mai", "Mai"), Map.entry("hanh", "Hạnh"), Map.entry("tuan", "Tuấn"),
+    private static final Map<String, String> NAMES = Map.ofEntries(Map.entry("kiet", "kietvu"), Map.entry("db", "ddbcd"), Map.entry("mai", "Mai"), Map.entry("hanh", "Chị Hạnh"), Map.entry("tuan", "Tuấn"),
             Map.entry("son", "Đại úy Sơn"), Map.entry("quan", "Quân"), Map.entry("khai", "Tiến sĩ Khải"), Map.entry("lan", "Bác sĩ Lan"), Map.entry("hac", "Hắc"), Map.entry("cu", "Ông cụ"));
     private static final String[] HERO = {"kiet", "db"};
     private static final String TAG = "dhstory";
@@ -124,7 +124,7 @@ public final class Story {
                     String[] p = l.substring(1).split(" \\| ");
                     int sp = p[0].indexOf(' ');
                     String cmd = sp < 0 ? p[0] : p[0].substring(0, sp), rest = sp < 0 ? "" : p[0].substring(sp + 1).strip();
-                    STEPS.add(new Step(var, val, cmd, rest.isEmpty() ? new String[0] : rest.split(" "), new String[]{rest, p.length > 1 ? p[1].strip() : "", p.length > 2 ? p[2].strip() : "", p.length > 3 ? p[3].strip() : ""}));
+                    STEPS.add(new Step(var, val, cmd, rest.isEmpty() ? new String[0] : rest.split(" "), java.util.stream.Stream.concat(java.util.stream.Stream.of(rest), java.util.Arrays.stream(p).skip(1).map(String::strip)).toArray(String[]::new)));
                 } else {
                     int c = l.indexOf(':');
                     String[] a = {l.substring(0, c).strip(), l.substring(c + 1).strip()};
@@ -157,6 +157,8 @@ public final class Story {
     }
 
     static void reset() {
+        Hunt.clear();
+        tune = 0;
         begun = locked = forced = wiped = false;
         tier = 0;
         foes.clear();
@@ -268,6 +270,14 @@ public final class Story {
         }
     }
 
+    static void track(ServerPlayer p, int n) {
+        StoryData s = data(p.server);
+        String id = List.copyOf(Signs.ALL.keySet()).get(n);
+        if (!s.hunts.containsKey(id)) return;
+        s.track = id;
+        Hunt.book(p.server, s);
+    }
+
     /** G: next line. */
     static void hurry(ServerPlayer p) {
         String c = current(data(p.server)).cmd;
@@ -295,8 +305,10 @@ public final class Story {
         s.vars.putIfAbsent("hac", "1");
         s.vars.putIfAbsent("quan", "1");
         s.vars.putIfAbsent("khai", "1");
+        s.vars.putIfAbsent("son", "1");
+        if (chapter == 9) s.hunts.clear();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) join(p);
-        if (chapter > 3 && !s.places.containsKey("camp") && !heroes(server).isEmpty()) {
+        if (chapter > 4 && !s.places.containsKey("camp") && !heroes(server).isEmpty()) {
             place(server, "refugee_center");
             s.places.put("camp", s.site);
         }
@@ -308,7 +320,16 @@ public final class Story {
         StoryData s = data(server);
         Step c = current(s);
         return "mode " + s.mode + " chapter " + s.chapter + " step " + s.step + "/" + STEPS.size() + " " + c.cmd + " " + String.join(" ", c.a) + " time " + time + " foes " + foes.size() + " goal '" + goal + "' progress " + progress
-                + " scene " + s.scene + " cast " + s.cast.keySet() + " vars " + s.vars + (marker == null ? "" : " marker " + BlockPos.containing(marker).toShortString()) + (s.site == null ? "" : " site " + s.site.name() + " " + s.site.center().toShortString());
+                + " scene " + s.scene + " cast " + s.cast.keySet() + " vars " + s.vars + (marker == null ? "" : " marker " + BlockPos.containing(marker).toShortString()) + hunts(s) + (s.site == null ? "" : " site " + s.site.name() + " " + s.site.center().toShortString());
+    }
+
+    private static String hunts(StoryData s) {
+        StringBuilder b = new StringBuilder();
+        s.hunts.forEach((k, t) -> {
+            BlockPos p = t.lair != null ? t.lair.center() : t.at[Math.min(4, t.found)];
+            b.append(" {").append(k).append(' ').append(t.found).append(' ').append(t.dead).append(' ').append(p.getX()).append(' ').append(p.getZ()).append(' ').append(t.lair == null ? "-" : t.lair.box().minY() + 1).append('}');
+        });
+        return b + " fight '" + Hunt.fight + "'";
     }
 
     private static Step current(StoryData s) {
@@ -413,6 +434,7 @@ public final class Story {
             begun = false;
         }
         locked = s.scene || s.fade;
+        playMusic();
         if (clock % 10 == 0) keep(server, s);
         if (s.done || s.step >= STEPS.size()) {
             if (clock % 10 == 0) sync(server, s);
@@ -449,6 +471,10 @@ public final class Story {
             begun = true;
             boolean done = run(server, s, c, first, heroes(server));
             time++;
+            if (forced && c.cmd.equals("hunt")) {
+                forced = false;
+                Hunt.force(server, s, c.a, heroes(server));
+            }
             if (!done && !forced) break;
             if (forced && c.cmd.equals("go")) warp(server, s, "edge");
             forced = false;
@@ -469,6 +495,7 @@ public final class Story {
             e.discard();
         }
         foes.clear();
+        Hunt.clear();
         things.forEach(Entity::discard);
         things.clear();
         spots = new ArrayList<>();
@@ -492,11 +519,11 @@ public final class Story {
         String title = s.chapter == 0 ? "" : STEPS.get(CHAPTERS.get(s.chapter)).part(1);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             boolean here = marker != null && (s.site == null || p.level().dimension() == s.site.world() || c != null && !c.cmd.equals("go"));
-            Net.to(p, new Net.Tale(s.mode, s.chapter, title, s.heroes[0] == null ? "" : s.heroes[0].toString(), s.heroes[1] == null ? "" : s.heroes[1].toString(), goal, count && left != null ? foes.size() : 0, progress, here, here ? marker : Vec3.ZERO, s.scene, s.fade, s.done));
+            Net.to(p, new Net.Tale(s.mode, s.chapter, title, s.heroes[0] == null ? "" : s.heroes[0].toString(), s.heroes[1] == null ? "" : s.heroes[1].toString(), goal, count && left != null ? foes.size() : 0, progress, here, here ? marker : Vec3.ZERO, s.scene, s.fade, s.done, Hunt.mist));
         }
     }
 
-    private static void bark(MinecraftServer server, String who, String text) {
+    static void bark(MinecraftServer server, String who, String text) {
         int ticks = readTime(text);
         talkUntil = Math.max(clock, talkUntil) + ticks;
         send(server, who, text, ticks);
@@ -608,6 +635,35 @@ public final class Story {
             case "gone" -> drop(c.arg(0, ""));
             case "set" -> s.vars.put(c.arg(0, ""), c.arg(1, ""));
             case "give" -> gift(all, c.arg(0, ""), c.num(1, 1));
+            case "title" -> {
+                if (limit == 0) {
+                    limit = 1;
+                    server.getPlayerList().getPlayers().forEach(p -> Net.to(p, new Net.Title(c.part(0), c.part(1), c.part(2))));
+                }
+                return time > 100;
+            }
+            case "knock" -> level.playSound(null, lead.blockPosition().offset(6, 0, 4), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.BLOCKS, 0.5F, 1.4F);
+            case "campfire" -> {
+                BlockPos f = beside(lead, 2, 4);
+                level.setBlock(f, net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+            }
+            case "dog" -> Hunt.giveDog(lead);
+            case "music" -> music(level, lead.position(), 2F);
+            case "hunt", "signs" -> {
+                boolean kill = c.cmd.equals("hunt");
+                if (first) Hunt.begin(server.overworld(), s, c.a, kill && s.places.containsKey("camp") ? s.places.get("camp").center() : lead.blockPosition());
+                if (clock % 100 == 0) Hunt.book(server, s);
+                String text = Hunt.tick(server, s, c.a, kill, time, all, c.part(1));
+                if (text == null) return true;
+                goal = text;
+                int gone = 0;
+                for (String id : c.a) gone += s.hunts.get(id).dead ? 5 : s.hunts.get(id).found;
+                progress = gone / (5F * c.a.length);
+                if (Hunt.fight.isEmpty()) {
+                    foes.removeIf(e -> !e.isAlive());
+                    if (time > 0 && time % 1500 == 0 && foes.size() < 6) wave(server, s, "runner*2 walker*3 swarmer*1", 1, 16, null);
+                }
+            }
             case "effect" -> BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(c.arg(0, ""))).ifPresent(e -> all.forEach(p -> p.addEffect(new MobEffectInstance(e, c.num(1, 200), 0, false, false, true))));
             case "snd" -> server.getPlayerList().getPlayers().forEach(p -> p.playNotifySound(ModSounds.get(c.arg(0, "")), SoundSource.MASTER, 1F, 1F));
             case "boom", "shake" -> server.getPlayerList().getPlayers().forEach(p -> {
@@ -630,6 +686,7 @@ public final class Story {
                 StoryNpc n = live.get(c.arg(0, ""));
                 if (n != null) {
                     marker = n.getEyePosition().add(0, 0.7, 0);
+                    if (s.chapter == 1 && time % 90 < 24 && time % 8 == 0) level.playSound(null, n.blockPosition(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.BLOCKS, 0.8F, 1.5F);
                     if (time % 40 == 0) n.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, false, false));
                 }
                 return talked.equals(c.arg(0, ""));
@@ -659,7 +716,7 @@ public final class Story {
             }
             case "boss" -> {
                 goal = c.part(1);
-                if (first) boss(server, s, ZombieType.valueOf(c.arg(0, "").toUpperCase(java.util.Locale.ROOT)), Float.parseFloat(c.arg(1, "0.1")));
+                if (first) boss(server, s, ZombieType.valueOf(c.arg(0, "").toUpperCase(java.util.Locale.ROOT)), Float.parseFloat(c.arg(1, "0.1")), c.arg(2, ""));
                 return hunt();
             }
             case "hold" -> {
@@ -824,7 +881,7 @@ public final class Story {
         ServerLevel l = s.site == null ? null : server.getLevel(s.site.world());
         if (l == null) return;
         boolean plaza = how.equals("plaza") && s.square != null;
-        BlockPos at = plaza ? s.square.offset(0, 0, 7) : StoryMap.arrive(l, s.site.box(), how.equals("in"));
+        BlockPos at = plaza ? s.square.offset(0, 0, 7) : StoryMap.arrive(l, s.site.box(), how.equals("in") || how.equals("roof"));
         Vec3 look = Vec3.atCenterOf(plaza ? s.square : s.site.center());
         List<BlockPos> near = StoryMap.spread(StoryMap.flood(l, at, 5, 60), server.getPlayerList().getPlayerCount(), 2, l.random, q -> true);
         int i = 0;
@@ -912,7 +969,9 @@ public final class Story {
             }
         }
         foes.removeIf(e -> !e.isAlive());
-        if (time > 0 && time % 1100 == 0 && foes.size() < 8) wave(server, s, s.tier > 1 ? "runner*3 swarmer*2" : "runner*2 walker*2", 1, 16, null);
+        if (!c.part(2).isEmpty()) {
+            if (time % 200 == 60 && foes.size() < 14) wave(server, s, c.part(2), 0.8 + 0.3 * (all.size() - 1), 13, null);
+        } else if (time > 0 && time % 1100 == 0 && foes.size() < 8) wave(server, s, s.tier > 1 ? "runner*3 swarmer*2" : "runner*2 walker*2", 1, 16, null);
         return false;
     }
 
@@ -1007,9 +1066,58 @@ public final class Story {
         foes.add(0, boss);
     }
 
-    private static void boss(MinecraftServer server, StoryData s, ZombieType t, float soft) {
+    /** A leader steps out of its lair. */
+    static void leader(MinecraftServer server, Signs.Leader b, ServerPlayer p) {
+        for (LivingEntity e : foes) e.discard();
+        foes.clear();
+        time = 0;
+        List<ServerPlayer> all = heroes(server);
+        all.remove(p);
+        all.add(0, p);
+        boss(server, data(server), b.type(), b.soft(), b.id());
+    }
+
+    static void dismiss() {
+        for (LivingEntity e : foes) e.discard();
+        foes.clear();
+        marker = null;
+    }
+
+    static void marker(@Nullable Vec3 at) {
+        marker = at;
+    }
+
+    // ---- the music box: a small tune of its own, a little out of tune
+    private static final int[] TUNE = {7, 12, 11, 7, 4, 5, 9, 7, 2, 4, 0, 4, 7, 6, 12};
+    private static int tune;
+    private static Vec3 tuneAt = Vec3.ZERO;
+    private static float tuneLoud;
+    @Nullable
+    private static ServerLevel tuneIn;
+
+    static void music(ServerLevel l, Vec3 at, float loud) {
+        tune = TUNE.length * 6;
+        tuneAt = at;
+        tuneIn = l;
+        tuneLoud = loud;
+    }
+
+    private static void playMusic() {
+        if (tune <= 0 || tuneIn == null) return;
+        tune--;
+        if (tune % 6 != 0) return;
+        int n = TUNE[TUNE.length - 1 - tune / 6];
+        float pitch = (float) Math.pow(2, (n - 8 + tuneIn.random.nextGaussian() * 0.18) / 12.0);
+        tuneIn.playSound(null, tuneAt.x, tuneAt.y, tuneAt.z, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.RECORDS, tuneLoud, pitch);
+    }
+
+    private static void boss(MinecraftServer server, StoryData s, ZombieType t, float soft, String who) {
         List<ServerPlayer> all = heroes(server);
         ServerPlayer p = all.get(0);
+        if (!Hunt.fight.isEmpty()) for (ServerPlayer q : all) {
+            var lair = s.hunts.get(Hunt.fight).lair;
+            if (lair != null && lair.box().inflatedBy(8).isInside(q.blockPosition())) p = q;
+        }
         ServerLevel l = p.serverLevel();
         int w = (int) Math.ceil(t.width / 2), h = (int) Math.ceil(t.height);
         BlockPos at = null;
@@ -1026,12 +1134,13 @@ public final class Story {
         HordeZombie z = spawn(l, t, at, s.tier, all.size());
         if (z == null) return;
         z.soften(soft, 0.42F + s.tier * 0.1F);
+        if (Signs.ALL.containsKey(who)) z.title(Component.literal(Signs.ALL.get(who).name()));
         z.setTarget(p);
         l.playSound(null, at, ModSounds.get(t == ZombieType.OMEGA ? "omega.roar" : t.id + ".ambient"), SoundSource.HOSTILE, 5F, 0.8F);
     }
 
     /** Waits until the current enemies are gone; the last ones glow and strays are brought back. */
-    private static boolean hunt() {
+    static boolean hunt() {
         foes.removeIf(e -> !e.isAlive());
         if (foes.isEmpty()) return time > 20;
         LivingEntity near = null;
@@ -1120,7 +1229,7 @@ public final class Story {
         return limit >= need;
     }
 
-    private static ItemEntity thing(ServerLevel l, BlockPos p, ItemStack s) {
+    static ItemEntity thing(ServerLevel l, BlockPos p, ItemStack s) {
         ItemEntity e = new ItemEntity(l, p.getX() + 0.5, p.getY() + 0.3, p.getZ() + 0.5, s, 0, 0, 0);
         e.setNeverPickUp();
         e.setUnlimitedLifetime();
@@ -1181,7 +1290,7 @@ public final class Story {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p != null) who.add(v + p.getGameProfile().getName());
         });
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.to(p, new Net.Choice(c.part(1), List.of(c.part(2), c.part(3)), who));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.to(p, new Net.Choice(c.part(1), java.util.Arrays.asList(c.part).subList(2, c.part.length), who));
     }
 
     private static boolean choice(MinecraftServer server, StoryData s, Step c, boolean first, List<ServerPlayer> all) {
@@ -1301,12 +1410,13 @@ public final class Story {
         StoryMap.plaque(o, f.offset(-2, 0, 0), "", "KIETVU", "Người giữ lời", "");
         StoryMap.plaque(o, f.offset(2, 0, 0), "", "DDBCD", "Người ở lại", "");
         StoryMap.plaque(o, f, "Tên khó đọc,", "nhưng cả", "thế giới", "đều nhớ.");
-        StoryMap.plaque(o, f.offset(0, -1, 0), "Tưởng nhớ", "Đại úy Sơn", "Bác sĩ Lan", "1".equals(s.vars.get("save")) ? "Tuấn" : "Hạnh");
+        StoryMap.plaque(o, f.offset(-1, 0, 0), "Tưởng nhớ", "Đại úy Sơn", "Bác sĩ Lan", "Kiên, 8 tuổi");
+        StoryMap.plaque(o, f.offset(1, 0, 0), "Không quên", "1".equals(s.vars.get("save")) ? "Anh Tuấn" : "Chị Hạnh", "và những người", "chưa kịp về");
     }
 
     private static void credits(MinecraftServer server, StoryData s) {
         WorldData d = WorldData.get(server.overworld());
-        List<String> l = new ArrayList<>(List.of("*DEAD HORIZON", "", "Hết", "", "*Hai người hùng", "kietvu", "ddbcd", ""));
+        List<String> l = new ArrayList<>(List.of("*DEAD HORIZON", "Nhịp Tim Cuối", "", "2".equals(s.vars.get("ending")) ? "Kết cục: Tro Tàn" : "3".equals(s.vars.get("ending")) ? "Kết cục: Người Canh Giữ Màn Đêm" : "Kết cục: Bình Minh", "", "*Hai người hùng", "kietvu", "ddbcd", ""));
         for (CompoundTag t : d.stats.values()) l.add(t.getString("name") + ": hạ " + t.getInt("kills") + " kẻ địch, cứu bạn " + t.getInt("revives") + " lần");
         l.addAll(List.of("", "*Còn sống", "Mai"));
         l.add("1".equals(s.vars.get("save")) ? "Hạnh" : "Tuấn");
@@ -1314,7 +1424,7 @@ public final class Story {
         l.add("1".equals(s.vars.get("food")) ? "Ông cụ thợ khắc đá và bà" : "Ông cụ thợ khắc đá");
         if ("1".equals(s.vars.get("hac"))) l.add("Hắc, giờ gác cổng trại");
         l.add("1".equals(s.vars.get("khai")) ? "Khải, vẫn đang chuộc lỗi" : "Khải, một mình trong Hư Không");
-        l.addAll(List.of("", "*Không bao giờ quên", "Đại úy Sơn", "Bác sĩ Lan", "1".equals(s.vars.get("save")) ? "Tuấn" : "Hạnh", "Em gái của Quân", "", "", "Cảm ơn hai bạn đã chơi."));
+        l.addAll(List.of("", "*Không bao giờ quên", "Đại úy Sơn, người thổi sáo miệng", "Bác sĩ Lan", "1".equals(s.vars.get("save")) ? "Tuấn" : "Hạnh", "Em gái của Quân", "Kiên, tám tuổi", "", "", "Cảm ơn hai bạn đã chơi."));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.to(p, new Net.Credits(l));
     }
 }

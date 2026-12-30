@@ -1,0 +1,47 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:town",
+   "weight": 4
+  },
+  {
+   "structure": "deadhorizon:mall",
+   "weight": 3
+  },
+  {
+   "structure": "deadhorizon:campus",
+   "weight": 3
+  },
+  {
+   "structure": "deadhorizon:airport",
+   "weight": 3
+  },
+  {
+   "structure": "deadhorizon:car_park",
+   "weight": 4
+  },
+  {
+   "structure": "deadhorizon:station7",
+   "weight": 2
+  },
+  {
+   "structure": "deadhorizon:base3",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:black_lab",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:red_tower",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 24,
+  "separation": 12,
+  "salt": 71207,
+  "min_distance": 260
+ }
+}

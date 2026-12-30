@@ -25,6 +25,9 @@ public final class StoryData {
     public Site site;
     public final Map<String, Site> places = new LinkedHashMap<>();
     public final Map<String, Role> cast = new LinkedHashMap<>();
+    public final Map<String, Hunt.Trail> hunts = new LinkedHashMap<>();
+    /** The leader whose trail is shown, chosen in the notebook. */
+    public String track = "";
     /** World in which the next place is looked for. */
     public ResourceKey<Level> world = Level.OVERWORLD;
     public ResourceKey<Level> saveWorld = Level.OVERWORLD;
@@ -98,6 +101,10 @@ public final class StoryData {
             c.put(k, q);
         });
         t.put("Cast", c);
+        CompoundTag h = new CompoundTag();
+        hunts.forEach((k, r) -> h.put(k, r.save()));
+        t.put("Hunts", h);
+        t.putString("Track", track);
         t.putString("World", world.location().toString());
         t.putString("SaveWorld", saveWorld.location().toString());
         if (save != null) t.putLong("Save", save.asLong());
@@ -126,6 +133,9 @@ public final class StoryData {
             CompoundTag q = c.getCompound(k);
             cast.put(k, new Role(q.getInt("Mode"), world(q.getString("World")), BlockPos.of(q.getLong("Pos")), q.getFloat("Yaw")));
         }
+        CompoundTag h = t.getCompound("Hunts");
+        for (String k : h.getAllKeys()) hunts.put(k, Hunt.Trail.load(h.getCompound(k)));
+        track = t.getString("Track");
         if (t.contains("World")) world = world(t.getString("World"));
         if (t.contains("SaveWorld")) saveWorld = world(t.getString("SaveWorld"));
         if (t.contains("Save")) save = BlockPos.of(t.getLong("Save"));

@@ -9,7 +9,7 @@ def snap(n):
     if taken < SHOTS: taken += 1; shot(n, 55, "760x")
 def q(c): return send(2, c)
 stuck = 0
-while time.time() - begin < 2700:
+while time.time() - begin < 2400:
     st = q("deadhorizon story status"); m = re.search(r"chapter (\d+) step (\d+)/(\d+) (\S+) (.*?) time (-?\d+) foes (\d+) goal '(.*?)' progress (\S+) scene (\w+)", st)
     if not m: print("??", st[:300]); time.sleep(2); continue
     ch, step, tot, cmd, args, t, foes, goal, prog, scene = m.groups(); step = int(step); foes = int(foes)
@@ -40,17 +40,38 @@ while time.time() - begin < 2700:
         q("execute as Tester at @s if entity @e[tag=dhstory,type=item] run tp Tester @e[tag=dhstory,type=item,sort=nearest,limit=1]"); q("kill @e[tag=dhstory,type=!item]")
     elif cmd == "talk":
         w = args.split()[0]
-        if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải"}[w]; print(q(f'execute as Tester at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
+        if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải", "mai": "Mai", "hanh": "Chị Hạnh", "lan": "Bác sĩ Lan"}[w]; print(q(f'execute as Tester at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
         elif age > 9: print("TALK CLICK FAILED", w); q("deadhorizon story skip")
     elif cmd == "choice":
         if acts == 0: acts = 1; time.sleep(1.2); snap(tag); sh("xdotool mousemove 640 330 click 1"); time.sleep(.8)
         elif age > 6: print("CHOICE CLICK FAILED"); q("execute as Tester run deadhorizon story vote 0")
+    elif cmd in ("hunt", "signs"):
+        since = time.time() if (foes, re.findall(r"\{(\w+ \d \w+)", st)) != globals().get("prev") else since; prev = (foes, re.findall(r"\{(\w+ \d \w+)", st))
+        fight = re.search(r"fight '(\w*)'", st)[1]
+        if fight:
+            if fight + "x" not in seen: seen.add(fight + "x"); time.sleep(5); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[tag=dhstory,type=!item,sort=nearest,limit=1]"); time.sleep(.8); snap("fight_" + fight); print("FIGHT", fight, foes, goal)
+            q("kill @e[tag=dhstory]"); time.sleep(1); continue
+        h = [x for x in re.findall(r"\{(\w+) (\d) (\w+) (-?\d+) (-?\d+) (\S+)\}", st) if x[2] == "false" and x[0] in args]
+        if h:
+            n, f, dd, x, z, y = h[0]
+            if y != "-":
+                if n + "l" not in seen: seen.add(n + "l"); q(f"execute positioned {int(x)-70} 0 {int(z)-70} positioned over motion_blocking run tp Tester ~ ~34 ~ -45 22"); time.sleep(7); snap("lair_" + n); print("LAIR", n, x, z, y)
+                if n == "brood": q(f"tp Tester {x} {int(y)+1} {int(z)+12}")
+                else: q(f"execute positioned {x} 0 {z} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~")
+            else:
+                q(f"execute positioned {x} 0 {int(z)+8} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~ 180 12"); time.sleep(1.6)
+                if f in "01234" and n + f not in seen and (n in ("conductor", "kien") or f == "0"): seen.add(n + f); time.sleep(1); snap(f"sign_{n}{f}")
+                if f == "3" and n == "conductor": key("j"); time.sleep(.8); snap("journal"); key("Escape")
+                q(f"execute positioned {x} 0 {z} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~")
+                m2 = re.search(r"marker (-?\d+), (-?\d+), (-?\d+)", q("deadhorizon story status"))
+                if m2: q(f"tp Tester {m2[1]} {int(m2[2])-1} {m2[3]}")
+            time.sleep(1.2)
     elif cmd in ("reveal", "launch", "orbit"):
         if acts < 3 and age > acts * 2 + 1.5: acts += 1; snap(tag + str(acts))
     elif cmd == "credits":
         if acts < 2 and age > acts * 9 + 6: acts += 1; snap(tag + str(acts))
     if int(ch) == 2 and cmd == "chapter": q("deadhorizon story fast 4")
-    if int(ch) == 14 and step > 0 and "fast1" not in seen: seen.add("fast1"); q("deadhorizon story fast 1")
+    if int(ch) == 15 and step > 0 and "fast1" not in seen: seen.add("fast1"); q("deadhorizon story fast 1")
     if age > 75: print("STUCK", st[:600]); stuck += 1; snap("stuck_" + tag); q("deadhorizon story skip")
     time.sleep(.35)
 print("FINISHED", last, "stuck", stuck, "minutes", round((time.time() - begin) / 60, 1))

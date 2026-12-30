@@ -86,6 +86,7 @@ public final class ClientEvents {
         Shake.tick(p);
         StoryHud.tick(p);
         if (StoryHud.locked()) return;
+        while (ClientSetup.JOURNAL.consumeClick()) if (mc.screen == null) mc.setScreen(new JournalScreen());
         while (ClientSetup.PING.consumeClick()) Net.toServer(new Net.Key(0));
         while (ClientSetup.LIGHT.consumeClick()) Net.toServer(new Net.Key(1));
         while (ClientSetup.OPTIONS.consumeClick()) if (mc.screen == null) mc.setScreen(new OptionsScreen());

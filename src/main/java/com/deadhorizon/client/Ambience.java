@@ -41,12 +41,25 @@ public final class Ambience {
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog e) {
         if (!outside() || e.getType() != FogType.NONE || com.deadhorizon.Options.FOG.get() == 0 || clear()) return;
-        float reach = com.deadhorizon.Options.FOG.get() == 1 ? 240 : 150;
+        int mist = mist();
+        thick += ((mist > 0 ? 1F : 0F) - thick) * 0.004F;
+        float reach = (com.deadhorizon.Options.FOG.get() == 1 ? 240 : 150) * (1 - thick * 0.62F);
         double depth = Math.max(0, Math.min(1, (e.getCamera().getPosition().y - 40) / 20)); // caves stay clear
         float far = Math.min(e.getFarPlaneDistance(), (float) (e.getFarPlaneDistance() * (1 - depth) + reach * depth));
         e.setNearPlaneDistance(far * 0.12F);
         e.setFarPlaneDistance(far);
         e.setCanceled(true);
+    }
+
+    private static float thick;
+    private static final float[][] MIST = {{0, 0, 0}, {0.62F, 0.65F, 0.68F}, {0.36F, 0.52F, 0.26F}, {0.72F, 0.6F, 0.34F}, {0.34F, 0.16F, 0.15F}};
+    private static int last;
+
+    /** The air changes near the lair of a leader. */
+    private static int mist() {
+        int m = ClientState.tale == null ? 0 : ClientState.tale.mist();
+        if (m > 0) last = m;
+        return m;
     }
 
     @SubscribeEvent
@@ -57,6 +70,12 @@ public final class Ambience {
         e.setRed(e.getRed() * 0.35F + 0.56F * day * 0.65F);
         e.setGreen(e.getGreen() * 0.35F + 0.52F * day * 0.65F);
         e.setBlue(e.getBlue() * 0.35F + 0.44F * day * 0.65F);
+        if (thick > 0.01F) {
+            float k = thick * 0.75F, lit = Math.max(0.15F, day);
+            e.setRed(e.getRed() * (1 - k) + MIST[last][0] * lit * k);
+            e.setGreen(e.getGreen() * (1 - k) + MIST[last][1] * lit * k);
+            e.setBlue(e.getBlue() * (1 - k) + MIST[last][2] * lit * k);
+        }
         Net.State s = ClientState.current;
         long time = Minecraft.getInstance().level.getDayTime() % 24000L;
         float target = s != null && s.nextBoss() && s.nextWaveDay() == s.day() && time > 11000 && time < 23500 || s != null && s.phase() != 0 && s.boss() > 0 ? 1F : 0F;

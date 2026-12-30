@@ -178,6 +178,27 @@ public class HordeZombie extends Monster {
         this.setHealth(this.getMaxHealth());
     }
 
+    void title(Component name) {
+        setCustomName(name);
+        bossBar.setName(name);
+    }
+
+    /** What the notebook says about each leader. */
+    private float weakness(DamageSource source, LivingEntity attacker) {
+        GunType g = attacker.getMainHandItem().getItem() instanceof GunItem i ? i.gun : null;
+        boolean fire = source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE), blast = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
+        return switch (kind) {
+            case PATIENT_ZERO -> g == GunType.PUMP || g == GunType.BREAKER || g == GunType.ARC ? 1.8F : 1F;
+            case SIREN -> g == GunType.K45 || g == GunType.BOLT ? 2F : 1F;
+            case COLOSSUS -> {
+                boolean behind = Vec3.directionFromRotation(0, yBodyRot).dot(attacker.position().subtract(position()).normalize()) < -0.3;
+                yield (blast || g == GunType.LR7 || g == GunType.B50 || g == GunType.ARC || g == GunType.VOID ? 1.8F : 1F) * (behind ? 1.6F : 1F);
+            }
+            case BROODMOTHER -> fire || g == GunType.SALAMANDER || g == GunType.SOUL ? 2F : 1F;
+            default -> 1F;
+        };
+    }
+
     /** Bosses of the story are fought without a base full of turrets. */
     void soften(float health, float damage) {
         damageDivisor *= health;
@@ -354,6 +375,7 @@ public class HordeZombie extends Monster {
     private void move(int id, int ticks) {
         this.entityData.set(MOVE, id);
         begin(ticks, cooldown);
+        if (kind == ZombieType.OMEGA && id == 3 && level() instanceof ServerLevel s && Story.tier() > 0) Story.music(s, position(), 6F);
         if (kind == ZombieType.OMEGA) playSound(ModSounds.get(id == 3 ? "omega.roar" : "omega.attack"), id == 3 ? 7F : 4F, 1F);
         else playSound(ModSounds.get(kind == ZombieType.SIREN ? "siren.wail" : kind.id + ".attack"), 2.5F, 1F);
     }
@@ -634,6 +656,7 @@ public class HordeZombie extends Monster {
         if (!level().isClientSide) wake();
         if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker) {
             if (kind == ZombieType.ARMORED && !head) amount *= 0.5F;
+            amount *= weakness(source, attacker);
             // the glowing chest of the last boss: always a good spot, wide open while it roars
             if (kind == ZombieType.OMEGA && hitHeight > 0.5F && hitHeight < 0.76F) amount *= windup() > 0 && move() == 3 ? 4F : 1.6F;
             hitHeight = 0.4F;

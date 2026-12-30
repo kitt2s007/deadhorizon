@@ -42,6 +42,8 @@ public final class ClientState {
     /** The story as the server last described it, null outside the story. */
     @Nullable
     public static Net.Tale tale;
+    public static List<Net.Page2> book = new ArrayList<>();
+    public static String track = "";
     public static final String[] heroes = {"", ""};
 
     public static void tale(Net.Tale t) {
@@ -61,6 +63,8 @@ public final class ClientState {
         marks.clear();
         goal = null;
         tale = null;
+        book = new ArrayList<>();
+        track = "";
         heroes[0] = heroes[1] = "";
     }
 }

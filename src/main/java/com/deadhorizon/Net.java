@@ -256,7 +256,7 @@ public final class Net {
     // ---- story
 
     /** What the story wants from the players right now. */
-    public record Tale(int mode, int chapter, String title, String kiet, String db, String goal, int left, float progress, boolean marked, net.minecraft.world.phys.Vec3 marker, boolean scene, boolean fade, boolean done) {
+    public record Tale(int mode, int chapter, String title, String kiet, String db, String goal, int left, float progress, boolean marked, net.minecraft.world.phys.Vec3 marker, boolean scene, boolean fade, boolean done, int mist) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(mode);
             b.writeVarInt(chapter);
@@ -271,10 +271,30 @@ public final class Net {
             b.writeBoolean(scene);
             b.writeBoolean(fade);
             b.writeBoolean(done);
+            b.writeVarInt(mist);
         }
 
         static Tale read(FriendlyByteBuf b) {
-            return new Tale(b.readVarInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readFloat(), b.readBoolean(), vec(b), b.readBoolean(), b.readBoolean(), b.readBoolean());
+            return new Tale(b.readVarInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readFloat(), b.readBoolean(), vec(b), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readVarInt());
+        }
+    }
+
+    public record Page2(String id, int found, boolean dead, boolean lair) {}
+
+    /** The notebook: how much is known about each leader. */
+    public record Book(String track, List<Page2> pages) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(track);
+            b.writeCollection(pages, (o, p) -> {
+                o.writeUtf(p.id);
+                o.writeVarInt(p.found);
+                o.writeBoolean(p.dead);
+                o.writeBoolean(p.lair);
+            });
+        }
+
+        static Book read(FriendlyByteBuf b) {
+            return new Book(b.readUtf(), b.readList(i -> new Page2(i.readUtf(), i.readVarInt(), i.readBoolean(), i.readBoolean())));
         }
     }
 
@@ -367,7 +387,8 @@ public final class Net {
         else if (id == 31) Story.swap(p);
         else if (id == 32) {
             if (host(p) || p.server.getPlayerList().getPlayerCount() == 1) Story.skip(p.server);
-        } else if (id == 50 || id == 51) Story.vote(p, id - 50);
+        } else if (id >= 50 && id <= 52) Story.vote(p, id - 50);
+        else if (id >= 60 && id < 60 + Signs.ALL.size()) Story.track(p, id - 60);
         else if (Story.locked) return;
         else if (id == 20) Arms.upgrade(p);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
@@ -428,6 +449,10 @@ public final class Net {
         CHANNEL.registerMessage(14, Way.class, Way::write, Way::read, (m, c) -> client(c, () -> ClientState.goal = m.place.isEmpty() ? null
                 : new ClientState.Goal(m.x, m.z, net.minecraft.network.chat.Component.translatable("poi.deadhorizon." + m.place))), down);
         CHANNEL.registerMessage(15, Tale.class, Tale::write, Tale::read, (m, c) -> client(c, () -> ClientState.tale(m)), down);
+        CHANNEL.registerMessage(21, Book.class, Book::write, Book::read, (m, c) -> client(c, () -> {
+            ClientState.book = m.pages;
+            ClientState.track = m.track;
+        }), down);
         CHANNEL.registerMessage(16, Line.class, Line::write, Line::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.line(m)), down);
         CHANNEL.registerMessage(17, Title.class, Title::write, Title::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.title(m)), down);
         CHANNEL.registerMessage(18, Shot.class, Shot::write, Shot::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.StoryHud.shot(m)), down);
