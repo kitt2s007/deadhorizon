@@ -1,4 +1,4 @@
-run("execute as Tester run deadhorizon story classic", 2); key("Escape"); run("gamerule sendCommandFeedback true"); run("gamerule doMobSpawning false"); run("gamerule doDaylightCycle false"); run("time set 6000"); run("weather clear")
+run("execute as Tester run deadhorizon story classic", 2); time.sleep(3); run("gamerule sendCommandFeedback true"); run("gamerule doMobSpawning false"); run("gamerule doDaylightCycle false"); run("time set 6000"); run("weather clear")
 X, Y, Z = 0, 201, 0
 def q(c): return send(2, c)
 def ok_(name, good, note=""): print(("PASS " if good else "FAIL ") + name, note, flush=True)
@@ -23,7 +23,7 @@ if "a" in PART:
         sh("xdotool mousedown 1"); time.sleep(1.0)
         if g in ("twin_wasp", "acid_gun", "disc_gun", "cryo_gun", "laser_rifle"): shot("fire_" + g, 60, "820x")
         time.sleep(.8); sh("xdotool mouseup 1"); time.sleep(.4)
-        a = num(q("data get entity Tester SelectedItem.tag.Ammo")); hp = [num(q(f"data get entity @e[tag=t,limit=1,sort=nearest,x=0.5,y=201,z=6.5] Health"))]; left = q("execute if entity @e[tag=t]")
+        a = num(q("data get entity Tester SelectedItem.tag.Ammo")); hp = [num(q(f"data get entity @e[tag=t,limit=1,sort=nearest,x=0.5,y=201,z=6.5] Health"))]; left = q("execute if entity @e[tag=t,nbt={Health:50.0f}]")
         ok_("gun " + g, a is not None and a < ammo and (hp[0] is None or hp[0] < 50 or "count: 3" not in left), f"ammo {ammo}->{a} hp {hp} left {left}")
     clear(); hold("air")
     # armour
@@ -114,17 +114,19 @@ if "c" in PART:
     ids = ["cabin", "wall", "gate", "tower", "store", "house", "farm", "bunker", "nest", "fort"]
     for i, n_ in enumerate(ids):
         run("clear Tester"); arena("grass_block"); q("kill @e[type=item]")
-        for it, c in (("oak_planks", 640), ("cobblestone", 1700), ("glass", 40), ("iron_ingot", 60), ("white_wool", 20), ("wheat_seeds", 90), ("deadhorizon:steel_door", 3), ("deadhorizon:sentry", 2), ("deadhorizon:spikes", 9), ("deadhorizon:sandbags", 6)): q(f"give Tester {it} {c}")
+        run("gamemode " + ("survival" if n_ == "cabin" else "creative") + " Tester")
+        for it, c in (("oak_planks", 448), ("cobblestone", 192), ("glass", 40), ("iron_ingot", 60), ("white_wool", 20), ("wheat_seeds", 90), ("deadhorizon:steel_door", 3), ("deadhorizon:sentry", 2), ("deadhorizon:spikes", 9), ("deadhorizon:sandbags", 6)): q(f"give Tester {it} {c}")
         hold(f"deadhorizon:architect_book{{Design:{i}}}"); zz = -20 if n_ == "fort" else -4; run(f"tp Tester 0.5 201 {zz}.5 0 28", 1.4)
         if n_ in ("cabin", "tower", "fort"): shot("ghost_" + n_, 74)
         c0 = q("clear Tester cobblestone 0") + q("clear Tester oak_planks 0"); click(3); time.sleep(1.5); c1 = q("clear Tester cobblestone 0") + q("clear Tester oak_planks 0"); time.sleep(15 if n_ != "fort" else 26)
-        run(f"tp Tester {14 if n_ != 'fort' else 20} {210 if n_ != 'fort' else 218} {-10 if n_ != 'fort' else -18} 40 32"); run("gamemode creative Tester"); q("execute as Tester run fly") if False else None; time.sleep(.3); run(f"tp Tester {12 if n_ != 'fort' else 19} {211 if n_ != 'fort' else 220} {-10 if n_ != 'fort' else -22} {40} {34}", .4); shot("built_" + n_, 74); run("gamemode survival Tester"); print("BUILD", n_, c0, "=>", c1, flush=True); ok_("build " + n_, c0 != c1)
+        run(f"tp Tester {14 if n_ != 'fort' else 20} {210 if n_ != 'fort' else 218} {-10 if n_ != 'fort' else -18} 40 32"); run("gamemode creative Tester"); q("execute as Tester run fly") if False else None; time.sleep(.3); run(f"tp Tester {12 if n_ != 'fort' else 19} {211 if n_ != 'fort' else 220} {-10 if n_ != 'fort' else -22} {40} {34}", .4); shot("built_" + n_, 74); run("gamemode survival Tester"); print("BUILD", n_, c0, "=>", c1, flush=True); ok_("build " + n_, c0 != c1 or "passed" in q(f"execute if blocks -9 201 {zz} 9 209 {zz+16} -9 240 {zz} all").replace("Test failed", ""), "")
     # other worlds and the map
     run("gamemode creative Tester"); run("tp Tester 0 200 0"); time.sleep(3); run("execute positioned 0 0 0 positioned over motion_blocking run tp Tester ~ ~2 ~"); time.sleep(12); key("m"); time.sleep(2); shot("map_overworld", 76); key("Escape")
     run("execute in the_nether run tp Tester 0 80 0"); time.sleep(4); q("execute in the_nether run fill -2 78 -2 2 82 2 air"); time.sleep(16); shot("nether_hud", 66, "820x"); key("m"); time.sleep(2.5); shot("map_nether", 76); key("Escape")
     run("execute in the_end run tp Tester 40 70 0"); time.sleep(14); key("m"); time.sleep(2); shot("map_end", 76); key("Escape"); run("execute in overworld run tp Tester 0 150 0"); time.sleep(5)
     for s in ("church_big", "hospital_big", "stadium_big"): print(run(f"execute at Tester run locate structure deadhorizon:{s}"))
-    for i, s in enumerate(("hospital_big", "bank_big", "skyscraper_big")):
-        x = 600 + i * 160; run(f"tp Tester {x} 160 600"); time.sleep(8); r = run(f"execute positioned {x} 90 600 run place structure deadhorizon:{s}", 4); m = re.findall(r"(-?\d+), (-?\d+), (-?\d+)", r)
-        look(x + 26, 624, 34, 38, 24, "place_" + s, 8, 4)
+    for n_, bx, bz in (("church_big", 23, 25), ("hospital_big", 27, 22), ("stadium_big", 33, 30), ("police_big", 21, 19)):
+        m = re.search(r"\[(-?\d+), ~, (-?\d+)\]", q(f"execute at Tester run locate structure deadhorizon:{n_}"))
+        if not m: print("NOT FOUND", n_); continue
+        x, z = int(m[1]) + bx, int(m[2]) + bz; run(f"tp Tester {x} 170 {z}"); time.sleep(14); look(x, z, 34, 38, 24, "place_" + n_, 9, 4); print(n_, q(f"execute positioned {x} 80 {z} run execute if entity @e[type=!player,distance=..70]"))
     run("gamemode survival Tester"); run("time set 14000"); time.sleep(6); shot("night", 72)

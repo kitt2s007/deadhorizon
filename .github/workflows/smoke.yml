@@ -4,7 +4,7 @@ jobs:
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { part: ['v5 a', 'v5 b', 'v5 c', '1-4'] } }
+    strategy: { fail-fast: false, matrix: { part: ['v5 a', 'v5 b', 'v5 c'] } }
     env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99', PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4

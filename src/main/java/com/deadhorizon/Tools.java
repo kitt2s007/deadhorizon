@@ -250,6 +250,13 @@ public final class Tools {
         boolean there = v.length() < 1.7;
         if (there || left <= 0 || p.isShiftKeyDown() || !p.isAlive() || left < 38 && p.getDeltaMovement().lengthSqr() < 0.0001 && p.horizontalCollision) {
             PULL.remove(p.getUUID());
+            Vec3 ledge = there ? ledge(p, at) : null;
+            if (ledge != null) { // climbs over the edge
+                p.teleportTo(ledge.x, ledge.y, ledge.z);
+                p.setDeltaMovement(Vec3.ZERO);
+                p.hurtMarked = true;
+                return;
+            }
             p.setDeltaMovement(p.getLookAngle().x * 0.35, there ? 0.55 : 0.2, p.getLookAngle().z * 0.35); // over the edge of the roof
             p.hurtMarked = true;
             return;
@@ -260,6 +267,18 @@ public final class Tools {
             p.setDeltaMovement(m.x, m.y + 0.06, m.z);
             p.hurtMarked = true;
         }
+    }
+
+    /** Free standing room on top of whatever the hook holds on to, at most three blocks up. */
+    private static Vec3 ledge(ServerPlayer p, Vec3 at) {
+        Vec3 in = at.add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(0.4));
+        for (int up = -1; up <= 3; up++) {
+            BlockPos q = BlockPos.containing(in.x, at.y + up, in.z);
+            if (q.getY() < p.getY() || p.level().getBlockState(q.below()).getCollisionShape(p.level(), q.below()).isEmpty()) continue;
+            Vec3 to = new Vec3(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+            if (p.level().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(to))) return to;
+        }
+        return null;
     }
 
     static void clear() {

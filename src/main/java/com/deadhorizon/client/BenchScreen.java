@@ -119,6 +119,7 @@ public class BenchScreen extends Screen {
             int dx = x + LIST + 22, dw = W - LIST - 32, dy = y + 27;
             Ui.inset(g, dx, dy, dw, 48);
             ItemStack shown = new ItemStack(r.result());
+            Ui.showcase(g, dx + 3, dy + 3, 42, 42);
             Ui.icon(g, shown, dx + 4, dy + 4, 40);
             int ty = dy + 5;
             for (var line : font.split(shown.getHoverName(), dw - 52)) {

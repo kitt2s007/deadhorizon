@@ -21,7 +21,7 @@ public class BagScreen extends AbstractContainerScreen<BackpackItem.Menu> {
         int x = leftPos, y = topPos, c = 0xFF000000 | t.color;
         g.fill(x + 4, y + 4, x + imageWidth + 4, y + imageHeight + 4, 0x70000000);
         Ui.panel(g, x - 3, y - 3, imageWidth + 6, imageHeight + 6, c);
-        g.fillGradient(x + 2, y + 2, x + imageWidth - 2, y + 15, 0x90000000 | t.color & 0x7F7F7F, 0x30000000);
+        g.fillGradient(x + 2, y + 2, x + imageWidth - 2, y + 15, 0x90000000 | Ui.bright(t.color, 0.4F) & 0xFFFFFF, 0x30000000);
         for (var s : menu.slots) {
             int sx = x + s.x - 1, sy = y + s.y - 1;
             g.fill(sx, sy, sx + 18, sy + 18, 0xFF4A4238);

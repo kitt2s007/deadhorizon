@@ -42,11 +42,11 @@ public class UpgradeScreen extends Screen {
             return;
         }
         int level = Arms.level(gun), rare = Arms.rarity(gun), color = 0xFF000000 | Arms.COLORS[rare];
-        Ui.inset(g, x + 10, y + 27, 96, 74);
+        Ui.showcase(g, x + 10, y + 27, 96, 74);
         double turn = System.currentTimeMillis() % 3600000L / 1000.0;
         g.enableScissor(x + 11, y + 28, x + 105, y + 98);
-        Ui.circle(g, x + 58, y + 63, 92, (float) (turn * 22 % 360), color, 0.75F);
-        Ui.circle(g, x + 58, y + 63, 58, (float) (-turn * 40 % 360), 0xFFFFB45A, 0.5F);
+        Ui.circle(g, x + 58, y + 63, 92, (float) (turn * 22 % 360), color, 0.35F);
+        Ui.circle(g, x + 58, y + 63, 58, (float) (-turn * 40 % 360), 0xFFFFB45A, 0.25F);
         g.disableScissor();
         Ui.icon(g, gun, x + 24, y + 30 + (float) Math.sin(turn * 2) * 2, 66);
         Ui.embers(g, x + 12, y + 28, 92, 70, 14, color);

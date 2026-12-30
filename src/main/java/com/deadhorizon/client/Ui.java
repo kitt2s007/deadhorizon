@@ -100,6 +100,7 @@ public final class Ui {
         circle(g, x + w / 2F, y + h / 2F, h * 1.4F, (float) (-t * 9 % 360), 0xFF2A14, 0.12F);
         g.fill(x + 4, y + 4, x + w + 4, y + h + 4, 0x70000000);
         slice(g, x - 4, y - 4, w + 8, h + 8, 20, 96, 96, 64, 0);
+        g.fill(x + 2, y + 21, x + w - 2, y + h - 2, 0x78100C0C);
         g.fillGradient(x + 3, y + 2, x + w - 3, y + 20, 0xB0401410, 0x60180A0A);
         for (int i = 0; i < w - 8; i++) g.fill(x + 4 + i, y + 20, x + 5 + i, y + 21, (int) (150 + 90 * Math.sin(i * 0.07 - t * 3)) << 24 | 0xB4501E);
         int n = Math.max(0, h / 26);
@@ -115,6 +116,13 @@ public final class Ui {
 
     public static void inset(GuiGraphics g, int x, int y, int w, int h) {
         slice(g, x, y, w, h, 3, 32, 32, 160, 0);
+    }
+
+    /** A lit case, so that black steel can be seen in front of it. */
+    static void showcase(GuiGraphics g, int x, int y, int w, int h) {
+        inset(g, x, y, w, h);
+        g.fillGradient(x + 2, y + 2, x + w - 2, y + h / 2, 0xFF3A332C, 0xFF6A5E50);
+        g.fillGradient(x + 2, y + h / 2, x + w - 2, y + h - 2, 0xFF6A5E50, 0xFF2E2822);
     }
 
     /** One square for an item. */
