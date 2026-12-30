@@ -32,7 +32,9 @@ public enum ZombieType {
     CHORUS_HUSK("chorus_husk", 95, 7, 0.26, 0.8F, 1.95F, 1.05F, 4, 2, 1F, 0x7A5488, "wet"),
     WARPER("warper", 120, 6, 0.25, 0.6F, 2.2F, 1.1F, 4, 2, 1F, 0xC8C28E, "drag"),
     ASH_KING("ash_king", 1000, 24, 0.26, 2.0F, 4.9F, 2.6F, 9, 120, 1F, 0x3A1C16, "heavy"),
-    VOID_QUEEN("void_queen", 1000, 18, 0.31, 1.1F, 3.6F, 1.8F, 9, 80, 2F, 0x1A1028, "crawl");
+    VOID_QUEEN("void_queen", 1000, 18, 0.31, 1.1F, 3.6F, 1.8F, 9, 80, 2F, 0x1A1028, "crawl"),
+    /** Rules the city under the ground. */
+    DEEP_KING("deep_king", 1000, 22, 0.27, 1.9F, 4.8F, 2.5F, 9, 60, 1F, 0x12262A, "heavy");
 
     public final String id;
     public final double health;
@@ -64,7 +66,7 @@ public enum ZombieType {
     }
 
     public boolean boss() {
-        return ordinal() >= BUTCHER.ordinal() && ordinal() <= OMEGA.ordinal() || this == ASH_KING || this == VOID_QUEEN;
+        return ordinal() >= BUTCHER.ordinal() && ordinal() <= OMEGA.ordinal() || this == ASH_KING || this == VOID_QUEEN || this == DEEP_KING;
     }
 
     /** Too large for normal path finding: walks straight and smashes what is in the way. */
@@ -87,6 +89,7 @@ public enum ZombieType {
             case OMEGA -> 60F;
             case ASH_KING -> 15F;
             case VOID_QUEEN -> 22F;
+            case DEEP_KING -> 20F;
             default -> 1F;
         };
     }

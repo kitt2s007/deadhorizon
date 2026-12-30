@@ -2584,5 +2584,65 @@
     "stream": true
    }
   ]
+ },
+ "deep_king.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/ambient0",
+    "attenuation_distance": 48,
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/ambient1",
+    "attenuation_distance": 48,
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/ambient2",
+    "attenuation_distance": 48,
+    "pitch": 1.35
+   }
+  ]
+ },
+ "deep_king.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/attack0",
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/attack1",
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/attack2",
+    "pitch": 1.35
+   }
+  ]
+ },
+ "deep_king.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/hurt0",
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/hurt1",
+    "pitch": 1.35
+   },
+   {
+    "name": "deadhorizon:omega/hurt2",
+    "pitch": 1.35
+   }
+  ]
+ },
+ "deep_king.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:omega/death0",
+    "attenuation_distance": 64,
+    "pitch": 1.35
+   }
+  ]
  }
 }

@@ -106,6 +106,12 @@ public class GunItem extends Item {
             loud(p, g);
             return;
         }
+        if (g == GunType.ABYSS) {
+            Thrown.toss(p, Thrown.Kind.HOLE, new ItemStack(DeadHorizon.ABYSS_SHARD.get()), 1.7F, g.damage * power);
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("gun.heavy"), SoundSource.PLAYERS, 1.2F, 0.6F);
+            loud(p, g);
+            return;
+        }
         if (g == GunType.ACID || g == GunType.DISC) {
             Thrown.toss(p, g == GunType.ACID ? Thrown.Kind.ACID : Thrown.Kind.DISC, new ItemStack(g == GunType.ACID ? Items.SLIME_BALL : DeadHorizon.SAW_BLADE.get()), g == GunType.ACID ? 1.8F : 2.0F, g.damage * power);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(g == GunType.ACID ? "gun.acid" : "gun.disc"), SoundSource.PLAYERS, 1F, 0.95F + level.random.nextFloat() * 0.1F);

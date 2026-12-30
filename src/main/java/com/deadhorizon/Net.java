@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}

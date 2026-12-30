@@ -125,6 +125,8 @@ public final class BenchRecipes {
         add(l, "scrap_bench", DeadHorizon.GRAPPLE.get(), 1, 2, steel, 6, parts, 2, Items.STRING, 6);
         add(l, "scrap_bench", DeadHorizon.EMBER_PICKAXE.get(), 1, 3, DeadHorizon.EMBER_SHARD.get(), 12, Items.BLAZE_ROD, 2, Items.DIAMOND, 3);
         add(l, "scrap_bench", DeadHorizon.VOID_PICKAXE.get(), 1, 4, DeadHorizon.VOID_SHARD.get(), 16, Items.ENDER_PEARL, 4, Items.NETHERITE_SCRAP, 2);
+        add(l, "scrap_bench", DeadHorizon.OLD_MAP.get(), 1, 2, Items.PAPER, 4, Items.COMPASS, 1, scrap, 10);
+        add(l, "gun_bench", DeadHorizon.ABYSS_SHARD.get(), 2, 3, DeadHorizon.BATTERY.get(), 1, DeadHorizon.CHEMICALS.get(), 2, Items.ENDER_PEARL, 1);
         add(l, "scrap_bench", DeadHorizon.ARCHITECT_BOOK.get(), 1, 1, Items.PAPER, 6, scrap, 4, Items.OAK_PLANKS, 4);
         add(l, "scrap_bench", DeadHorizon.SANDBAGS.get(), 4, 1, Items.SAND, 6, DeadHorizon.CLOTH.get(), 1);
         add(l, "scrap_bench", DeadHorizon.BARRICADE.get(), 4, 1, Items.OAK_PLANKS, 4, scrap, 1);

@@ -79,7 +79,7 @@ public final class LootShare {
 
     /** Every fresh chest has a chance to be a better one: rare, epic or legendary. */
     private static int finish(ServerLevel level, ServerPlayer p, BlockPos pos, String table, SimpleContainer box) {
-        int luck = WaveManager.areaTier(level, pos) - 1 + (table.endsWith("rare") ? 2 : 0) + (table.contains("ash") || table.contains("void") ? 1 : 0);
+        int deep = Undercity.floor(level, pos), luck = Math.max(WaveManager.areaTier(level, pos), deep) - 1 + (deep > 1 ? 1 : 0) + (table.endsWith("rare") ? 2 : 0) + (table.contains("ash") || table.contains("void") ? 1 : 0);
         for (int i = 0; i < box.getContainerSize(); i++) Arms.roll(box.getItem(i), level.random, luck);
         extras(level, table, luck, box);
         double x = level.random.nextDouble() * 100;
@@ -127,7 +127,7 @@ public final class LootShare {
     public static ItemStack randomGun(net.minecraft.util.RandomSource r, int tier, int luck) {
         java.util.List<GunType> l = new java.util.ArrayList<>();
         int t = Math.max(1, Math.min(4, tier));
-        for (GunType g : GunType.values()) if ((g.tier == t || g.tier == t - 1 && r.nextBoolean()) && g != GunType.SOUL && g != GunType.VOID && g != GunType.FLARE) l.add(g);
+        for (GunType g : GunType.values()) if ((g.tier == t || g.tier == t - 1 && r.nextBoolean()) && g != GunType.SOUL && g != GunType.VOID && g != GunType.FLARE && g != GunType.ABYSS) l.add(g);
         return Arms.roll(new ItemStack(DeadHorizon.GUNS.get(l.get(r.nextInt(l.size()))).get()), r, luck);
     }
 

@@ -1,0 +1,15 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:undercity",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 26,
+  "separation": 12,
+  "salt": 71208,
+  "min_distance": 320
+ }
+}

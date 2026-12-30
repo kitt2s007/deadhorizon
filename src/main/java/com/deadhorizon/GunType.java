@@ -33,7 +33,9 @@ public enum GunType {
     ACID("acid_gun", 3, 22, 1, 90, 12, 3.0F, 40, 10, 0.5F, 0, 1F, () -> DeadHorizon.CHEMICALS.get()),
     DISC("disc_gun", 3, 55, 1, 75, 6, 3.0F, 60, 20, 0.2F, 0, 1.5F, () -> DeadHorizon.SAW_BLADE.get()),
     CRYO("cryo_gun", 3, 4, 1, 600, 150, 3.0F, 12, 9, 5F, 9, 1F, () -> DeadHorizon.CRYO_CELL.get()),
-    LASER("laser_rifle", 4, 7, 1, 600, 180, 3.2F, 90, 12, 0.1F, 2, 1.5F, () -> DeadHorizon.BATTERY.get());
+    LASER("laser_rifle", 4, 7, 1, 600, 180, 3.2F, 90, 12, 0.1F, 2, 1.5F, () -> DeadHorizon.BATTERY.get()),
+    /** Only the king of the deep carries one. */
+    ABYSS("abyss_cannon", 4, 260, 1, 40, 4, 3.6F, 90, 30, 0.1F, 0, 1F, () -> DeadHorizon.ABYSS_SHARD.get());
 
     /** Rounds used up by one pull of the trigger. */
     public int cost() {
@@ -49,7 +51,7 @@ public enum GunType {
     public int sight() {
         return switch (this) {
             case A5, K45, MG7, DISC -> 1;
-            case V9, BREAKER, ARC, N7, LASER -> 2;
+            case V9, BREAKER, ARC, N7, LASER, ABYSS -> 2;
             case W14, BOLT -> 3;
             case LR7 -> 4;
             case B50 -> 5;
@@ -110,7 +112,7 @@ public enum GunType {
 
     /** Rounds in one ammo item: a fuel can or a battery lasts for many shots. */
     public int perItem() {
-        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : this == ACID ? 4 : this == CRYO ? 75 : this == LASER ? 60 : 1;
+        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : this == ACID ? 4 : this == CRYO ? 75 : this == LASER ? 60 : this == ABYSS ? 2 : 1;
     }
 
     public double ticksPerShot() {

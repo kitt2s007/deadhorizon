@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Grenades, bottles, launcher shells and the rocks thrown by giants. */
 public class Thrown extends ThrowableItemProjectile {
-    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE, ACID, DISC }
+    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE, ACID, DISC, HOLE }
 
     private Kind kind = Kind.GRENADE;
     private float power;
@@ -69,7 +69,7 @@ public class Thrown extends ThrowableItemProjectile {
 
     @Override
     protected float getGravity() {
-        return kind == Kind.DISC ? 0F : kind == Kind.ACID ? 0.035F : kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
+        return kind == Kind.DISC || kind == Kind.HOLE ? 0F : kind == Kind.ACID ? 0.035F : kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
     }
 
     @Override
@@ -82,6 +82,10 @@ public class Thrown extends ThrowableItemProjectile {
         }
         if (kind == Kind.BOULDER || kind == Kind.SHELL) s.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), kind == Kind.BOULDER ? 3 : 1, 0.2, 0.2, 0.2, 0);
         if (kind == Kind.ACID) s.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 2, 0.05, 0.05, 0.05, 0);
+        if (kind == Kind.HOLE) {
+            s.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(), getZ(), 8, 0.15, 0.15, 0.15, 0.05);
+            if (tickCount > 50) burst(s, position());
+        }
         if (kind == Kind.DISC) {
             s.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 1, 0.02, 0.02, 0.02, 0);
             if (tickCount > 70) discard();
@@ -114,7 +118,7 @@ public class Thrown extends ThrowableItemProjectile {
     @Override
     protected boolean canHitEntity(Entity e) {
         if (e instanceof Bicycle || kind == Kind.GRENADE) return false;
-        if (kind == Kind.DISC || kind == Kind.ACID) return super.canHitEntity(e) && e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof Survivor) && !(e instanceof StoryNpc n && !n.foe()) && !cut.contains(e.getId());
+        if (kind == Kind.DISC || kind == Kind.ACID || kind == Kind.HOLE) return super.canHitEntity(e) && e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof Survivor) && !(e instanceof StoryNpc n && !n.foe()) && !cut.contains(e.getId());
         return super.canHitEntity(e) && (kind != Kind.BOULDER || !(e instanceof HordeZombie));
     }
 
@@ -188,6 +192,7 @@ public class Thrown extends ThrowableItemProjectile {
             }
             case DISC -> {
             }
+            case HOLE -> Undercity.hole(s, at, power, owner);
             case SMOKE -> {
                 Zones.smoke(s, at);
                 s.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.5F, 0.7F);

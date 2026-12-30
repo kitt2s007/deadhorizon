@@ -141,3 +141,29 @@ if "c" in PART:
         if not m: print("NOT FOUND", n_); continue
         x, z = int(m[1]) + bx, int(m[2]) + bz; run("gamemode spectator Tester"); run(f"tp Tester {x} 170 {z}"); time.sleep(14); look(x, z, 34, 38, 24, "place_" + n_, 9, 4); print(n_, q(f"execute positioned {x} 80 {z} run execute if entity @e[type=!player,distance=..70]"))
     run("gamemode survival Tester"); run("time set 14000"); time.sleep(6); shot("night", 72)
+
+if "d" in PART:
+    run("effect give Tester resistance 99999 4 true"); run("gamemode spectator Tester"); m = re.search(r"\[(-?\d+), ~, (-?\d+)\]", run("execute at Tester run locate structure deadhorizon:undercity")); lx, lz = int(m[1]), int(m[2])
+    run("gamemode survival Tester"); hold("deadhorizon:old_map"); t0 = time.time(); click(3); time.sleep(3); shot("old_map", 70); run("gamemode spectator Tester")
+    t0 = time.time(); run(f"tp Tester {lx} 140 {lz}"); time.sleep(25); print(run("forge tps"))
+    # find the altars by floor: the structure may be turned, so look for them
+    r = run(f"execute positioned {lx} 0 {lz} run locate structure deadhorizon:undercity"); alt = {}
+    ent = q("data get entity Tester Pos")
+    for f in (1, 2, 3, 4): q(f"execute positioned {lx} 0 {lz} run kill @e[tag=mk{f}]")
+    time.sleep(3); shot("deep_top", 72)
+    d = run("deadhorizon deep"); print(d)
+    for a in re.findall(r"floor (\d) at (-?\d+), (-?\d+), (-?\d+)", d): alt[int(a[0])] = tuple(map(int, a[1:]))
+    en = re.search(r"entrance (-?\d+), (-?\d+), (-?\d+)", d); ex, ey, ez = map(int, en.groups()); run(f"tp Tester {ex+26} {ey+16} {ez+26} facing {ex} {ey} {ez}", 5); shot("deep_entrance", 74)
+    ok_("four altars", len(alt) == 4, alt); run("gamemode creative Tester"); run("effect give Tester night_vision 99999 0 true")
+    for f in sorted(alt):
+        x, y, z = alt[f]; run("gamemode spectator Tester"); run(f"tp Tester {x+4} {y+5} {z+6} facing {x} {y} {z}", 5); shot(f"deep_{f}_hall", 74); print("sleepers", q(f"execute positioned {x} {y} {z} run execute if entity @e[type=!player,type=!item,distance=..60]"))
+        q(f"execute positioned {x} {y} {z} run kill @e[type=!player,distance=..14]"); run("gamemode survival Tester"); run(f"execute positioned {x} {y} {z} run tp Tester ~0.5 ~ ~2.6 180 25", 1); hold("air"); click(3); time.sleep(1.5); st = q(f"execute if block {x} {y} {z} deadhorizon:seal_altar[stage=1]"); ok_(f"floor {f} guardian", "passed" in st, st); run("gamemode spectator Tester"); q(f"execute as Tester at @s run tp @s ~ ~4 ~5 facing entity @e[type=deadhorizon:{['butcher','broodmother','patient_zero','deep_king'][f-1]},limit=1,sort=nearest]"); time.sleep(1.2); shot(f"deep_{f}_boss", 76)
+        g0 = q(f"execute if block {x} {y} {z} deadhorizon:seal_altar")
+        if f == 4: run("gamemode survival Tester"); time.sleep(9); shot("king_fight", 74); print("king", q("data get entity @e[type=deadhorizon:deep_king,limit=1] Health"), q("data get entity Tester Health"))
+        run("gamemode survival Tester"); q(f"tp Tester {x+.5} {y} {z+2.6}"); q("kill @e[type=!player,type=!item,distance=..60]"); q(f"execute positioned {x} {y} {z} run kill @e[type=!player,type=!item,distance=..60]"); time.sleep(5); st = q(f"execute if block {x} {y} {z} deadhorizon:seal_altar[stage=2]"); left_ = q(f"execute positioned {x} {y} {z} run fill ~-16 ~-1 ~-16 ~16 ~4 ~16 air replace deadhorizon:seal_gate"); ok_(f"floor {f} seal breaks", "passed" in st and ("No blocks" in left_), st + left_); print("drops", q(f"execute positioned {x} {y} {z} run execute if entity @e[type=item,distance=..20]"))
+        if f == 4: r = q('execute if entity @e[type=item,nbt={Item:{id:"deadhorizon:abyss_cannon"}}]'); ok_("cannon drops", "passed" in r, r); shot("deep_4_after", 74)
+    x, y, z = alt[4]; run("gamemode survival Tester"); hold("air"); run(f"tp Tester {x+.5} {y} {z+2.6} 180 25", 1); click(3); time.sleep(2); r = q("data get entity Tester Pos"); yy = float(re.findall(r"\[(-?[\d.]+)d, (-?[\d.]+)d", r)[0][1]); ok_("altar leads up", yy > y + 40, r)
+    # the cannon
+    run("gamemode survival Tester"); arena(); run("effect clear Tester night_vision"); clear()
+    for i in range(14): q(f"summon deadhorizon:walker {(i%7)*1.6-4.5} 201 {13+i//7*3} {{Tags:[t]}}")
+    hold('deadhorizon:abyss_cannon{Ammo:4,Rarity:4,Skin:"eclipse"}'); run("tp Tester 0.5 201 0.5 0 2", .5); shot("cannon", 74); click(1); time.sleep(1.6); shot("hole", 76); time.sleep(3); r = q("execute if entity @e[tag=t]"); a = num(q("data get entity Tester SelectedItem.tag.Ammo")); ok_("cannon clears", a == 3 and ("count" not in r or int(re.findall(r"count: (\d+)", r)[0]) < 8), f"{a} {r}")

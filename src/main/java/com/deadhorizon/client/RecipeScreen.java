@@ -40,7 +40,7 @@ public class RecipeScreen extends Screen {
     private static final int W = 384, H = 234, LIST = 150, ROW = 19, ROWS = 9;
     private static final String[] TABS = {"all", "guns", "ammo", "defence", "gear", "meds", "materials", "vanilla"};
     /** Scenery nobody collects. */
-    private static final java.util.Set<String> HIDDEN = java.util.Set.of("blood_stain", "litter", "poster", "remains", "vault", "military_crate", "supply_crate", "strongbox");
+    private static final java.util.Set<String> HIDDEN = java.util.Set.of("blood_stain", "litter", "poster", "remains", "vault", "military_crate", "supply_crate", "strongbox", "seal_altar", "seal_gate");
     private static int tab;
     private static String query = "";
 
@@ -74,7 +74,7 @@ public class RecipeScreen extends Screen {
         if (!id.getNamespace().equals(DeadHorizon.ID)) return 7;
         String n = id.getPath();
         if (i instanceof GunItem || n.startsWith("gun_frame")) return 1;
-        if (n.startsWith("ammo_") || n.equals("steel_bolt") || n.equals("flare") || n.equals("nails") || n.equals("saw_blade") || n.equals("cryo_cell") || n.equals("grenade")) return 2;
+        if (n.startsWith("ammo_") || n.equals("steel_bolt") || n.equals("flare") || n.equals("nails") || n.equals("saw_blade") || n.equals("cryo_cell") || n.equals("abyss_shard") || n.equals("grenade")) return 2;
         if ("bandage medkit suppressant serum vaccine herb rare_herb tissue chemicals med_bench".contains(n)) return 5;
         if (i instanceof BlockItem) return 3;
         if (i instanceof ArmorItem || i instanceof com.deadhorizon.BackpackItem || i instanceof net.minecraft.world.item.TieredItem || n.equals("grapple") || n.equals("architect_book") || "molotov smoke_bomb flashlight binoculars bicycle motorbike gas_mask backpack wrench katana spiked_club steel_pickaxe steel_axe steel_shovel".contains(n) || n.startsWith("skin_") || n.equals("perk_chip") || n.equals("note")) return 4;

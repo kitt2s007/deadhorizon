@@ -39,6 +39,7 @@ public final class GameEvents {
         if (e.phase == TickEvent.Phase.END && e.level instanceof ServerLevel s) {
             Zones.tick(s);
             Blueprints.tick(s);
+            Undercity.tick(s);
         }
     }
 
@@ -48,6 +49,7 @@ public final class GameEvents {
         GunItem.tickReload(p);
         Tools.tick(p);
         Sets.tick(p);
+        if (p.tickCount % 40 == 21) Undercity.enter(p);
         Downed.tick(p);
         if (p.tickCount % 20 == 7) Net.syncStorage(p);
         if (p.tickCount % 60 == 11) Pois.scan(p);
@@ -252,6 +254,7 @@ public final class GameEvents {
         Zones.clear();
         Relics.Vault.reset();
         Strongbox.reset();
+        Undercity.reset();
         Special.clear();
         Tools.clear();
         Power.reset();
@@ -267,6 +270,11 @@ public final class GameEvents {
                 .then(Commands.literal("wave").executes(c -> wave(c.getSource(), WaveManager.day(c.getSource().getLevel()), false))
                         .then(Commands.argument("night", IntegerArgumentType.integer(1, 999)).executes(c -> wave(c.getSource(), IntegerArgumentType.getInteger(c, "night"), false))))
                 .then(Commands.literal("make").then(Commands.argument("item", StringArgumentType.word()).executes(c -> BenchRecipes.make(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "item")) ? 1 : 0)))
+                .then(Commands.literal("deep").executes(c -> {
+                    ServerPlayer p = c.getSource().getEntity() instanceof ServerPlayer x ? x : c.getSource().getServer().getPlayerList().getPlayers().get(0);
+                    c.getSource().sendSuccess(() -> Component.literal(Undercity.describe(p)), false);
+                    return 1;
+                }))
                 .then(Commands.literal("night").executes(c -> {
                             ServerLevel l = c.getSource().getServer().overworld();
                             WaveManager.cancel(l);

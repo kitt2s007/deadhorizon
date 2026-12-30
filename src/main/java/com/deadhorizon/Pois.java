@@ -49,6 +49,11 @@ public final class Pois {
                     if (key == null || !key.getNamespace().equals(DeadHorizon.ID)) continue;
                     String name = key.getPath().endsWith("_big") ? key.getPath().substring(0, key.getPath().length() - 4) : key.getPath();
                     BlockPos c = e.getValue().getBoundingBox().getCenter();
+                    if (name.equals("undercity") && e.getValue().getPieces().get(0) instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece piece) { // the stairs, not the middle
+                        BlockPos way = piece.getPosition().offset(new BlockPos(9, 0, 9).rotate(piece.getRotation()));
+                        c = way;
+                        if (d.pois.removeIf(q -> q.id.equals("undercity") && (q.x != way.getX() || q.z != way.getZ()) && Math.hypot(q.x - way.getX(), q.z - way.getZ()) < 130)) Net.to(p, new Net.Way(way.getX(), way.getZ(), "undercity"));
+                    }
                     Poi poi = null;
                     for (Poi q : d.pois) if (q.dim.equals(dim) && (q.x == c.getX() && q.z == c.getZ() || q.id.equals(name) && Math.abs(q.x - c.getX()) < 56 && Math.abs(q.z - c.getZ()) < 56)) poi = q;
                     if (poi == null) {

@@ -87,6 +87,7 @@ public final class Music {
         if (crowd >= 1000 || wave && s.boss() > 0) return "boss";
         if (wave || crowd >= 6) return "battle";
         if (!over) return "abyss";
+        for (com.deadhorizon.Pois.Poi q : ClientState.pois) if (q.id.equals("undercity") && Math.abs(q.x - p.getX()) < 40 && Math.abs(q.z - p.getZ()) < 40 && p.getY() < level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ()) - 9) return "abyss";
         long time = level.getDayTime() % 24000L;
         if (time > 12800 && time < 23200) return "night";
         if (s != null && s.hasCore() && p.blockPosition().distSqr(s.core()) < Math.pow(CoreBlock.radius(s.coreLevel()), 2)) return "home";

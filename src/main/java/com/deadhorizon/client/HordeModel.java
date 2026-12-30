@@ -41,7 +41,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
     public static LayerDefinition create(ZombieType k) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        boolean big = k == ZombieType.SMASHER || k == ZombieType.BUTCHER || k == ZombieType.BROODMOTHER || k == ZombieType.MAGMA_BRUTE || k == ZombieType.ASH_KING || k.giant();
+        boolean big = k == ZombieType.SMASHER || k == ZombieType.BUTCHER || k == ZombieType.BROODMOTHER || k == ZombieType.MAGMA_BRUTE || k == ZombieType.ASH_KING || k == ZombieType.DEEP_KING || k.giant();
         boolean thin = k == ZombieType.SCREAMER || k == ZombieType.LEAPER || k == ZombieType.STALKER || k == ZombieType.WARPER || k.floats();
         CubeDeformation none = CubeDeformation.NONE;
         CubeDeformation chestFat = k == ZombieType.BOMBER ? new CubeDeformation(3F, 1F, 3.5F)
@@ -50,7 +50,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
                 : thin ? new CubeDeformation(-0.9F, 0F, -0.5F) : none;
         CubeDeformation limb = thin ? new CubeDeformation(-0.8F, 0.3F, -0.8F) : none;
         CubeDeformation rightLimb = big ? new CubeDeformation(2F, 1.2F, 2F) : limb;
-        CubeDeformation leftLimb = k.giant() || k == ZombieType.ASH_KING ? rightLimb : k == ZombieType.SMASHER ? new CubeDeformation(-0.6F, 0F, -0.6F) : limb;
+        CubeDeformation leftLimb = k.giant() || k == ZombieType.ASH_KING || k == ZombieType.DEEP_KING ? rightLimb : k == ZombieType.SMASHER ? new CubeDeformation(-0.6F, 0F, -0.6F) : limb;
         CubeDeformation headSize = k == ZombieType.ARMORED ? new CubeDeformation(0.7F) : k == ZombieType.ASH_KING ? new CubeDeformation(0.3F) : big ? new CubeDeformation(-0.8F) : none;
         float neckLength = k == ZombieType.SCREAMER ? 4F : k.floats() ? 2F : k == ZombieType.WARPER ? 3F : 0F;
         float side = big ? 8F : k == ZombieType.BOMBER ? 8.5F : thin ? 5F : 6F;
@@ -68,6 +68,10 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         if (k == ZombieType.FROZEN || k == ZombieType.MAGMA_BRUTE) for (int i = 0; i < 4; i++) chestCubes.texOffs(0, 44).addBox(-4.5F + i * 2.6F, -12 + i % 2 * 1.5F, 0.5F, 1.3F, 5, 1.3F);
         if (k == ZombieType.ASH_KING) for (int s = -1; s < 2; s += 2) chestCubes.texOffs(0, 44).addBox(s * 8 - 3, -13, -3, 6, 5, 6, new CubeDeformation(1F)).texOffs(0, 44).addBox(s * 9 - 0.6F, -20, -0.6F, 1.2F, 7, 1.2F);
         if (k == ZombieType.VOID_QUEEN) for (int s = -1; s < 2; s += 2) for (int i = 0; i < 3; i++) chestCubes.texOffs(0, 44).addBox(s * (5 + i * 4) - 0.6F, -14 - i * 3, 2 + i, 1.2F, 9 + i * 2, 1.2F);
+        if (k == ZombieType.DEEP_KING) for (int s = -1; s < 2; s += 2) { // arms of the deep growing out of the back
+            chestCubes.texOffs(0, 44).addBox(s * 8 - 3, -12, -3, 6, 4, 6, new CubeDeformation(1.2F));
+            for (int i = 0; i < 4; i++) chestCubes.texOffs(0, 44).addBox(s * (4 + i * 4.2F) - 0.8F, -17 - i % 2 * 4 - i, 3 + i, 1.6F, 13 + i % 2 * 4, 1.6F).texOffs(0, 44).addBox(s * (5.5F + i * 4.2F) - 1.8F, -18 - i % 2 * 4 - i, 2 + i, 3.6F, 1.4F, 1.4F);
+        }
         if (k == ZombieType.OMEGA) {
             chestCubes.texOffs(0, 44).addBox(-12, -13, -3, 8, 6, 6, new CubeDeformation(1.4F)).texOffs(0, 44).addBox(4, -13, -3, 8, 6, 6, new CubeDeformation(1.4F));
             for (int i = 0; i < 4; i++) chestCubes.texOffs(0, 44).addBox(-0.8F, -11 + i * 3, 3.6F, 1.6F, 1.6F, 5 - i * 0.6F);
@@ -78,6 +82,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         if (neckLength > 0) neckCubes.texOffs(44, 48).addBox(-1.5F, -neckLength - 0.5F, -1.5F, 3, 5, 3);
         PartDefinition neck = chest.addOrReplaceChild("neck", neckCubes, PartPose.offset(0, -8, 0));
         PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 7, 8, headSize), PartPose.offset(0, -neckLength, 0));
+        if (k == ZombieType.DEEP_KING) for (int i = 0; i < 5; i++) head.addOrReplaceChild("crown" + i, CubeListBuilder.create().texOffs(0, 44).addBox(-0.6F, -5 - (2 - Math.abs(i - 2)), -0.6F, 1.2F, 5 + (2 - Math.abs(i - 2)), 1.2F), PartPose.offsetAndRotation(-3.2F + i * 1.6F, -7.4F, -2.6F, 0.15F, 0, (i - 2) * 0.2F));
         head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(32, 0).addBox(-3, 0, -4, 6, 2, 6), PartPose.offset(0, -1.2F, 0));
 
         PartDefinition armR = chest.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(0, 32).addBox(-2, -2, -2, 4, 6, 4, rightLimb), PartPose.offset(-side, -6, 0));
@@ -159,7 +164,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
                 neck.zRot += Mth.sin(age * 1.1F + phase) * 0.12F;
             }
             case MAGMA_BRUTE -> brute(z, walk, swing, true);
-            case ASH_KING -> giant(z, walk, swing, age);
+            case ASH_KING, DEEP_KING -> giant(z, walk, swing, age);
             case SOUL_WRAITH, WARPER, VOID_QUEEN -> {
                 scream(z, breath, walk, swing);
                 if (kind != ZombieType.WARPER) {

@@ -336,7 +336,7 @@ public final class Relics {
             return InteractionResultHolder.sidedSuccess(s, level.isClientSide);
         }
 
-        private static void mark(ServerPlayer p, String place) {
+        static void mark(ServerPlayer p, String place) {
             ServerLevel level = p.serverLevel();
             if (!DeadHorizon.isOverworld(level)) {
                 guide(p, level.dimension() == Level.NETHER ? "ash_throne" : "void_throne");
@@ -345,7 +345,7 @@ public final class Relics {
             var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
             var holder = find(reg, place);
             if (holder.isEmpty()) return;
-            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder.get()), p.blockPosition(), 12, false);
+            var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder.get()), p.blockPosition(), place.equals("undercity") ? 60 : 12, false);
             if (found == null) return;
             BlockPos at = found.getFirst();
             WorldData d = WorldData.get(level);

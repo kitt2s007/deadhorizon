@@ -75,7 +75,7 @@ public class Strongbox extends Block {
         }
         l.setBlock(p, s.setValue(STAGE, 1), 3);
         Fight f = new Fight();
-        int tier = Math.max(WaveManager.areaTier(l, p), WaveManager.campTier(WaveManager.day(l)) - 1), people = Math.max(1, l.getServer().getPlayerList().getPlayerCount());
+        int tier = Math.max(Math.max(WaveManager.areaTier(l, p), Undercity.floor(l, p)), WaveManager.campTier(WaveManager.day(l)) - 1), people = Math.max(1, l.getServer().getPlayerList().getPlayerCount());
         boolean nether = l.dimension() == Level.NETHER, end = l.dimension() == Level.END;
         ZombieType keeper = nether ? ZombieType.MAGMA_BRUTE : end ? ZombieType.WARPER : ZombieType.SMASHER;
         for (int i = 0; i <= 4 + tier + people * 2; i++) {
@@ -96,7 +96,7 @@ public class Strongbox extends Block {
     }
 
     /** Standing room near the box on the same floor. */
-    private static BlockPos spot(ServerLevel l, BlockPos p, int r) {
+    static BlockPos spot(ServerLevel l, BlockPos p, int r) {
         for (int i = 0; i < 40; i++) {
             BlockPos q = p.offset(l.random.nextInt(r * 2 + 1) - r, l.random.nextInt(4) - 1, l.random.nextInt(r * 2 + 1) - r);
             if (l.getBlockState(q).getCollisionShape(l, q).isEmpty() && l.getBlockState(q.above()).getCollisionShape(l, q.above()).isEmpty() && l.getBlockState(q.above(2)).getCollisionShape(l, q.above(2)).isEmpty() && l.getBlockState(q.below()).isFaceSturdy(l, q.below(), net.minecraft.core.Direction.UP)) return q;
@@ -138,7 +138,7 @@ public class Strongbox extends Block {
     }
 
     private static void open(ServerLevel l, BlockPos p) {
-        int tier = WaveManager.areaTier(l, p);
+        int tier = Math.max(WaveManager.areaTier(l, p), Undercity.floor(l, p));
         l.playSound(null, p, ModSounds.get("round.clear"), SoundSource.BLOCKS, 2F, 1F);
         Net.burst(l, Vec3.atCenterOf(p).add(0, 1, 0), 5, 0xFFC860, 2.4F);
         tell(l, p, Component.translatable("msg.deadhorizon.box_open").withStyle(ChatFormatting.GREEN), false);

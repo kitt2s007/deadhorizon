@@ -179,6 +179,8 @@ public class HordeZombie extends Monster {
     }
 
     private boolean elite;
+    /** How deep under the city this one sleeps, 0 above ground. */
+    private int floor;
 
     /** The leader of a round or of a treasure room: three times the life, a bar of its own, better loot. */
     void crown(Component name) {
@@ -232,7 +234,7 @@ public class HordeZombie extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
-        applyTier(WaveManager.areaTier(level.getLevel(), this.blockPosition()), false, 1);
+        applyTier(Math.max(floor, WaveManager.areaTier(level.getLevel(), this.blockPosition())), false, 1);
         return result;
     }
 
@@ -407,6 +409,12 @@ public class HordeZombie extends Monster {
                 cooldown = 190 - phase * 40;
                 move(d > 6 && d < 22 && random.nextBoolean() ? 1 : 0, 25);
             }
+            case DEEP_KING -> {
+                if (target == null || !target.isAlive() || d > 48 && seen) return;
+                cooldown = 90 - phase * 20;
+                int m = !seen ? 3 : random.nextInt(6) == 0 ? 2 : d < 7 ? 0 : random.nextInt(3) == 0 ? 3 : 1;
+                move(m, m == 0 ? 18 : 28);
+            }
             case ASH_KING, VOID_QUEEN -> {
                 if (!seen || d > 40) return;
                 cooldown = 85 - phase * 18;
@@ -541,6 +549,18 @@ public class HordeZombie extends Monster {
                     }
                 } else if (move() == 1 && target != null) for (int i = 0; i < 2 + phase; i++) Thrown.boulder(level, this, target, true, i);
                 else hatch(level, 3 + phase, ZombieType.CHARRED, 7);
+            }
+            case DEEP_KING -> {
+                if (move() == 0) {
+                    stomp(level, 9, 12F);
+                    for (ServerPlayer p : level.players()) if (distanceTo(p) < 16 && !p.isSpectator() && !p.isCreative()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0));
+                } else if (move() == 1 && target != null) { // the floor opens under the prey
+                    Undercity.hole(level, target.position().add(0, 0.8, 0), 0F, this);
+                    playSound(ModSounds.get("tesla.zap"), 3F, 0.4F);
+                } else if (move() == 3 && target != null) {
+                    blink(level, target, 60);
+                    if (distanceTo(target) < 6) doHurtTarget(target);
+                } else hatch(level, 3 + phase * 2, ZombieType.STALKER, 7);
             }
             case VOID_QUEEN -> {
                 if (move() == 0 && target != null) {
@@ -759,7 +779,7 @@ public class HordeZombie extends Monster {
             Skin[] skins = Skin.values();
             spawnAtLocation(DeadHorizon.SKINS.get(skins[random.nextInt(skins.length)]).get());
             spawnAtLocation(DeadHorizon.GENE_CORE.get());
-            int rank = kind == ZombieType.ASH_KING ? 4 : kind == ZombieType.VOID_QUEEN ? 5 : kind.ordinal() - ZombieType.BUTCHER.ordinal();
+            int rank = kind == ZombieType.ASH_KING ? 4 : kind == ZombieType.VOID_QUEEN || kind == ZombieType.DEEP_KING ? 5 : kind.ordinal() - ZombieType.BUTCHER.ordinal();
             if (kind == ZombieType.ASH_KING) {
                 spawnAtLocation(DeadHorizon.EMBER_CORE.get());
                 spawnAtLocation(new ItemStack(DeadHorizon.EMBER_SHARD.get(), 16));
@@ -768,6 +788,8 @@ public class HordeZombie extends Monster {
                 spawnAtLocation(DeadHorizon.VOID_CORE.get());
                 spawnAtLocation(new ItemStack(DeadHorizon.VOID_SHARD.get(), 16));
                 spawnAtLocation(Arms.Legend.HORIZON.create());
+            } else if (kind == ZombieType.DEEP_KING) {
+                spawnAtLocation(new ItemStack(DeadHorizon.ABYSS_SHARD.get(), 24));
             } else if (rank > 0 || random.nextInt(3) == 0) spawnAtLocation(Arms.legend(random));
             spawnAtLocation(DeadHorizon.PERK_CHIP.get());
             spawnAtLocation((rank == 0 ? DeadHorizon.FRAME2 : rank < 3 ? DeadHorizon.FRAME3 : DeadHorizon.FRAME4).get());
@@ -875,6 +897,7 @@ public class HordeZombie extends Monster {
         super.readAdditionalSaveData(tag);
         if (tag.contains("DhTier")) tier = tag.getInt("DhTier");
         wave = tag.getBoolean("DhWave");
+        floor = tag.getInt("DhFloor");
         elite = tag.getBoolean("DhElite");
         if (elite && hasCustomName()) bossBar.setName(getCustomName());
         setAsleep(tag.getBoolean("DhAsleep"));

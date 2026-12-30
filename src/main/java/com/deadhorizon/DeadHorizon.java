@@ -72,6 +72,7 @@ public class DeadHorizon {
     public static final RegistryObject<Item> NAILS = simple("nails");
     public static final RegistryObject<Item> SAW_BLADE = simple("saw_blade");
     public static final RegistryObject<Item> CRYO_CELL = simple("cryo_cell");
+    public static final RegistryObject<Item> ABYSS_SHARD = simple("abyss_shard");
     public static final RegistryObject<Item> SILVER = simple("silver_ingot");
 
     // ---- tools ----
@@ -94,6 +95,7 @@ public class DeadHorizon {
     public static final RegistryObject<Item> GRAPPLE = item("grapple", Tools.Hook::new);
     public static final RegistryObject<Item> EMBER_PICKAXE = item("ember_pickaxe", () -> new Tools.Pick(EMBER_TIER, true));
     public static final RegistryObject<Item> VOID_PICKAXE = item("void_pickaxe", () -> new Tools.Pick(VOID_TIER, false));
+    public static final RegistryObject<Item> OLD_MAP = item("old_map", Undercity.OldMap::new);
     public static final RegistryObject<Item> ARCHITECT_BOOK = item("architect_book", Blueprints.Book::new);
 
     // ---- medicine ----
@@ -199,6 +201,9 @@ public class DeadHorizon {
     public static final RegistryObject<Block> VAULT = block("vault", () -> new Relics.Vault(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> STRONGBOX = block("strongbox", () -> new Strongbox(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 6).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
+    public static final RegistryObject<Block> SEAL_ALTAR = block("seal_altar", () -> new Undercity.Altar(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 9).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final RegistryObject<Block> SEAL_GATE = block("seal_gate", () -> new Block(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.AMETHYST).lightLevel(s -> 7).noLootTable().noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
