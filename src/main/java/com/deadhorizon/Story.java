@@ -402,7 +402,7 @@ public final class Story {
         if (server != null) data(server).cast.remove(who);
     }
 
-    private static BlockPos beside(ServerPlayer p, double min, double max) {
+    static BlockPos beside(ServerPlayer p, double min, double max) {
         List<BlockPos> near = StoryMap.flood(p.serverLevel(), p.blockPosition(), 8, 200);
         List<BlockPos> ok = StoryMap.spread(near, 1, 0, p.getRandom(), q -> q.distSqr(p.blockPosition()) >= min * min && q.distSqr(p.blockPosition()) <= max * max && free(p.serverLevel(), q));
         return ok.isEmpty() ? p.blockPosition() : ok.get(0);
@@ -578,6 +578,7 @@ public final class Story {
                 if (c.arg(0, "").equals("off")) {
                     s.scene = false;
                     for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                        if (s.chapter > 1) p.removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
                         Net.to(p, Net.Shot.NONE);
                         p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 60, 3, false, false, false));
                     }
@@ -587,6 +588,7 @@ public final class Story {
                 keep(server, s);
                 gather(server, s, c.arg(0, ""), all);
                 s.scene = true;
+                for (ServerPlayer p : all) p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 6000, 0, false, false, false));
                 return true;
             }
             case "fade" -> {
@@ -663,6 +665,7 @@ public final class Story {
                     foes.removeIf(e -> !e.isAlive());
                     if (time > 0 && time % 1500 == 0 && foes.size() < 6) wave(server, s, "runner*2 walker*3 swarmer*1", 1, 16, null);
                 }
+                return false;
             }
             case "effect" -> BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(c.arg(0, ""))).ifPresent(e -> all.forEach(p -> p.addEffect(new MobEffectInstance(e, c.num(1, 200), 0, false, false, true))));
             case "snd" -> server.getPlayerList().getPlayers().forEach(p -> p.playNotifySound(ModSounds.get(c.arg(0, "")), SoundSource.MASTER, 1F, 1F));
@@ -688,6 +691,12 @@ public final class Story {
                     marker = n.getEyePosition().add(0, 0.7, 0);
                     if (s.chapter == 1 && time % 90 < 24 && time % 8 == 0) level.playSound(null, n.blockPosition(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.BLOCKS, 0.8F, 1.5F);
                     if (time % 40 == 0) n.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, false, false));
+                }
+                if (n != null) { // walking up to somebody is enough
+                    boolean by = false;
+                    for (ServerPlayer p : all) if (p.level() == n.level() && p.distanceTo(n) < 2.6) by = true;
+                    limit = by ? limit + 1 : 0;
+                    if (limit > 25) return true;
                 }
                 return talked.equals(c.arg(0, ""));
             }
@@ -895,7 +904,7 @@ public final class Story {
             p.fallDistance = 0;
         }
         l.getEntitiesOfClass(HordeZombie.class, new AABB(at).inflate(how.equals("in") ? 14 : 10)).forEach(Entity::discard);
-        s.save = at;
+        s.save = near.isEmpty() ? at : near.get(0);
         s.saveWorld = l.dimension();
         for (var e : s.cast.entrySet()) if (e.getValue().mode == StoryNpc.FOLLOW) {
             StoryNpc n = live.remove(e.getKey());
@@ -1018,7 +1027,10 @@ public final class Story {
         z.applyTier(tier, false, players);
         z.setPersistenceRequired();
         z.addTag(TAG);
-        if (!l.addFreshEntity(z)) return null;
+        if (!l.addFreshEntity(z)) {
+            com.mojang.logging.LogUtils.getLogger().warn("Story: no room for {} at {}", t, at);
+            return null;
+        }
         foes.add(z);
         return z;
     }
@@ -1133,6 +1145,8 @@ public final class Story {
         if (at == null) at = t.giant() ? WaveManager.floor(l, p.blockPosition().offset(18, 0, 12)) : ring(l, p, 9, 1).get(0);
         HordeZombie z = spawn(l, t, at, s.tier, all.size());
         if (z == null) return;
+        for (HordeZombie o : l.getEntitiesOfClass(HordeZombie.class, z.getBoundingBox().inflate(70), o -> o != z && o.kind.boss())) o.discard(); // the one that sleeps here anyway
+        com.mojang.logging.LogUtils.getLogger().info("Story: {} appears at {}", t, at);
         z.soften(soft, 0.42F + s.tier * 0.1F);
         if (Signs.ALL.containsKey(who)) z.title(Component.literal(Signs.ALL.get(who).name()));
         z.setTarget(p);
@@ -1141,6 +1155,7 @@ public final class Story {
 
     /** Waits until the current enemies are gone; the last ones glow and strays are brought back. */
     static boolean hunt() {
+        for (LivingEntity e : foes) if (!e.isAlive() && e instanceof HordeZombie z && z.kind.boss()) com.mojang.logging.LogUtils.getLogger().info("Story: {} is gone after {} ticks: {} health {} at {}", z.kind, time, e.getRemovalReason(), e.getHealth(), e.blockPosition());
         foes.removeIf(e -> !e.isAlive());
         if (foes.isEmpty()) return time > 20;
         LivingEntity near = null;

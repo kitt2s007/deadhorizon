@@ -32,6 +32,8 @@ public class StoryNpcRenderer extends HumanoidMobRenderer<StoryNpc, PlayerModel<
             statue(s, pose, buffers, light);
             return;
         }
+        boolean scene = StoryHud.scene();
+        if (!scene && s.mode() == StoryNpc.FOLLOW && entityRenderDispatcher.camera.getPosition().distanceToSqr(s.getEyePosition()) < 1.7) return; // in the player's face
         model.crouching = s.mode() == StoryNpc.COWER;
         model.rightArmPose = s.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.BOW_AND_ARROW;
         layers(false);
@@ -63,6 +65,12 @@ public class StoryNpcRenderer extends HumanoidMobRenderer<StoryNpc, PlayerModel<
         model.leftPants.copyFrom(model.leftLeg);
         model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(s))), light, OverlayTexture.NO_OVERLAY, 1F, 0.86F, 0.62F, 1F);
         pose.popPose();
+    }
+
+    /** The line on the screen already says who is talking. */
+    @Override
+    protected boolean shouldShowName(StoryNpc s) {
+        return !StoryHud.scene() && super.shouldShowName(s) && entityRenderDispatcher.camera.getPosition().distanceToSqr(s.position()) > 9;
     }
 
     @Override

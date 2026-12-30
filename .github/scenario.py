@@ -4,7 +4,7 @@ sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")
 if "mode 2" not in run("deadhorizon story status"): run("execute as Tester run deadhorizon story vote 0", 2)
 run("gamerule sendCommandFeedback false"); run("effect give Tester resistance 99999 4 true"); 
 A, B = map(int, os.environ.get("PART", "1-15").split("-"))
-if A > 1: run("gamemode creative Tester"); run(f"deadhorizon story chapter {A}", 3); run("gamemode survival Tester"); run("give Tester deadhorizon:a5_sentinel{Ammo:30}")
+if A > 1: run("gamemode creative Tester"); run(f"deadhorizon story chapter {A}", 3); run("gamemode survival Tester"); run("effect give Tester slow_falling 99999 0 true"); run("give Tester deadhorizon:a5_sentinel{Ammo:30}")
 if A > 1: q0 = send(2, "deadhorizon story fast 4")
 SHOTS = int(os.environ.get("MAXSHOTS", "34")); taken = 0; last = None; since = time.time(); begin = time.time(); seen = set(); acts = 0
 def snap(n):
@@ -28,7 +28,7 @@ while time.time() - begin < 1100:
     elif cmd == "go":
         if key_ not in seen: seen.add(key_); time.sleep(2); snap(tag)
         c = re.search(r"site \w+ (-?\d+), (-?\d+), (-?\d+)", st)
-        q(f"execute in minecraft:overworld positioned {c[1]} 0 {int(c[3])-26} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~ 0 0"); time.sleep(1.5)
+        q(f"tp Tester {c[1]} 190 {int(c[3])-64} 0 38"); time.sleep(5); q(f"execute positioned {c[1]} 0 {int(c[3])-64} positioned over motion_blocking run tp Tester ~ ~30 ~ 0 24"); time.sleep(1.2); snap(tag + "_site"); q(f"execute positioned {c[1]} 0 {int(c[3])} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~ 0 0"); time.sleep(1.5)
     elif cmd in ("fight", "raid", "boss", "duel", "protect", "hold"):
         if age > 3.5 and acts == 0:
             acts = 1; near = q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[tag=dhstory,type=!item,sort=nearest,limit=1]"); time.sleep(.5)
@@ -43,7 +43,7 @@ while time.time() - begin < 1100:
         q("execute as Tester at @s if entity @e[tag=dhstory,type=item] run tp Tester @e[tag=dhstory,type=item,sort=nearest,limit=1]"); q("kill @e[tag=dhstory,type=!item]")
     elif cmd == "talk":
         w = args.split()[0]
-        if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải", "mai": "Mai", "hanh": "Chị Hạnh", "lan": "Bác sĩ Lan"}[w]; print(q(f'execute as Tester at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
+        if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải", "mai": "Mai", "hanh": "Chị Hạnh", "lan": "Bác sĩ Lan"}[w]; print(q(f'execute at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
         elif age > 9: print("TALK CLICK FAILED", w); q("deadhorizon story skip")
     elif cmd == "choice":
         if acts == 0: acts = 1; time.sleep(1.2); snap(tag); sh("xdotool mousemove 640 330 click 1"); time.sleep(.8)
@@ -58,10 +58,11 @@ while time.time() - begin < 1100:
         if h:
             n, f, dd, x, z, y = h[0]
             if y != "-":
-                if n + "l" not in seen: seen.add(n + "l"); q(f"execute positioned {int(x)-70} 0 {int(z)-70} positioned over motion_blocking run tp Tester ~ ~34 ~ -45 22"); time.sleep(7); snap("lair_" + n); print("LAIR", n, x, z, y)
+                if n + "l" not in seen: seen.add(n + "l"); q(f"tp Tester {int(x)-70} 180 {int(z)-70} -45 22"); time.sleep(5); q(f"execute positioned {int(x)-70} 0 {int(z)-70} positioned over motion_blocking run tp Tester ~ ~34 ~ -45 22"); time.sleep(3); snap("lair_" + n); print("LAIR", n, x, z, y)
                 if n == "brood": q(f"tp Tester {x} {int(y)+1} {int(z)+12}")
                 else: q(f"execute positioned {x} 0 {z} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~")
             else:
+                q(f"tp Tester {x} 180 {int(z)+8}"); time.sleep(2.5)
                 q(f"execute positioned {x} 0 {int(z)+8} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~ 180 12"); time.sleep(1.6)
                 if f in "01234" and n + f not in seen and (n in ("conductor", "kien") or f == "0"): seen.add(n + f); time.sleep(1); snap(f"sign_{n}{f}")
                 if f == "3" and n == "conductor": key("j"); time.sleep(.8); snap("journal"); key("Escape")

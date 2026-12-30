@@ -215,8 +215,13 @@ public class StoryNpc extends PathfinderMob {
             ServerPlayer p = nearest(400);
             if (p != null) {
                 double d = distanceToSqr(p);
-                if (d > 26 * 26 && p.onGround() || d > 60 * 60) moveTo(p.getX(), p.getY(), p.getZ());
-                else if (d > 14) getNavigation().moveTo(p, d > 80 ? 1.4 : 1.05);
+                if (d > 26 * 26 && p.onGround() || d > 60 * 60) {
+                    BlockPos q = Story.beside(p, 2.5, 6);
+                    moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+                } else if (d < 5 && d > 0.01) { // gives way
+                    Vec3 off = position().subtract(p.position()).normalize().scale(3.5);
+                    getNavigation().moveTo(getX() + off.x, getY(), getZ() + off.z, 1.1);
+                } else if (d > 20) getNavigation().moveTo(p, d > 80 ? 1.4 : 1.05);
                 else getNavigation().stop();
             }
         }

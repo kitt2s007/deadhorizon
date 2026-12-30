@@ -159,6 +159,11 @@ public final class StoryHud {
     }
 
     @SubscribeEvent
+    public static void names(net.minecraftforge.client.event.RenderNameTagEvent e) {
+        if (scene()) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
+    @SubscribeEvent
     public static void still(MovementInputUpdateEvent e) {
         if (!locked()) return;
         var i = e.getInput();
