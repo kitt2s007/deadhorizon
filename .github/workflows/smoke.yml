@@ -3,7 +3,7 @@ on: [push, workflow_dispatch]
 jobs:
   play:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99' }
     steps:
       - uses: actions/checkout@v4

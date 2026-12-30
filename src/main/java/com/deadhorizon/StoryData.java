@@ -46,7 +46,7 @@ public final class StoryData {
 
         static Site load(CompoundTag t) {
             int[] b = t.getIntArray("Box");
-            return new Site(t.getString("Name"), world(t.getString("World")), new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]));
+            return new Site(t.getString("Name"), StoryData.world(t.getString("World")), new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]));
         }
     }
 

@@ -1,15 +1,57 @@
-ok = joined("Tester"); print("joined", ok); time.sleep(18)
-if ok:
-    for c in ("gamerule doDaylightCycle false", "time set 5000", "gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "gamemode creative Tester", "tp Tester 60 120 60"): run(c, .1)
-    time.sleep(6); run("save-all flush", 4); sh("rm -rf /tmp/w && cp -r run/world /tmp/w && rm -rf /tmp/w/playerdata /tmp/w/session.lock")
-    run("tp Tester 0 170 0", 6); run("fill -20 159 -20 20 159 20 smooth_stone"); run("tp Tester 0 160 0 180 0", 2); run("clear Tester")
-    for b, core in (("ash_king", "ember_core"), ("void_queen", "void_core")):
-        run(f"summon deadhorizon:{b} 0 160 -8 {{NoAI:1b}}"); run(f"damage @e[type=deadhorizon:{b},limit=1] 999999 minecraft:out_of_world", 7)
-        for i in (core, core.replace("core", "shard"), "soul_burner", "void_rail", "perk_chip"): run("execute if entity @e[type=item,nbt={Item:{id:\"deadhorizon:%s\"}}]" % i, .05)
-        run("kill @e[type=item]")
-    run("item replace entity Tester weapon.mainhand with deadhorizon:p9_ranger{Ammo:15}"); run("item replace entity Tester weapon.offhand with deadhorizon:perk_chip{Perk:5}", 1.2); key("f"); time.sleep(.6); run("tp Tester 0 160 0 180 -30", .6); click(3); time.sleep(.8); run("data get entity Tester Inventory")
-    run("setblock 0 160 -3 deadhorizon:core"); run("clear Tester"); run("gamemode survival Tester"); run("give Tester deadhorizon:steel_ingot 100"); run("give Tester deadhorizon:parts 20"); run("give Tester deadhorizon:ember_shard 12"); run("deadhorizon corelevel 2"); run("tp Tester 0.5 160 -0.6 180 38", 1); run("gamemode survival Tester"); hold = run("item replace entity Tester weapon.mainhand with minecraft:stick", 1); click(3); time.sleep(1.2); shot("core3"); sh("xdotool mousemove 412 536 click 1"); time.sleep(1); shot("core3b"); run("deadhorizon status"); key("Escape")
-    run("gamemode spectator Tester")
-    for n in ("safehouse", "refugee_center", "bunker", "motel", "church"):
-        r = run("locate structure deadhorizon:" + n, .2); m = re.search(r"\[(-?\d+), ~, (-?\d+)\]", r)
-        if m: run(f"tp Tester {int(m[1])+8} 110 {int(m[2])+8}", 8); run("execute at Tester if entity @e[type=deadhorizon:survivor,distance=..110]"); run("execute at Tester as @e[type=deadhorizon:survivor,distance=..110,limit=1] run data get entity @s Pos")
+ok = joined("Tester"); print("joined", ok); time.sleep(20)
+shot("mode")
+sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")
+if "mode 2" not in run("deadhorizon story status"): run("execute as Tester run deadhorizon story vote 0", 2)
+run("gamerule sendCommandFeedback false"); run("effect give Tester resistance 99999 4 true"); 
+SHOTS = int(os.environ.get("MAXSHOTS", "90")); taken = 0; last = None; since = time.time(); begin = time.time(); seen = set(); acts = 0
+def snap(n):
+    global taken
+    if taken < SHOTS: taken += 1; shot(n, 55, "760x")
+def q(c): return send(2, c)
+stuck = 0
+while time.time() - begin < 2700:
+    st = q("deadhorizon story status"); m = re.search(r"chapter (\d+) step (\d+)/(\d+) (\S+) (.*?) time (-?\d+) foes (\d+) goal '(.*?)' progress (\S+) scene (\w+)", st)
+    if not m: print("??", st[:300]); time.sleep(2); continue
+    ch, step, tot, cmd, args, t, foes, goal, prog, scene = m.groups(); step = int(step); foes = int(foes)
+    if step != last:
+        if last is not None and time.time() - since > 25: print("SLOW", last, round(time.time() - since))
+        last = step; since = time.time(); acts = 0
+        print(f"[{int(time.time()-begin)}s] ch{ch} #{step} {cmd} {args[:70]} | {goal}", flush=True)
+        if step >= int(tot): break
+    age = time.time() - since; tag = f"c{ch}_{step}_{cmd}"
+    key_ = (ch, cmd)
+    if cmd == "say" and scene == "true" and (ch, "say") not in seen: time.sleep(1.2); seen.add((ch, "say")); snap(tag)
+    elif cmd == "chapter" and key_ not in seen: time.sleep(1.5); seen.add(key_); snap(tag)
+    elif cmd == "go":
+        if key_ not in seen: seen.add(key_); time.sleep(2); snap(tag)
+        c = re.search(r"site \w+ (-?\d+), (-?\d+), (-?\d+)", st)
+        q(f"execute in minecraft:overworld positioned {c[1]} 0 {int(c[3])-26} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~ 0 0"); time.sleep(1.5)
+    elif cmd in ("fight", "raid", "boss", "duel", "protect", "hold"):
+        if age > 3.5 and acts == 0:
+            acts = 1; near = q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[tag=dhstory,type=!item,sort=nearest,limit=1]"); time.sleep(.5)
+            if cmd in ("boss", "raid", "duel", "protect") or key_ not in seen: seen.add(key_); snap(tag)
+        elif age > 6: q("kill @e[tag=dhstory,type=!item]")
+        if cmd == "boss" and age > 6: q("kill @e[tag=dhstory]")
+    elif cmd == "find":
+        if key_ not in seen: seen.add(key_); time.sleep(1); snap(tag)
+        q("tp Tester @e[tag=dhstory,type=item,limit=1]"); time.sleep(.4)
+    elif cmd in ("pads", "zone"):
+        if key_ not in seen: seen.add(key_); time.sleep(2); snap(tag)
+        q("execute as Tester at @s if entity @e[tag=dhstory,type=item] run tp Tester @e[tag=dhstory,type=item,sort=nearest,limit=1]"); q("kill @e[tag=dhstory,type=!item]")
+    elif cmd == "talk":
+        w = args.split()[0]
+        if acts == 0 and age > 2: acts = 1; seen.add(key_); q("execute as Tester at @e[type=deadhorizon:story_npc,nbt={}] run say x") if False else None; nm = {"tuan": "Tuấn", "son": "Đại úy Sơn", "cu": "Ông cụ", "khai": "Tiến sĩ Khải"}[w]; print(q(f'execute as Tester at @e[type=deadhorizon:story_npc,name="{nm}",limit=1] run tp Tester ~ ~ ~1.8 180 10')); time.sleep(1); snap(tag); click(3); time.sleep(1)
+        elif age > 9: print("TALK CLICK FAILED", w); q("deadhorizon story skip")
+    elif cmd == "choice":
+        if acts == 0: acts = 1; time.sleep(1.2); snap(tag); sh("xdotool mousemove 640 330 click 1"); time.sleep(.8)
+        elif age > 6: print("CHOICE CLICK FAILED"); q("execute as Tester run deadhorizon story vote 0")
+    elif cmd in ("reveal", "launch", "orbit"):
+        if acts < 3 and age > acts * 2 + 1.5: acts += 1; snap(tag + str(acts))
+    elif cmd == "credits":
+        if acts < 2 and age > acts * 9 + 6: acts += 1; snap(tag + str(acts))
+    if int(ch) == 2 and cmd == "chapter": q("deadhorizon story fast 4")
+    if int(ch) == 14 and step > 0 and "fast1" not in seen: seen.add("fast1"); q("deadhorizon story fast 1")
+    if age > 75: print("STUCK", st[:600]); stuck += 1; snap("stuck_" + tag); q("deadhorizon story skip")
+    time.sleep(.35)
+print("FINISHED", last, "stuck", stuck, "minutes", round((time.time() - begin) / 60, 1))
+time.sleep(4); run("deadhorizon story status"); q("execute as Tester at @s run tp Tester ~ ~ ~ 180 -12"); time.sleep(1); shot("after"); run("forge tps")

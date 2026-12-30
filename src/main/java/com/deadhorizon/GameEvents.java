@@ -275,6 +275,14 @@ public final class GameEvents {
                             c.getSource().sendSuccess(() -> Component.literal(Story.status(c.getSource().getServer())), false);
                             return 1;
                         }))
+                        .then(Commands.literal("vote").then(Commands.argument("n", IntegerArgumentType.integer(0, 1)).executes(c -> {
+                            Story.vote(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n"));
+                            return 1;
+                        })))
+                        .then(Commands.literal("fast").then(Commands.argument("n", IntegerArgumentType.integer(1, 20)).executes(c -> {
+                            Story.fast = IntegerArgumentType.getInteger(c, "n");
+                            return 1;
+                        })))
                         .then(Commands.literal("skip").executes(c -> {
                             Story.skip(c.getSource().getServer());
                             return 1;

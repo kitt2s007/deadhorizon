@@ -93,6 +93,8 @@ public final class Story {
     @Nullable
     private static ServerBossEvent bar;
     private static int angle;
+    /** Shorter waits, only for automatic tests. */
+    static int fast = 1;
 
     private Story() {}
 
@@ -501,7 +503,7 @@ public final class Story {
     }
 
     private static int readTime(String text) {
-        return 26 + text.length() * 5 / 4;
+        return (26 + text.length() * 5 / 4) / fast;
     }
 
     private static void send(MinecraftServer server, String who, String text, int ticks) {
@@ -976,6 +978,7 @@ public final class Story {
             r.setup("raider" + i % 3, StoryNpc.FOE);
             r.getAttribute(Attributes.MAX_HEALTH).setBaseValue(34 + tier * 16);
             r.setHealth(r.getMaxHealth());
+            r.addTag(TAG);
             l.addFreshEntity(r);
             foes.add(r);
         }
@@ -990,6 +993,7 @@ public final class Story {
         r.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
         r.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.37);
         r.setHealth(hp);
+        r.addTag(TAG);
         l.addFreshEntity(r);
         foes.add(r);
         bar = new ServerBossEvent(Component.literal(name(who)), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_6);
@@ -1062,7 +1066,7 @@ public final class Story {
     private static boolean hold(MinecraftServer server, StoryData s, Step c, int kind, List<ServerPlayer> all, @Nullable StoryNpc ward) {
         ServerPlayer lead = all.get(0);
         ServerLevel l = lead.serverLevel();
-        int need = Integer.parseInt(c.a[kind == 3 ? 1 : 0]) * 20;
+        int need = Integer.parseInt(c.a[kind == 3 ? 1 : 0]) * 20 / fast;
         if (time == 0) {
             limit = 0;
             spawned = 0;
