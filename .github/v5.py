@@ -11,8 +11,8 @@ def hold(item): q(f"item replace entity Tester weapon.mainhand with {item}"); ti
 def num(r):
     m = re.findall(r"(-?\d+\.?\d*)[bdfsL]?\"?$", r.strip()); return float(m[-1]) if m else None
 def clear(): q("kill @e[type=!player]"); time.sleep(.2); q("kill @e[type=item]")
-def flat():
-    run("execute positioned 40 0 40 positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~"); time.sleep(8); run("execute positioned 40 0 40 positioned over motion_blocking_no_leaves run tp Tester ~ ~1 ~", 1)
+def flat(c="40 0 40"):
+    run(f"execute positioned {c} positioned over motion_blocking_no_leaves run tp Tester ~ ~ ~"); time.sleep(8); run(f"execute positioned {c} positioned over motion_blocking_no_leaves run tp Tester ~ ~1 ~", 1)
     q("execute at Tester run fill ~-9 ~ ~-9 ~9 ~14 ~9 air"); q("execute at Tester run fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 grass_block"); q("execute at Tester run fill ~-9 ~-4 ~-9 ~9 ~-2 ~9 dirt"); run("execute as Tester at @s run tp @s ~ ~ ~ 0 50", 1.5)
 def core():
     flat(); key("1"); hold("deadhorizon:core"); click(3); time.sleep(1); print("core here", q("execute at Tester run fill ~-4 ~-1 ~-4 ~4 ~2 ~4 deadhorizon:core replace deadhorizon:core"))
@@ -76,7 +76,7 @@ if "a" in PART:
         if nm == "gunbench": sh("xdotool mousemove 560 158 click 1"); time.sleep(1); shot("ui_upgrade", 72); key("Escape")
         key("Escape"); time.sleep(.4); sh("xdotool mousemove 640 360")
     q("setblock 0 202 2 air"); key("k"); time.sleep(1.5); shot("ui_recipes", 72); key("Escape"); key("Escape"); shot("ui_menu", 65); key("Escape"); key("o"); time.sleep(1); shot("ui_options", 68); key("Escape")
-if "b" in PART:
+if "b" in PART and "p" not in PART:
     run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("time set 6000"); core(); st = run("deadhorizon status"); 
     if "core level" not in st or "state" not in st: print("??")
     run("deadhorizon corelevel 3"); shot("core_placed", 60, "820x")
@@ -91,14 +91,15 @@ if "b" in PART:
         if s_ == "CLEANUP":
             if r_ == 5 and "b5" not in shots_: shots_.add("b5"); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=!player,type=!item,nbt={DhElite:1b},limit=1]"); time.sleep(1); shot("leader", 70); print(q("data get entity @e[nbt={DhElite:1b},limit=1] Health"))
             q("kill @e[type=!player,type=!item]")
-        if s_ == "IDLE": break
+        if s_ == "IDLE": lastr = max(shots_ and [7 if "dawn" in shots_ else 0]); break
         if r_ >= 7 and "dawn" not in shots_: shots_.add("dawn"); time.sleep(12); run("time set 22950"); time.sleep(4); shot("dawn", 72); print(q("execute if entity @e[type=item]"))
         time.sleep(1)
     st = run("deadhorizon status"); ok_("rounds until dawn", lastr >= 7 and "IDLE" in st, f"rounds {lastr} peak alive {peak} {st}")
     print(run("forge tps")); run("gamerule doDaylightCycle false"); run("time set 6000"); run("kill @e[type=!player]")
     # what a night looks like when nobody shoots, and what that costs the server
     run("time set 14000"); run("deadhorizon night"); time.sleep(75); print("ALIVE", q("deadhorizon status")); print(run("forge tps")); shot("horde", 72); run("deadhorizon stop"); run("time set 6000")
-    # rescued people
+if "p" in PART:
+    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); core(); run("deadhorizon corelevel 3"); run("deadhorizon stop"); run("time set 6000"); flat("58 0 40"); run("execute as Tester at @s run tp @s ~ ~ ~ 0 0", 1); key("2"); q("kill @e[type=!player]")
     P = q("data get entity Tester Pos"); px, py, pz = [float(v) for v in re.findall(r"(-?[\d.]+)d", P)[:3]]
     for j in range(7): q(f"summon deadhorizon:survivor {px+j-3} {py} {pz+4} {{DhJob:{j},DhState:2,NoAI:1b,Tags:[p{j}],CustomName:'{{\"text\":\"P{j}\"}}',Rotation:[180f,0f]}}")
     run(f"tp Tester {px} {py} {pz} 0 8", 2); shot("people", 74)

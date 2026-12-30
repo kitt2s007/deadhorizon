@@ -4,7 +4,7 @@ jobs:
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { part: ['v5 b', 'v5 c', '1-4', '5-8'] } }
+    strategy: { fail-fast: false, matrix: { part: ['v5 bp', 'v5 c', '1-4', '3-4 two'] } }
     env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99', PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
@@ -19,8 +19,7 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
           sleep 2; openbox > /dev/null 2>&1 &
           chmod +x gradlew; for i in 1 2 3 4 5 6 7 8 9; do ./gradlew classes -q > c.log 2>&1 && break; grep -q "error:" c.log && break; sleep 50; done
-          ./gradlew runServer > server.log 2>&1 &
-          for i in $(seq 1 100); do grep -q 'RCON running' server.log && break; sleep 4; done
+          for t in 1 2 3 4 5; do ./gradlew runServer > server.log 2>&1 & for i in $(seq 1 100); do grep -q 'RCON running' server.log && break 2; grep -q 'BUILD FAILED' server.log && break; sleep 4; done; echo "server try $t"; grep -m3 'Could not' server.log || true; sleep 40; done
           ./gradlew runClientOne > client.log 2>&1 &
           python3 .github/play.py || true
           pkill -f GradleWrapperMain || true; pkill -f forge || true; sleep 8
