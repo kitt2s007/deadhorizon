@@ -76,10 +76,11 @@ if "a" in PART:
         if nm == "gunbench": sh("xdotool mousemove 560 158 click 1"); time.sleep(1); shot("ui_upgrade", 72); key("Escape")
         key("Escape"); time.sleep(.4); sh("xdotool mousemove 640 360")
     q("setblock 0 202 2 air"); key("k"); time.sleep(1.5); shot("ui_recipes", 72); key("Escape"); key("Escape"); shot("ui_menu", 65); key("Escape"); key("o"); time.sleep(1); shot("ui_options", 68); key("Escape")
-if "2" in PART:
-    subprocess.Popen("./gradlew runClientTwo > client2.log 2>&1", shell=True); print("buddy", joined("Buddy")); time.sleep(15); run("effect give Buddy resistance 99999 4 true")
 if "b" in PART and "p" not in PART:
-    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("time set 6000"); core(); "2" in PART and run("tp Buddy Tester"); st = run("deadhorizon status"); 
+    run("gamemode survival Tester"); run("effect give Tester resistance 99999 4 true"); run("effect give Tester saturation 99999 1 true"); run("time set 6000"); core()
+    if "2" in PART:
+        subprocess.Popen("./gradlew runClientTwo > client2.log 2>&1", shell=True); print("buddy", joined("Buddy")); time.sleep(15); run("effect give Buddy resistance 99999 4 true"); run("tp Buddy Tester")
+    st = run("deadhorizon status"); 
     if "core level" not in st or "state" not in st: print("??")
     run("deadhorizon corelevel 3"); shot("core_placed", 60, "820x")
     run("gamerule doDaylightCycle true"); run("time set 12990"); time.sleep(3); st = run("deadhorizon status"); ok_("night starts", "round 1" in st, st)
@@ -93,7 +94,7 @@ if "b" in PART and "p" not in PART:
         if s_ == "CLEANUP":
             if r_ == 5 and "b5" not in shots_: shots_.add("b5"); q("execute as Tester at @s run tp @s ~ ~ ~ facing entity @e[type=!player,type=!item,nbt={DhElite:1b},limit=1]"); time.sleep(1); shot("leader", 70); print(q("data get entity @e[nbt={DhElite:1b},limit=1] Health"))
             q("kill @e[type=!player,type=!item]")
-        if s_ == "IDLE": lastr = max(shots_ and [7 if "dawn" in shots_ else 0]); break
+        if s_ == "IDLE": lastr = 7 if "dawn" in shots_ else 0; break
         if r_ >= 7 and "dawn" not in shots_: shots_.add("dawn"); time.sleep(12); run("time set 22950"); time.sleep(4); shot("dawn", 72); print(q("execute if entity @e[type=item]"))
         time.sleep(1)
     st = run("deadhorizon status"); ok_("rounds until dawn", lastr >= 7 and "IDLE" in st, f"rounds {lastr} peak alive {peak} {st}")
