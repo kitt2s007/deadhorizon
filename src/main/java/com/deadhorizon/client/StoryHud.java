@@ -195,8 +195,12 @@ public final class StoryHud {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         Net.Tale t = ClientState.tale;
-        if (p == null || t == null || t.mode() != 2) return;
+        if (p == null) return;
         Font f = mc.font;
+        if (t == null || t.mode() != 2) { // names of places also show outside the story
+            if (title != null && titleAge < 95) headline(g, f, width, height, partial);
+            return;
+        }
         if (!locked() && !mc.options.hideGui && !mc.options.renderDebug) goal(g, f, p, t, width, height);
         float dark = Mth.lerp(partial, blackOld, black);
         if (dark > 0.01F) g.fill(0, 0, width, height, (int) (dark * 255) << 24);
