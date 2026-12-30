@@ -18,7 +18,7 @@ def core():
     flat(); key("1"); hold("deadhorizon:core"); click(3); time.sleep(1); print("core here", q("execute at Tester run fill ~-4 ~-1 ~-4 ~4 ~2 ~4 deadhorizon:core replace deadhorizon:core"))
 sh("xdotool mousemove 640 360")
 if "a" in PART:
-    run("gamemode survival Tester"); arena(); run("effect give Tester resistance 99999 1 true"); run("effect give Tester saturation 99999 1 true"); run("clear Tester")
+    run("effect give Tester resistance 99999 4 true"); arena(); run("gamemode survival Tester"); run("effect clear Tester"); run("effect give Tester resistance 99999 1 true"); run("effect give Tester saturation 99999 1 true"); run("clear Tester")
     key("1")
     for g, ammo in [("p9_ranger", 15), ("p9_ranger", 15), ("r44_judge", 6), ("nail_gun", 32), ("sawed_off", 2), ("twin_wasp", 64), ("acid_gun", 12), ("disc_gun", 6), ("cryo_gun", 150), ("laser_rifle", 180), ("void_rail", 6)]:
         clear(); run("tp Tester 0.5 201 0.5 0 3", .3)

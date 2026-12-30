@@ -300,10 +300,7 @@ public class HordeZombie extends Monster {
 
     private void ceiling(ServerLevel level) {
         LivingEntity t = getTarget();
-        if (mode() == 0) {
-            if (t != null && onGround() && cooldown <= 0 && tickCount % 10 == 0 && distanceTo(t) < 18 && distanceTo(t) > 3) hang(level);
-            return;
-        }
+        if (mode() == 0) return;
         fallDistance = 0;
         getNavigation().stop();
         BlockPos up = BlockPos.containing(getX(), getY() + getBbHeight() + 0.4, getZ());
@@ -617,6 +614,9 @@ public class HordeZombie extends Monster {
         if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
         double d = distanceTo(target);
         switch (act()) {
+            case CRAWLER -> {
+                if (mode() != 0 || !onGround() || d > 18 || d < 3 || !hang((ServerLevel) level())) cooldown = 6;
+            }
             case THIEF -> {
                 if (armed() && d < 26) begin(16, 26);
                 else cooldown = 20;
@@ -1104,7 +1104,7 @@ public class HordeZombie extends Monster {
 
     @Override
     public boolean isPushable() {
-        return !kind.giant() && super.isPushable();
+        return !kind.giant() && !(kind == ZombieType.MIMIC && asleep()) && super.isPushable();
     }
 
     @Override
