@@ -1,5 +1,7 @@
 ok = joined("Tester"); print("joined", ok); time.sleep(20)
 shot("mode")
+if os.environ.get("PART","").startswith("v6"):
+    PART = os.environ["PART"][3:]; exec(open(".github/v6.py").read()); raise SystemExit
 if os.environ.get("PART","").startswith("v5"):
     PART = os.environ["PART"][3:]; exec(open(".github/v5.py").read()); raise SystemExit
 sh("xdotool mousemove 640 372 click 1"); time.sleep(3); shot("mode2")

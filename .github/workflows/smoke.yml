@@ -4,10 +4,11 @@ jobs:
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { part: ['3-4 two', '1-4'] } }
+    strategy: { fail-fast: false, matrix: { part: ['v6 z', 'v6 g', 'v6 r', 'v6 n', 'v6 old'] } }
     env: { DH_TEST: 'true', LIBGL_ALWAYS_SOFTWARE: '1', DISPLAY: ':99', PART: '${{ matrix.part }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17', cache: gradle }
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool imagemagick openbox libgl1-mesa-dri libglx-mesa0 libopenal1 > /dev/null
@@ -18,10 +19,20 @@ jobs:
           for d in runOne runTwo; do printf 'version:3465\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\nlang:vi_vn\nguiScale:2\nmaxFps:30\nrenderDistance:8\nsimulationDistance:6\npauseOnLostFocus:false\ngraphicsMode:1\nbobView:false\nfov:0.0\nenableVsync:false\nsoundCategory_master:0.0\n' > $d/options.txt; done
           Xvfb :99 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
           sleep 2; openbox > /dev/null 2>&1 &
+          case "$PART" in *old*) cp -r src /tmp/new; rm -rf src; git archive d8fd700 src | tar x; export PART='v6 old1'; grep '^version=' src/main/resources/META-INF/mods.toml;; esac
           chmod +x gradlew; for i in 1 2 3 4 5 6 7 8 9; do ./gradlew classes $([ $i -lt 3 ] && echo --offline) -q > c.log 2>&1 && break; grep -q "error:" c.log && break; sleep 50; done
           for t in 1 2 3 4 5; do ./gradlew runServer $([ $t -lt 3 ] && echo --offline) > server.log 2>&1 & for i in $(seq 1 100); do grep -q 'RCON running' server.log && break 2; grep -q 'BUILD FAILED' server.log && break; sleep 4; done; echo "server try $t"; grep -m3 'Could not' server.log || true; sleep 40; done
           ./gradlew runClientOne --offline > client.log 2>&1 &
           python3 .github/play.py || true
+          if [ "$PART" = 'v6 old1' ]; then
+            python3 -c "exec(open('.github/play.py').read().split('def run')[0]); send(2,'save-all flush'); time.sleep(4); send(2,'stop')" || true
+            sleep 25; pkill -f forge || true; pkill -f GradleWrapperMain || true; sleep 8; cp server.log server_old.log
+            rm -rf src; cp -r /tmp/new src; grep '^version=' src/main/resources/META-INF/mods.toml; export PART='v6 old2'
+            ./gradlew classes --offline -q || ./gradlew classes -q
+            ./gradlew runServer --offline > server.log 2>&1 & for i in $(seq 1 100); do grep -q 'RCON running' server.log && break; sleep 4; done
+            ./gradlew runClientOne --offline > client.log 2>&1 &
+            python3 .github/play.py || true
+          fi
           pkill -f GradleWrapperMain || true; pkill -f forge || true; sleep 8
           mkdir -p runOne/saves; [ -d /tmp/w ] && cp -r /tmp/w runOne/saves/world || true
           true
