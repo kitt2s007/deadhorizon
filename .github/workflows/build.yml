@@ -7,6 +7,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17', cache: gradle }
-      - run: chmod +x gradlew && ./gradlew build --stacktrace
+      - run: chmod +x gradlew && for i in 1 2 3 4 5 6 7 8 9; do ./gradlew build --refresh-dependencies > b.log 2>&1 && break; if grep -q "error:" b.log; then break; fi; echo "download failed, try $i"; sleep 50; done; tail -80 b.log; ls build/libs/*.jar
       - uses: actions/upload-artifact@v4
         with: { name: deadhorizon-jar, path: build/libs/*.jar }
