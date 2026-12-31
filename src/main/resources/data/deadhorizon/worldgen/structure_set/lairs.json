@@ -1,0 +1,35 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:blood_hospital",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:steel_fort",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:ice_tower",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:hell_factory",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:hive",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 26,
+  "separation": 15,
+  "salt": 91847263,
+  "min_distance": 420,
+  "exclusion_zone": {
+   "other_set": "deadhorizon:giant",
+   "chunk_count": 6
+  }
+ }
+}

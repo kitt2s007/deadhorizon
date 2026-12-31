@@ -175,7 +175,7 @@ public final class Lairs {
 
     private static void way(ServerPlayer p, int x, int z, int k) {
         double dx = x - p.getX(), dz = z - p.getZ();
-        p.sendSystemMessage(Component.translatable("msg.deadhorizon.note", Component.translatable("poi.deadhorizon." + ID[k]), (int) Math.hypot(dx, dz), Component.translatable("dir.deadhorizon." + WaveManager.compass(Math.atan2(dz, dx)))).withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Component.translatable("msg.deadhorizon.lair_way", Component.translatable("poi.deadhorizon." + ID[k]), (int) Math.hypot(dx, dz), Component.translatable("dir.deadhorizon." + WaveManager.compass(Math.atan2(dz, dx)))).withStyle(ChatFormatting.GOLD));
     }
 
     public static class LairMap extends Item {
@@ -630,6 +630,7 @@ public final class Lairs {
         FIGHTS.clear();
         STRIKES.clear();
         MapTable.USED.clear();
+        Forge.ASKED.clear();
     }
 
     // ---------------------------------------------------------------- two guns become one
@@ -637,6 +638,15 @@ public final class Lairs {
     public static class Forge extends Block {
         public Forge(Properties p) {
             super(p);
+        }
+
+        private static final Map<UUID, Long> ASKED = new HashMap<>();
+
+        /** The first click only says what it takes, the second within six seconds does it. */
+        private static boolean sure(ServerPlayer p, ItemStack gun) {
+            long now = p.level().getGameTime(), was = ASKED.getOrDefault(p.getUUID(), -999L);
+            ASKED.put(p.getUUID(), now - was < 120 ? -999L : now);
+            return now - was < 120 && now - was > 4;
         }
 
         public static int blood(int next) {
@@ -657,7 +667,7 @@ public final class Lairs {
                         && (other < 0 || Arms.power(sp.getInventory().items.get(i)) < Arms.power(sp.getInventory().items.get(other)))) other = i; // the weakest one goes in
                 List<Cost> cost = Cost.of(DeadHorizon.CRYSTAL.get(), blood(next));
                 if (other < 0) no = Component.translatable("msg.deadhorizon.fuse_two", gun.getItem().getDescription());
-                else if (!sp.isCrouching()) no = Component.translatable("msg.deadhorizon.fuse_sure", sp.getInventory().items.get(other).getHoverName(), blood(next), next);
+                else if (!sure(sp, gun)) no = Component.translatable("msg.deadhorizon.fuse_sure", sp.getInventory().items.get(other).getHoverName(), blood(next), next);
                 else if (!Cost.pay(sp, cost)) no = Component.translatable("msg.deadhorizon.need", Cost.text(cost));
             }
             if (no != null) {

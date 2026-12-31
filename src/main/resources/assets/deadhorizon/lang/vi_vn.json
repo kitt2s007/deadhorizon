@@ -1520,7 +1520,7 @@
  "block.deadhorizon.map_table": "Bàn Bản Đồ",
  "item.deadhorizon.fusion_forge": "Lò Ghép Súng",
  "tip.deadhorizon.fusion_forge.info": "Ghép 2 súng giống nhau để lên cấp 11 tới 15",
- "tip.deadhorizon.fusion_forge.use": "Cầm súng cấp 10, Shift + chuột phải",
+ "tip.deadhorizon.fusion_forge.use": "Cầm súng cấp 10, chuột phải 2 lần",
  "tip.deadhorizon.fusion_forge.from": "Bàn Phế Liệu (Lõi cấp 9)",
  "block.deadhorizon.fusion_forge": "Lò Ghép Súng",
  "block.deadhorizon.lair_altar": "Trái Tim Hang Ổ",
@@ -1551,7 +1551,7 @@
  "msg.deadhorizon.fuse_low": "Nâng súng lên cấp %s ở Bàn Súng trước đã",
  "msg.deadhorizon.fuse_max": "Súng này đã cao nhất rồi",
  "msg.deadhorizon.fuse_two": "Cần thêm một khẩu %s nữa trong túi",
- "msg.deadhorizon.fuse_sure": "Sẽ mất %s và %s Huyết Tinh để lên cấp %s. Giữ Shift + chuột phải để ghép.",
+ "msg.deadhorizon.fuse_sure": "Sẽ mất %s và %s Huyết Tinh để lên cấp %s. Bấm lần nữa để ghép.",
  "trial.deadhorizon.9": "Hạ 3 siêu Boss từ Bàn Bản Đồ",
  "trial.deadhorizon.10": "Hạ Mẹ Của Bầy ở Tổ Bầy",
  "sign.deadhorizon.lair0.0": "Bật đủ 3",
@@ -1569,5 +1569,6 @@
  "sign.deadhorizon.lair3.0": "Mở 3 van.",
  "sign.deadhorizon.lair3.1": "Dọn sạch quái",
  "sign.deadhorizon.lair3.2": "quanh van",
- "sign.deadhorizon.lair3.3": "trước đã"
+ "sign.deadhorizon.lair3.3": "trước đã",
+ "msg.deadhorizon.lair_way": "%s: cách đây %s block về hướng %s"
 }

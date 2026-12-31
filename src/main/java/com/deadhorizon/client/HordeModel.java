@@ -85,7 +85,7 @@ public class HordeModel extends HierarchicalModel<HordeZombie> {
         if (k == ZombieType.ICE_QUEEN) for (int s = -1; s < 2; s += 2) for (int i = 0; i < 4; i++) chestCubes.texOffs(0, 44).addBox(s * (4 + i * 3) - 0.8F, -13 - i * 2.4F, 1.5F + i * 0.8F, 1.6F, 11 + i, 1.6F).texOffs(0, 44).addBox(s * (4 + i * 3) - 0.4F, -16 - i * 2.4F, 1.9F + i * 0.8F, 0.8F, 4, 0.8F);
         if (k == ZombieType.FURNACE) {
             chestCubes.texOffs(0, 44).addBox(-5, -7.5F, -5.5F, 10, 8, 2);
-            for (int s = -1; s < 2; s += 2) chestCubes.texOffs(0, 44).addBox(s * 5 - 2, -21, 3, 4, 15, 4).texOffs(0, 44).addBox(s * 5 - 2.6F, -22, 2.4F, 5.2F, 2, 5.2F).texOffs(0, 44).addBox(s * 9 - 3, -13, -3, 6, 5, 6, new CubeDeformation(0.8F));
+            for (int s = -1; s < 2; s += 2) chestCubes.texOffs(14, 42).addBox(s * 5 - 2, -21, 3, 4, 15, 4).texOffs(12, 46).addBox(s * 5 - 2.6F, -22, 2.4F, 5.2F, 2, 5.2F).texOffs(12, 46).addBox(s * 9 - 3, -13, -3, 6, 5, 6, new CubeDeformation(0.8F));
         }
         if (k == ZombieType.SWARM_MOTHER) {
             chestCubes.texOffs(0, 44).addBox(-5, -10, 3, 10, 7, 7, new CubeDeformation(2.4F)).texOffs(0, 44).addBox(-3.5F, -2, 4, 7, 6, 6, new CubeDeformation(2F));

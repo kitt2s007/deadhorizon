@@ -1520,7 +1520,7 @@
  "block.deadhorizon.map_table": "Map Table",
  "item.deadhorizon.fusion_forge": "Fusion Forge",
  "tip.deadhorizon.fusion_forge.info": "Joins two guns of one kind, up to level 15",
- "tip.deadhorizon.fusion_forge.use": "Hold a level 10 gun, sneak and right click",
+ "tip.deadhorizon.fusion_forge.use": "Hold a level 10 gun, right click twice",
  "tip.deadhorizon.fusion_forge.from": "Scrap bench (core 9)",
  "block.deadhorizon.fusion_forge": "Fusion Forge",
  "block.deadhorizon.lair_altar": "Heart of the Lair",
@@ -1551,7 +1551,7 @@
  "msg.deadhorizon.fuse_low": "Bring it to level %s at the gun bench first",
  "msg.deadhorizon.fuse_max": "This gun cannot get any better",
  "msg.deadhorizon.fuse_two": "Needs another %s in the bag",
- "msg.deadhorizon.fuse_sure": "Uses up %s and %s blood crystals for level %s. Sneak and right click to do it.",
+ "msg.deadhorizon.fuse_sure": "Uses up %s and %s blood crystals for level %s. Click again to do it.",
  "trial.deadhorizon.9": "Beat 3 lords from the map table",
  "trial.deadhorizon.10": "Beat the Mother of the Swarm",
  "sign.deadhorizon.lair0.0": "Turn on all",
@@ -1569,5 +1569,6 @@
  "sign.deadhorizon.lair3.0": "Open 3 valves.",
  "sign.deadhorizon.lair3.1": "Clear the area",
  "sign.deadhorizon.lair3.2": "around each",
- "sign.deadhorizon.lair3.3": "one first"
+ "sign.deadhorizon.lair3.3": "one first",
+ "msg.deadhorizon.lair_way": "%s: %s blocks away to the %s"
 }

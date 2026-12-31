@@ -6,7 +6,7 @@ run("tp Tester 0.5 202 -1.5 0 2", 2); shot("lords", 84); clear(); time.sleep(1)
 r = run("execute as Tester run deadhorizon lair find"); print(r); ok_("all five can be found", r.count("none") == 0, r)
 # the table
 q("setblock 0 201 3 deadhorizon:map_table"); hold("air"); run("tp Tester 0.5 201 0.5 0 28", .8); click(3); time.sleep(1.2); shot("map_table", 84); mouse(320 - 170 + 308, 180 - 116 + 47); time.sleep(1.5); r2 = q("data get entity Tester Inventory"); ok_("map drawn", "map_blood" in r2, r2[-200:]); key("Escape"); shot("map_way", 70); q("setblock 0 201 3 air")
-q("item replace entity Tester weapon.mainhand with deadhorizon:gl6_thumper{Level:10,Rarity:2}"); q("give Tester deadhorizon:gl6_thumper{Rarity:3}"); q("give Tester deadhorizon:blood_crystal 64"); q("setblock 0 201 3 deadhorizon:fusion_forge"); run("tp Tester 0.5 201 0.5 0 28", .8); click(3); time.sleep(.6); sh("xdotool keydown shift"); time.sleep(.4); click(3); sh("xdotool keyup shift"); time.sleep(.6); r3 = q("data get entity Tester SelectedItem.tag"); ok_("fused to 11", "Level: 11" in r3, r3); shot("fusion", 70); q("setblock 0 201 3 air")
+q("item replace entity Tester weapon.mainhand with deadhorizon:gl6_thumper{Level:10,Rarity:2}"); q("give Tester deadhorizon:gl6_thumper{Rarity:3}"); q("give Tester deadhorizon:blood_crystal 64"); q("setblock 0 201 3 deadhorizon:fusion_forge"); run("tp Tester 0.5 201 0.5 0 28", .8); click(3); time.sleep(1.2); click(3); time.sleep(.8); r3 = q("data get entity Tester SelectedItem.tag"); ok_("fused to 11", "Level: 11" in r3, r3); shot("fusion", 70); q("setblock 0 201 3 air")
 places = re.findall(r"(\w+) (-?\d+) (-?\d+) in", r)
 for i, (n, x, z) in enumerate(places):
     x, z = int(x), int(z)
