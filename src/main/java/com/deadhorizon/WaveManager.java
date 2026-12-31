@@ -147,7 +147,7 @@ public final class WaveManager {
     static int roundSize(WorldData d, int night, int round, int players) {
         double n = (3 + Math.min(31, night * 2.2)) * (1 + 0.18 * (round - 1)) * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, players) - 1));
         n *= crowd(d, night);
-        return (int) Math.round(Math.min(150, round == BOSS_ROUND ? n * 0.7 : n));
+        return (int) Math.round(Math.min(110, round == BOSS_ROUND ? n * 0.7 : n));
     }
 
     // ---------------------------------------------------------------- main loop, overworld only
@@ -309,6 +309,7 @@ public final class WaveManager {
         WorldData d = WorldData.get(level);
         if (d.state != State.WARNING) return;
         d.endless = true;
+        d.tonight = 0;
         d.round = 1;
         d.timer = 400;
         d.nightNo = night;
@@ -474,6 +475,10 @@ public final class WaveManager {
 
     public static void onWaveKill(ServerLevel level, HordeZombie z) {
         if (alive > 0) alive--;
+        WorldData d = WorldData.get(level);
+        if (!d.endless) return;
+        d.tonight++;
+        CoreLife.slain(level, d);
     }
 
     private static void finish(ServerLevel level, WorldData d, boolean won) {

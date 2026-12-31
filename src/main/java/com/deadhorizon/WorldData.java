@@ -101,6 +101,8 @@ public class WorldData extends SavedData {
     // ---- 7.0
     /** Sewn bodies killed since the core asked for it. */
     public int sewn;
+    /** Zombies killed tonight, and the most in any night. */
+    public int tonight, bestNight;
     /** The night from which this world gets fuller, so that old worlds are not run over at once. */
     public int ramp;
     public int omenDay;
@@ -241,6 +243,8 @@ public class WorldData extends SavedData {
         d.sewn = t.getInt("Sewn");
         d.ramp = t.contains("Ramp") ? t.getInt("Ramp") : -1; // -1: this world comes from an older version
         d.omenDay = t.getInt("OmenDay");
+        d.tonight = t.getInt("Tonight");
+        d.bestNight = t.getInt("BestNight");
         d.radioDay = t.getInt("RadioDay");
         d.radioTimer = t.getInt("RadioTimer");
         for (Tag x : t.getList("Bots", Tag.TAG_STRING)) d.bots.add(UUID.fromString(x.getAsString()));
@@ -329,6 +333,8 @@ public class WorldData extends SavedData {
         t.putInt("Sewn", sewn);
         t.putInt("Ramp", ramp);
         t.putInt("OmenDay", omenDay);
+        t.putInt("Tonight", tonight);
+        t.putInt("BestNight", bestNight);
         t.putInt("RadioDay", radioDay);
         t.putInt("RadioTimer", radioTimer);
         ListTag robots = new ListTag();

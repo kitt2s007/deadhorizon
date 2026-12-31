@@ -29,13 +29,22 @@ public final class CoreLife {
             case 3 -> d.trialLeader;
             case 4 -> Cost.have(p, DeadHorizon.GENE_CORE.get()) > 0;
             case 5 -> deep(p, d);
-            case 6 -> d.trialRounds >= 8;
+            case 6 -> d.bestNight >= KILLS[0];
             case 7 -> d.sewn >= SEWN;
-            default -> d.trialRounds >= 10;
+            default -> d.bestNight >= KILLS[1];
         };
     }
 
     public static final int SEWN = 15;
+    /** Zombies in a single night, for level 6 and 8. */
+    public static final int[] KILLS = {120, 250};
+
+    static void slain(ServerLevel level, WorldData d) {
+        if (d.tonight <= d.bestNight) return;
+        d.bestNight = d.tonight;
+        d.setDirty();
+        if (d.coreLevel == 5 && d.bestNight == KILLS[0] || d.coreLevel == 7 && d.bestNight == KILLS[1]) done(level, d);
+    }
 
     static void sewnKill(ServerLevel level) {
         WorldData d = WorldData.get(level);
@@ -65,7 +74,7 @@ public final class CoreLife {
 
     static void survived(ServerLevel level, WorldData d, int rounds) {
         if (rounds <= d.trialRounds) return;
-        int need = d.coreLevel == 1 ? 3 : d.coreLevel == 5 ? 8 : d.coreLevel == 7 ? 10 : 999;
+        int need = d.coreLevel == 1 ? 3 : 999;
         boolean news = d.trialRounds < need && rounds >= need;
         d.trialRounds = rounds;
         d.setDirty();

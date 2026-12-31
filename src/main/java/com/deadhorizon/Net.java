@@ -397,7 +397,7 @@ public final class Net {
     }
 
     /** What the core has learned and what has been done for its next level. */
-    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks, int frost, int ammo, int sewn, int omen) {
+    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks, int frost, int ammo, int sewn, int omen, int kills) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(rounds);
             b.writeBoolean(leader);
@@ -410,10 +410,11 @@ public final class Net {
             b.writeVarInt(ammo);
             b.writeVarInt(sewn);
             b.writeVarInt(omen);
+            b.writeVarInt(kills);
         }
 
         static CoreInfo read(FriendlyByteBuf b) {
-            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
 
         public int power(int i) {
@@ -423,7 +424,7 @@ public final class Net {
 
     static void sendCore(ServerPlayer p) {
         WorldData d = WorldData.get(p.serverLevel());
-        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d)));
+        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d), d.bestNight));
     }
 
     /** The sheet of somebody who came over the radio. Kind 0 may they stay, 1 what shall they do, 2 look for this? */

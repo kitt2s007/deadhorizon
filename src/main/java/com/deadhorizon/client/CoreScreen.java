@@ -78,13 +78,13 @@ public class CoreScreen extends Screen {
                     case 3 -> c6.leader();
                     case 4 -> Cost.have(minecraft.player, DeadHorizon.GENE_CORE.get()) > 0;
                     case 5 -> c6.deep();
-                    case 6 -> c6.rounds() >= 8;
+                    case 6 -> c6.kills() >= 120;
                     case 7 -> c6.sewn() >= 15;
-                    default -> c6.rounds() >= 10;
+                    default -> c6.kills() >= 250;
                 };
                 ok &= done;
                 int ty = y + 171;
-                for (var line : font.split(Component.literal(done ? "\u2714 " : "\u2718 ").append(Component.translatable("trial.deadhorizon." + to)).append(done || c6 == null ? "" : to == 7 ? " (" + c6.sewn() + "/15)" : to == 6 || to == 8 || to == 2 ? " (" + c6.rounds() + ")" : ""), 182)) {
+                for (var line : font.split(Component.literal(done ? "\u2714 " : "\u2718 ").append(Component.translatable("trial.deadhorizon." + to)).append(done || c6 == null ? "" : to == 7 ? " (" + c6.sewn() + "/15)" : to == 6 || to == 8 ? " (" + c6.kills() + ")" : to == 2 ? " (" + c6.rounds() + ")" : ""), 182)) {
                     g.pose().pushPose();
                     g.pose().translate(x + 16, ty, 0);
                     g.pose().scale(0.75F, 0.75F, 1F);
