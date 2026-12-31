@@ -72,10 +72,24 @@ public class ScrapBot extends PathfinderMob {
         entityData.define(ARM, 0);
         entityData.define(BROKEN, false);
         entityData.define(WORK, 0);
+        entityData.define(SECOND, false);
     }
 
     public int arm() {
         return entityData.get(ARM);
+    }
+
+    private static final EntityDataAccessor<Boolean> SECOND = SynchedEntityData.defineId(ScrapBot.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean second() {
+        return entityData.get(SECOND);
+    }
+
+    private void improve() {
+        entityData.set(SECOND, true);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(arm() == SHIELD ? 600 : 320);
+        setHealth(getMaxHealth());
+        label();
     }
 
     public boolean broken() {
@@ -111,6 +125,13 @@ public class ScrapBot extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!(p instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         ItemStack held = p.getItemInHand(hand);
+        if (held.is(DeadHorizon.ROBOT_UPGRADE.get()) && !second() && !broken()) {
+            held.shrink(1);
+            improve();
+            playSound(ModSounds.get("core.level"), 0.8F, 1.3F);
+            Net.burst((ServerLevel) level(), position().add(0, 1, 0), 3, 0x7CF0D8, 2F);
+            return InteractionResult.CONSUME;
+        }
         if (held.is(DeadHorizon.SCRAP.get()) || broken()) {
             int price = broken() ? 16 : 4;
             if (!broken() && getHealth() >= getMaxHealth()) return InteractionResult.CONSUME;
@@ -130,6 +151,7 @@ public class ScrapBot extends PathfinderMob {
         if (p.isShiftKeyDown()) {
             ItemStack s = new ItemStack(DeadHorizon.ROBOTS.get(arm()).get());
             s.getOrCreateTag().putFloat("Life", getHealth());
+            if (second()) s.getTag().putBoolean("Second", true);
             if (!p.getInventory().add(s)) p.drop(s, false);
             gone();
             playSound(SoundEvents.ITEM_PICKUP, 0.8F, 0.8F);
@@ -186,7 +208,7 @@ public class ScrapBot extends PathfinderMob {
     }
 
     private float power(ServerLevel level) {
-        return 1 + 0.35F * (Math.max(WaveManager.campTier(WaveManager.day(level)), WaveManager.areaTier(level, blockPosition())) - 1);
+        return (second() ? 2 : 1) + 0.35F * (Math.max(WaveManager.campTier(WaveManager.day(level)), WaveManager.areaTier(level, blockPosition())) - 1);
     }
 
     private void fight(ServerLevel level) {
@@ -302,6 +324,7 @@ public class ScrapBot extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag t) {
         super.addAdditionalSaveData(t);
         t.putInt("DhArm", arm());
+        t.putBoolean("DhSecond", second());
         t.putBoolean("DhBroken", broken());
         if (owner != null) t.putUUID("DhOwner", owner);
         if (post != null) t.putLong("DhPost", post.asLong());
@@ -311,6 +334,7 @@ public class ScrapBot extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
         entityData.set(ARM, t.getInt("DhArm"));
+        entityData.set(SECOND, t.getBoolean("DhSecond"));
         entityData.set(BROKEN, t.getBoolean("DhBroken"));
         if (t.hasUUID("DhOwner")) owner = t.getUUID("DhOwner");
         post = t.contains("DhPost") ? BlockPos.of(t.getLong("DhPost")) : null;
@@ -340,6 +364,7 @@ public class ScrapBot extends PathfinderMob {
             b.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, p.getYRot() + 180F, 0F);
             b.build(arm, p.getUUID());
             ItemStack s = c.getItemInHand();
+            if (s.hasTag() && s.getTag().getBoolean("Second")) b.improve();
             if (s.hasTag() && s.getTag().contains("Life")) {
                 float life = s.getTag().getFloat("Life");
                 b.setHealth(Math.max(1F, life));
@@ -357,7 +382,7 @@ public class ScrapBot extends PathfinderMob {
 
         @Override
         public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> lines, TooltipFlag f) {
-            if (s.hasTag() && s.getTag().contains("Life")) lines.add(Component.translatable("tip.deadhorizon.bot_life", Math.round(s.getTag().getFloat("Life")), arm == SHIELD ? 300 : 160).withStyle(ChatFormatting.GREEN));
+            if (s.hasTag() && s.getTag().contains("Life")) lines.add(Component.translatable("tip.deadhorizon.bot_life", Math.round(s.getTag().getFloat("Life")), (arm == SHIELD ? 300 : 160) * (s.getTag().getBoolean("Second") ? 2 : 1)).withStyle(ChatFormatting.GREEN));
         }
     }
 }

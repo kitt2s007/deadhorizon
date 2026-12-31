@@ -35,7 +35,32 @@ public enum GunType {
     CRYO("cryo_gun", 3, 4, 1, 600, 150, 3.0F, 12, 9, 5F, 9, 1F, () -> DeadHorizon.CRYO_CELL.get()),
     LASER("laser_rifle", 4, 7, 1, 600, 180, 3.2F, 90, 12, 0.1F, 2, 1.5F, () -> DeadHorizon.BATTERY.get()),
     /** Only the king of the deep carries one. */
-    ABYSS("abyss_cannon", 4, 260, 1, 40, 4, 3.6F, 90, 30, 0.1F, 0, 1F, () -> DeadHorizon.ABYSS_SHARD.get());
+    ABYSS("abyss_cannon", 4, 260, 1, 40, 4, 3.6F, 90, 30, 0.1F, 0, 1F, () -> DeadHorizon.ABYSS_SHARD.get()),
+    // ---- 7.0
+    /** Three nails side by side. */
+    TRIDENT("trident_gun", 3, 13, 3, 95, 9, 2.4F, 45, 16, 0F, 1, 2F, () -> DeadHorizon.NAILS.get()),
+    DRAGON("dragon_shotgun", 4, 6, 9, 110, 8, 3.0F, 17, 30, 7F, 1, 1.5F, () -> DeadHorizon.AMMO_12GA.get()),
+    MBOW("auto_bow", 4, 32, 1, 150, 12, 2.4F, 65, 2, 0.3F, 1, 2.2F, () -> DeadHorizon.STEEL_BOLT.get()),
+    STORM("storm_twins", 4, 8, 1, 1500, 90, 2.8F, 32, 26, 3.0F, 0, 2F, () -> DeadHorizon.AMMO_9MM.get()),
+    MAGNET("magnet_gun", 4, 24, 1, 60, 6, 2.8F, 55, 14, 0.2F, 0, 1.5F, () -> DeadHorizon.BATTERY.get()),
+    BLOODMG("blood_mg", 4, 12, 1, 700, 120, 4.6F, 70, 34, 1.9F, 1, 2F, () -> DeadHorizon.AMMO_762.get()),
+    THUNDER("thunder_gun", 4, 58, 1, 100, 10, 3.0F, 45, 32, 0.4F, 0, 1.5F, () -> DeadHorizon.BATTERY.get()),
+    REAPER("death_sniper", 4, 165, 1, 42, 5, 3.6F, 190, 38, 0.02F, 4, 2.6F, () -> DeadHorizon.AMMO_50.get()),
+    SWARM("swarm_gun", 4, 34, 1, 260, 40, 3.2F, 60, 18, 0F, 0, 1F, () -> DeadHorizon.BATTERY.get()),
+    DOOM("doom_cannon", 4, 460, 1, 26, 3, 4.2F, 100, 45, 0.1F, 0, 1F, () -> DeadHorizon.ABYSS_SHARD.get());
+
+    /** The core level whose bench can build it. */
+    public int core() {
+        return switch (this) {
+            case STORM -> 5;
+            case MAGNET -> 6;
+            case BLOODMG, THUNDER -> 7;
+            case REAPER -> 8;
+            case SWARM -> 9;
+            case DOOM -> 10;
+            default -> tier;
+        };
+    }
 
     /** Rounds used up by one pull of the trigger. */
     public int cost() {
@@ -50,11 +75,11 @@ public enum GunType {
     /** What you see when aiming: 0 iron sights, 1 red dot, 2 holographic, 3 marksman, 4 sniper, 5 thermal, 6 void, 7 launcher ladder. */
     public int sight() {
         return switch (this) {
-            case A5, K45, MG7, DISC -> 1;
-            case V9, BREAKER, ARC, N7, LASER, ABYSS -> 2;
-            case W14, BOLT -> 3;
+            case A5, K45, MG7, DISC, TRIDENT, BLOODMG -> 1;
+            case V9, BREAKER, ARC, N7, LASER, ABYSS, MAGNET, THUNDER, SWARM, DOOM, DRAGON -> 2;
+            case W14, BOLT, MBOW -> 3;
             case LR7 -> 4;
-            case B50 -> 5;
+            case B50, REAPER -> 5;
             case VOID -> 6;
             case GL6 -> 7;
             default -> 0;
@@ -112,7 +137,7 @@ public enum GunType {
 
     /** Rounds in one ammo item: a fuel can or a battery lasts for many shots. */
     public int perItem() {
-        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : this == ACID ? 4 : this == CRYO ? 75 : this == LASER ? 60 : this == ABYSS ? 2 : 1;
+        return this == SALAMANDER ? 75 : this == SOUL ? 100 : this == ARC ? 30 : this == VOID ? 3 : this == ACID ? 4 : this == CRYO ? 75 : this == LASER ? 60 : this == ABYSS ? 2 : this == MAGNET ? 4 : this == THUNDER ? 8 : this == SWARM ? 30 : 1;
     }
 
     public double ticksPerShot() {

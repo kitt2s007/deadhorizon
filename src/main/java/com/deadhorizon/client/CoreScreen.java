@@ -11,13 +11,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.Map;
 
 public class CoreScreen extends Screen {
     private static final int W = 330, H = 234;
     private Ui.FlatButton upgrade, repair;
-    private final Ui.FlatButton[] powers = new Ui.FlatButton[3];
+    private final Ui.FlatButton[] powers = new Ui.FlatButton[5];
 
     public CoreScreen() {
         super(Component.translatable("block.deadhorizon.core"));
@@ -29,9 +30,9 @@ public class CoreScreen extends Screen {
         upgrade = addRenderableWidget(new Ui.FlatButton(x + 10, y + H - 28, 150, 20, Component.translatable("gui.deadhorizon.upgrade"), Ui.GREEN, b -> Net.toServer(new Net.CoreAction(0))));
         addRenderableWidget(new Ui.FlatButton(x + 170, y + H - 28, 72, 20, Component.translatable("gui.deadhorizon.storage"), Ui.AMBER, b -> Net.toServer(new Net.CoreAction(2))));
         addRenderableWidget(new Ui.FlatButton(x + 248, y + H - 28, 72, 20, Component.translatable("gui.deadhorizon.map"), Ui.TEAL, b -> minecraft.setScreen(new MapScreen())));
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 5; i++) {
             final int n = i;
-            powers[i] = addRenderableWidget(new Ui.FlatButton(x + 174 + i * 48, y + 178, 46, 18, Component.empty(), new int[]{Ui.BLUE, Ui.AMBER, Ui.RED}[i], b -> Net.toServer(new Net.Key(40 + n))));
+            powers[i] = addRenderableWidget(new Ui.FlatButton(x + 174 + i * 29, y + 178, 27, 18, Component.empty(), new int[]{Ui.BLUE, Ui.AMBER, Ui.RED, Ui.TEAL, Ui.GREEN}[i], b -> Net.toServer(new Net.Key(n < 3 ? 40 + n : 43 + n))));
             powers[i].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("power.deadhorizon." + i).append("\n").append(Component.translatable("power.deadhorizon." + i + ".info"))));
         }
         repair = addRenderableWidget(new Ui.FlatButton(x + 60, y + 84, 100, 16, Component.translatable("gui.deadhorizon.repair"), Ui.BLUE, b -> Net.toServer(new Net.CoreAction(1))));
@@ -58,7 +59,7 @@ public class CoreScreen extends Screen {
             Ui.small(g, font, Component.translatable("gui.deadhorizon.power", s.power(), s.load()), x + 60, y + 75, 0.75F, power ? Ui.DIM : Ui.RED);
             // left: next level
             Ui.inset(g, x + 10, y + 109, 150, 92);
-            boolean ok = s.coreLevel() < 5;
+            boolean ok = s.coreLevel() < CoreBlock.MAX;
             Net.CoreInfo c6 = ClientState.core;
             if (ok) {
                 g.drawString(font, Component.translatable("gui.deadhorizon.to_level", s.coreLevel() + 1), x + 16, y + 114, Ui.AMBER);
@@ -76,11 +77,14 @@ public class CoreScreen extends Screen {
                     case 2 -> c6.rounds() >= 3;
                     case 3 -> c6.leader();
                     case 4 -> Cost.have(minecraft.player, DeadHorizon.GENE_CORE.get()) > 0;
-                    default -> c6.deep();
+                    case 5 -> c6.deep();
+                    case 6 -> c6.rounds() >= 8;
+                    case 7 -> c6.sewn() >= 15;
+                    default -> c6.rounds() >= 10;
                 };
                 ok &= done;
                 int ty = y + 171;
-                for (var line : font.split(Component.literal(done ? "\u2714 " : "\u2718 ").append(Component.translatable("trial.deadhorizon." + to)), 182)) {
+                for (var line : font.split(Component.literal(done ? "\u2714 " : "\u2718 ").append(Component.translatable("trial.deadhorizon." + to)).append(done || c6 == null ? "" : to == 7 ? " (" + c6.sewn() + "/15)" : to == 6 || to == 8 || to == 2 ? " (" + c6.rounds() + ")" : ""), 182)) {
                     g.pose().pushPose();
                     g.pose().translate(x + 16, ty, 0);
                     g.pose().scale(0.75F, 0.75F, 1F);
@@ -103,11 +107,7 @@ public class CoreScreen extends Screen {
             Ui.inset(g, x + 170, y + 152, 150, 49);
             Ui.small(g, font, Component.translatable(picks > 0 ? "gui.deadhorizon.core_pick" : "gui.deadhorizon.core_power", picks), x + 176, y + 157, 0.85F, picks > 0 ? Ui.AMBER : Ui.TEXT);
             Ui.small(g, font, Component.translatable("gui.deadhorizon.core_hint"), x + 176, y + 167, 0.7F, Ui.DIM);
-            for (int i = 0; i < 3; i++) {
-                int has = c6 == null ? 0 : i == 0 ? c6.shield() : i == 1 ? c6.bolt() : c6.heal();
-                powers[i].setMessage(Component.translatable("power.deadhorizon." + i + ".short").append(" " + has));
-                powers[i].active = picks > 0;
-            }
+            for (Ui.FlatButton b : powers) b.active = picks > 0;
             Ui.inset(g, x + 170, y + 63, 150, 84);
             g.drawString(font, Component.translatable("gui.deadhorizon.storage"), x + 176, y + 68, Ui.TEXT);
             for (int i = 0; i < 6; i++) { // bosses beaten so far
@@ -128,6 +128,11 @@ public class CoreScreen extends Screen {
             }
         }
         super.render(g, mx, my, partial);
+        if (s != null) for (int i = 0; i < 5; i++) {
+            Item[] look = {Items.SHIELD, Items.LIGHTNING_ROD, Items.GOLDEN_APPLE, Items.BLUE_ICE, DeadHorizon.AMMO_556.get()};
+            Ui.icon(g, new ItemStack(look[i]), x + 176 + i * 29, y + 181, 12);
+            g.drawString(font, String.valueOf(ClientState.core == null ? 0 : ClientState.core.power(i)), x + 191 + i * 29, y + 183, Ui.TEXT);
+        }
     }
 
     @Override

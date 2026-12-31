@@ -38,6 +38,19 @@ public final class Special {
         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, level.random.nextInt(4) == 0 ? 50 : 20, level.random.nextInt(4) == 0 ? 9 : 3, false, false));
     }
 
+    /** Everything that walks is dragged to one spot. */
+    static void pull(ServerLevel s, Vec3 at, double r, ServerPlayer p) {
+        Net.burst(s, at, 1, 0xB48CFF, 2F);
+        s.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 40, 1.5, 1.5, 1.5, 0.05);
+        for (LivingEntity e : s.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), x -> x.isAlive() && x instanceof Enemy)) {
+            if (e instanceof HordeZombie z && z.kind.giant()) continue;
+            Vec3 v = at.subtract(e.position());
+            e.setDeltaMovement(v.scale(e instanceof HordeZombie z && z.kind.heavy() ? 0.10 : 0.21).add(0, 0.22, 0));
+            e.hurtMarked = true;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 3, false, false));
+        }
+    }
+
     static void freeze(ServerLevel s, Vec3 from, Vec3 dir, double range, float damage, ServerPlayer owner) {
         for (int i = 0; i < 6; i++) s.sendParticles(ParticleTypes.SNOWFLAKE, from.x + dir.x * 0.9, from.y + dir.y * 0.9, from.z + dir.z * 0.9, 0, dir.x + (s.random.nextDouble() - 0.5) * 0.3, dir.y + (s.random.nextDouble() - 0.5) * 0.22, dir.z + (s.random.nextDouble() - 0.5) * 0.3, 0.7);
         Vec3 mid = from.add(dir.scale(range / 2));

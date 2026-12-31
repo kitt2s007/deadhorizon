@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -397,7 +397,7 @@ public final class Net {
     }
 
     /** What the core has learned and what has been done for its next level. */
-    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks) {
+    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks, int frost, int ammo, int sewn, int omen) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(rounds);
             b.writeBoolean(leader);
@@ -406,16 +406,24 @@ public final class Net {
             b.writeVarInt(bolt);
             b.writeVarInt(heal);
             b.writeVarInt(picks);
+            b.writeVarInt(frost);
+            b.writeVarInt(ammo);
+            b.writeVarInt(sewn);
+            b.writeVarInt(omen);
         }
 
         static CoreInfo read(FriendlyByteBuf b) {
-            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+        }
+
+        public int power(int i) {
+            return i == 0 ? shield : i == 1 ? bolt : i == 2 ? heal : i == 3 ? frost : ammo;
         }
     }
 
     static void sendCore(ServerPlayer p) {
         WorldData d = WorldData.get(p.serverLevel());
-        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d)));
+        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d)));
     }
 
     /** The sheet of somebody who came over the radio. Kind 0 may they stay, 1 what shall they do, 2 look for this? */
@@ -430,6 +438,18 @@ public final class Net {
 
         static Person read(FriendlyByteBuf b) {
             return new Person(b.readVarInt(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readItem());
+        }
+    }
+
+    /** The blood table: puts one more level on what is in the hand, or takes it off into a book. */
+    public record Bind(String id, boolean off) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(id);
+            b.writeBoolean(off);
+        }
+
+        static Bind read(FriendlyByteBuf b) {
+            return new Bind(b.readUtf(100), b.readBoolean());
         }
     }
 
@@ -457,6 +477,8 @@ public final class Net {
         else if (id == 20) Arms.upgrade(p);
         else if (id >= 100 && id < 100 + Blueprints.IDS.length) Blueprints.choose(p, id - 100);
         else if (id >= 40 && id <= 42) CoreLife.choose(p, id - 40);
+        else if (id == 46 || id == 47) CoreLife.choose(p, id - 43);
+        else if (id == 48) Sets.leap(p);
         else if (id >= 43 && id <= 45) Grinder.bet(p, id - 43);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
@@ -507,6 +529,7 @@ public final class Net {
         }), down);
         CHANNEL.registerMessage(23, CoreInfo.class, CoreInfo::write, CoreInfo::read, (m, c) -> client(c, () -> ClientState.core = m), down);
         CHANNEL.registerMessage(24, Person.class, Person::write, Person::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.PersonScreen.show(m)), down);
+        CHANNEL.registerMessage(26, Bind.class, Bind::write, Bind::read, (m, c) -> server(c, p -> BloodTable.bind(p, m.id, m.off)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(25, Tell.class, Tell::write, Tell::read, (m, c) -> server(c, p -> Survivor.answer(p, m.id, m.action)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, Hit.class, Hit::write, Hit::read, (m, c) -> client(c, () -> {
             ClientState.hitTime = System.currentTimeMillis();

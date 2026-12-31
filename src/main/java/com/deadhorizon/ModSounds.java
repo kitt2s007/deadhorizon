@@ -19,7 +19,7 @@ public final class ModSounds {
                 + "gun.suppressed gun.crossbow gun.reload_out gun.reload_in gun.empty skin.crystal skin.dragon skin.neon skin.frost siren ambient.wind ambient.far heartbeat "
                 + "airdrop.plane airdrop.land ui.craft ui.equip core.hit core.level siren.wail omega.roar omega.stomp fire.loop tesla.zap gun.launcher explosion saw lure ping defeat victory helicopter vehicle.engine vehicle.start "
                 + "skin.eclipse gun.nail gun.disc gun.acid gun.laser gun.cryo tool.chainsaw tool.drill tool.grapple ice.break round.start round.clear build.place armor.spark armor.revive "
-                + "music.menu music.explore music.night music.battle music.boss music.abyss music.home radio.call grinder.run grinder.win grinder.lose robot.beep shield.break mimic.snap").split(" ")) add(s);
+                + "music.menu music.explore music.night music.battle music.boss music.abyss music.home radio.call grinder.run grinder.win grinder.lose robot.beep shield.break mimic.snap gun.swarm gun.doom gun.thunder gun.magnet blood.bind").split(" ")) add(s);
     }
 
     private ModSounds() {}

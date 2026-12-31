@@ -10,6 +10,10 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new CoreScreen());
     }
 
+    public static void openTable() {
+        Minecraft.getInstance().setScreen(new BloodTableScreen());
+    }
+
     public static void openGrinder() {
         Minecraft.getInstance().setScreen(new GrinderScreen());
     }

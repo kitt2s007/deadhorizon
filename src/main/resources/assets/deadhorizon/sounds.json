@@ -3108,5 +3108,33 @@
     "pitch": 0.8
    }
   ]
+ },
+ "gun.swarm": {
+  "sounds": [
+   "deadhorizon:gun/swarm0",
+   "deadhorizon:gun/swarm1"
+  ]
+ },
+ "gun.thunder": {
+  "sounds": [
+   "deadhorizon:gun/thunder0",
+   "deadhorizon:gun/thunder1"
+  ]
+ },
+ "gun.magnet": {
+  "sounds": [
+   "deadhorizon:gun/magnet0",
+   "deadhorizon:gun/magnet1"
+  ]
+ },
+ "gun.doom": {
+  "sounds": [
+   "deadhorizon:gun/doom0"
+  ]
+ },
+ "blood.bind": {
+  "sounds": [
+   "deadhorizon:blood/bind0"
+  ]
  }
 }

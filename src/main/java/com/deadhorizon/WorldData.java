@@ -97,7 +97,15 @@ public class WorldData extends SavedData {
     public boolean trialLeader, trialDeep;
     /** This world was made before the core had trials. */
     public boolean legacy;
-    public final int[] powers = new int[3];
+    public final int[] powers = new int[5];
+    // ---- 7.0
+    /** Sewn bodies killed since the core asked for it. */
+    public int sewn;
+    /** The night from which this world gets fuller, so that old worlds are not run over at once. */
+    public int ramp;
+    public int omenDay;
+    @javax.annotation.Nullable
+    public BlockPos weak;
     public int radioDay, radioTimer;
     public final List<UUID> bots = new ArrayList<>();
 
@@ -229,7 +237,10 @@ public class WorldData extends SavedData {
         d.trialDeep = t.getBoolean("TrialDeep");
         d.legacy = !t.contains("TrialRounds") || t.getBoolean("Legacy");
         int[] pw = t.getIntArray("Powers");
-        for (int i = 0; i < Math.min(3, pw.length); i++) d.powers[i] = pw[i];
+        for (int i = 0; i < Math.min(5, pw.length); i++) d.powers[i] = pw[i];
+        d.sewn = t.getInt("Sewn");
+        d.ramp = t.contains("Ramp") ? t.getInt("Ramp") : -1; // -1: this world comes from an older version
+        d.omenDay = t.getInt("OmenDay");
         d.radioDay = t.getInt("RadioDay");
         d.radioTimer = t.getInt("RadioTimer");
         for (Tag x : t.getList("Bots", Tag.TAG_STRING)) d.bots.add(UUID.fromString(x.getAsString()));
@@ -315,6 +326,9 @@ public class WorldData extends SavedData {
         t.putBoolean("TrialDeep", trialDeep);
         t.putBoolean("Legacy", legacy);
         t.putIntArray("Powers", powers);
+        t.putInt("Sewn", sewn);
+        t.putInt("Ramp", ramp);
+        t.putInt("OmenDay", omenDay);
         t.putInt("RadioDay", radioDay);
         t.putInt("RadioTimer", radioTimer);
         ListTag robots = new ListTag();

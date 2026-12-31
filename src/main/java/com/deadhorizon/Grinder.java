@@ -111,6 +111,7 @@ public class Grinder extends HorizontalDirectionalBlock {
             return;
         }
         List<ItemStack> out = prize(r, bet, tier);
+        if (bet == 3 && r.nextInt(3) > 0 || bet == 2 && r.nextInt(6) == 0) out.add(st(DeadHorizon.BLOOD.get(), bet == 3 ? 2 + r.nextInt(3) : 1));
         for (ItemStack i : out) {
             ItemEntity e = new ItemEntity(level, front.x, p.getY() + 0.7, front.z, i);
             e.setDeltaMovement(s.getValue(FACING).getStepX() * 0.12 + (r.nextDouble() - 0.5) * 0.08, 0.2, s.getValue(FACING).getStepZ() * 0.12 + (r.nextDouble() - 0.5) * 0.08);

@@ -54,6 +54,29 @@ public final class ClientEvents {
         }
     }
 
+    private static boolean leapt, held;
+    private static float haze;
+
+    /** Nights when you only hear them. */
+    @SubscribeEvent
+    public static void fog(net.minecraftforge.client.event.ViewportEvent.RenderFog e) {
+        boolean on = ClientState.core != null && ClientState.core.omen() == 2 && Minecraft.getInstance().level != null && Minecraft.getInstance().level.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        haze = Math.max(0, Math.min(1, haze + (on ? 0.004F : -0.004F)));
+        if (haze <= 0 || e.getType() != net.minecraft.world.level.material.FogType.NONE && e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
+        e.setNearPlaneDistance(net.minecraft.util.Mth.lerp(haze, e.getNearPlaneDistance(), 2F));
+        e.setFarPlaneDistance(net.minecraft.util.Mth.lerp(haze, e.getFarPlaneDistance(), 26F));
+        e.setCanceled(true);
+    }
+
+    /** The sky of a blood moon. */
+    @SubscribeEvent
+    public static void sky(net.minecraftforge.client.event.ViewportEvent.ComputeFogColor e) {
+        if (ClientState.core == null || ClientState.core.omen() != 1) return;
+        e.setRed(Math.min(1, e.getRed() * 0.5F + 0.24F));
+        e.setGreen(e.getGreen() * 0.35F);
+        e.setBlue(e.getBlue() * 0.35F);
+    }
+
     private static boolean moved;
 
     @SubscribeEvent
@@ -86,6 +109,15 @@ public final class ClientEvents {
         Shake.tick(p);
         StoryHud.tick(p);
         if (StoryHud.locked()) return;
+        boolean jump = mc.screen == null && mc.options.keyJump.isDown();
+        if (p.onGround() || p.isInWater()) leapt = false;
+        else if (jump && !held && !leapt && !p.getAbilities().flying && !p.isFallFlying() && com.deadhorizon.Sets.wears(p, com.deadhorizon.GearItems.Armor.DOOM)) { // the second jump
+            leapt = true;
+            p.setDeltaMovement(p.getDeltaMovement().x * 1.25, 0.58, p.getDeltaMovement().z * 1.25);
+            p.fallDistance = 0;
+            Net.toServer(new Net.Key(48));
+        }
+        held = jump;
         while (ClientSetup.JOURNAL.consumeClick()) if (mc.screen == null) mc.setScreen(new JournalScreen());
         while (ClientSetup.PING.consumeClick()) Net.toServer(new Net.Key(0));
         while (ClientSetup.LIGHT.consumeClick()) Net.toServer(new Net.Key(1));

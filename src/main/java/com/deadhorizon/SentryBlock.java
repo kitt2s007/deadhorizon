@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 
 public class SentryBlock extends BaseEntityBlock implements Sturdy {
     public enum Kind {
-        GUN(24, 300, 0), FLAME(9, 400, 0), TESLA(15, 0, 30);
+        GUN(24, 300, 0), FLAME(9, 400, 0), TESLA(15, 0, 30), LASER(34, 0, 60);
 
         public final int range, capacity, power;
 
@@ -100,7 +100,7 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || player.getItemInHand(hand).is(DeadHorizon.WRENCH.get())) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof SentryBlockEntity be && !level.isClientSide) {
-            if (kind == Kind.TESLA) {
+            if (kind.power > 0) {
                 WorldData d = WorldData.get((ServerLevel) level);
                 player.displayClientMessage(Component.translatable("msg.deadhorizon.power", Power.made, d.load), true);
                 return InteractionResult.CONSUME;

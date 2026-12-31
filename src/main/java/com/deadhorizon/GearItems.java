@@ -56,9 +56,27 @@ public final class GearItems {
         IRONCLAD("ironclad", 45, new int[]{4, 8, 9, 4}, 3F, 0.25F, 0.46F),
         SHOCK("shock", 40, new int[]{3, 7, 8, 4}, 3F, 0.05F, 0.42F),
         EMBER("emberplate", 42, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.48F),
-        VOID("voidplate", 60, new int[]{4, 8, 9, 5}, 4F, 0.15F, 0.60F);
+        VOID("voidplate", 60, new int[]{4, 8, 9, 5}, 4F, 0.15F, 0.60F),
+        // ---- 7.0
+        NIGHT("nightstalker", 40, new int[]{3, 7, 8, 4}, 3F, 0F, 0.44F),
+        FROST("frostplate", 46, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.52F),
+        BLOOD("bloodplate", 56, new int[]{4, 8, 9, 5}, 4F, 0.1F, 0.62F),
+        TITAN("titan", 80, new int[]{5, 9, 10, 5}, 5F, 0.25F, 0.68F),
+        DOOM("doomplate", 90, new int[]{5, 9, 11, 6}, 5.5F, 0.25F, 0.76F);
 
-        public static final Armor[] SETS = {POLICE, MILITARY, HAZMAT, SCRAPPER, HUNTER, SPIKED, IRONCLAD, SHOCK, EMBER, VOID};
+        /** The core level whose bench can make it. */
+        public int core() {
+            return switch (this) {
+                case NIGHT -> 4;
+                case FROST -> 5;
+                case BLOOD -> 7;
+                case TITAN -> 8;
+                case DOOM -> 10;
+                default -> 1;
+            };
+        }
+
+        public static final Armor[] SETS = {POLICE, MILITARY, HAZMAT, SCRAPPER, HUNTER, SPIKED, IRONCLAD, SHOCK, EMBER, VOID, NIGHT, FROST, BLOOD, TITAN, DOOM};
         /** Share of a zombie's bite a full set stops. */
         public final float bite;
 
@@ -89,7 +107,7 @@ public final class GearItems {
 
         @Override
         public int getEnchantmentValue() {
-            return this == VOID ? 20 : this == EMBER || this == SHOCK ? 15 : 12;
+            return this == VOID || core() >= 7 ? 20 : this == EMBER || this == SHOCK ? 15 : 12;
         }
 
         @Override
@@ -99,7 +117,7 @@ public final class GearItems {
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(this == HAZMAT || this == GAS_MASK || this == HUNTER ? DeadHorizon.CLOTH.get() : this == SCRAPPER ? DeadHorizon.SCRAP.get() : this == EMBER ? DeadHorizon.EMBER_SHARD.get() : this == VOID ? DeadHorizon.VOID_SHARD.get() : DeadHorizon.STEEL.get());
+            return Ingredient.of(this == HAZMAT || this == GAS_MASK || this == HUNTER ? DeadHorizon.CLOTH.get() : this == SCRAPPER ? DeadHorizon.SCRAP.get() : this == EMBER ? DeadHorizon.EMBER_SHARD.get() : this == VOID ? DeadHorizon.VOID_SHARD.get() : core() >= 7 ? DeadHorizon.BLOOD.get() : DeadHorizon.STEEL.get());
         }
 
         @Override
@@ -129,7 +147,9 @@ public final class GearItems {
             if (a.getMaterial() == Armor.SPIKED || a.getMaterial() == Armor.SHOCK) f -= 0.06F;
             if (a.getMaterial() == Armor.IRONCLAD || a.getMaterial() == Armor.EMBER) f -= 0.12F;
             if (a.getMaterial() == Armor.VOID) f -= 0.2F;
+            if (a.getMaterial() instanceof Armor x && x.core() >= 4) f -= x == Armor.DOOM ? 0.25F : 0.15F;
         }
+        if (Sets.wears(p, Armor.DOOM)) return 0F;
         return Math.max(0.15F, f);
     }
 

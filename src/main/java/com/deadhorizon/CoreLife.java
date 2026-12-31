@@ -13,13 +13,13 @@ import net.minecraft.world.phys.Vec3;
 
 /** The core is alive: it wants to be shown something before it grows, and every level it learns to defend itself. */
 public final class CoreLife {
-    public static final int SHIELD = 0, BOLT = 1, HEAL = 2;
+    public static final int SHIELD = 0, BOLT = 1, HEAL = 2, FROST = 3, AMMO = 4;
 
     private CoreLife() {}
 
     /** One choice for every level above the first, also for cores that were raised before 6.0. */
     public static int picks(WorldData d) {
-        return Math.max(0, d.coreLevel - 1 - d.powers[0] - d.powers[1] - d.powers[2]);
+        return Math.max(0, d.coreLevel - 1 - java.util.Arrays.stream(d.powers).sum());
     }
 
     /** What has to be done before a level, besides paying for it. The heart is checked and taken when upgrading. */
@@ -28,8 +28,32 @@ public final class CoreLife {
             case 2 -> d.trialRounds >= 3;
             case 3 -> d.trialLeader;
             case 4 -> Cost.have(p, DeadHorizon.GENE_CORE.get()) > 0;
-            default -> deep(p, d);
+            case 5 -> deep(p, d);
+            case 6 -> d.trialRounds >= 8;
+            case 7 -> d.sewn >= SEWN;
+            default -> d.trialRounds >= 10;
         };
+    }
+
+    public static final int SEWN = 15;
+
+    static void sewnKill(ServerLevel level) {
+        WorldData d = WorldData.get(level);
+        if (d.sewn >= SEWN) return;
+        d.sewn++;
+        d.setDirty();
+        if (d.sewn == SEWN && d.coreLevel == 6) done(level, d);
+    }
+
+    /** Every morning the core has made some ammunition. */
+    static void morning(ServerLevel level, WorldData d) {
+        int n = d.powers[AMMO];
+        if (n == 0) return;
+        for (net.minecraft.world.item.ItemStack s : java.util.List.of(new net.minecraft.world.item.ItemStack(DeadHorizon.AMMO_9MM.get(), Math.min(64, 30 * n)), new net.minecraft.world.item.ItemStack(DeadHorizon.AMMO_556.get(), Math.min(64, 30 * n)), new net.minecraft.world.item.ItemStack(DeadHorizon.AMMO_762.get(), Math.min(64, 20 * n)), new net.minecraft.world.item.ItemStack(DeadHorizon.AMMO_12GA.get(), Math.min(64, 10 * n)), new net.minecraft.world.item.ItemStack(DeadHorizon.BATTERY.get(), n))) {
+            net.minecraft.world.item.ItemStack left = d.storage.addItem(s);
+            if (!left.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, d.core.above(), left);
+        }
+        WaveManager.say(level, Component.translatable("msg.deadhorizon.core_ammo").withStyle(ChatFormatting.AQUA));
     }
 
     /** Worlds from before 6.0 did not write down who killed the queen; her core in the bag is proof enough. */
@@ -41,7 +65,8 @@ public final class CoreLife {
 
     static void survived(ServerLevel level, WorldData d, int rounds) {
         if (rounds <= d.trialRounds) return;
-        boolean news = d.trialRounds < 3 && rounds >= 3 && d.coreLevel == 1;
+        int need = d.coreLevel == 1 ? 3 : d.coreLevel == 5 ? 8 : d.coreLevel == 7 ? 10 : 999;
+        boolean news = d.trialRounds < need && rounds >= need;
         d.trialRounds = rounds;
         d.setDirty();
         if (news) done(level, d);
@@ -70,10 +95,10 @@ public final class CoreLife {
     static void choose(ServerPlayer p, int n) {
         ServerLevel level = p.serverLevel();
         WorldData d = WorldData.get(level);
-        if (n < 0 || n > 2 || d.core == null || !DeadHorizon.isOverworld(level) || p.blockPosition().distSqr(d.core) > 64 || picks(d) <= 0) return;
+        if (n < 0 || n >= d.powers.length || d.core == null || !DeadHorizon.isOverworld(level) || p.blockPosition().distSqr(d.core) > 64 || picks(d) <= 0) return;
         d.powers[n]++;
         d.setDirty();
-        Net.burst(level, Vec3.atCenterOf(d.core).add(0, 1, 0), 3, new int[]{0x6FD8FF, 0xFFE15A, 0xFF5A6C}[n], 3F);
+        Net.burst(level, Vec3.atCenterOf(d.core).add(0, 1, 0), 3, new int[]{0x6FD8FF, 0xFFE15A, 0xFF5A6C, 0xC8F0FF, 0xFFB45A}[n], 3F);
         level.playSound(null, d.core, ModSounds.get("armor.revive"), SoundSource.BLOCKS, 1.4F, 1.1F);
         WaveManager.say(level, Component.translatable("msg.deadhorizon.power_chosen", p.getGameProfile().getName(), Component.translatable("power.deadhorizon." + n), d.powers[n]).withStyle(ChatFormatting.AQUA));
         Net.sendCore(p);
@@ -123,6 +148,14 @@ public final class CoreLife {
                     z.hurt(level.damageSources().lightningBolt(), (z == worst ? 45F : 22F) * bolt);
                     z.invulnerableTime = 0;
                 }
+            }
+        }
+        int frost = d.powers[FROST];
+        if (frost > 0 && now % 20 == 0) {
+            double r = 10 + 5 * frost;
+            for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(r, 14, r), z -> z.isAlive() && !z.asleep())) {
+                z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, Math.min(3, z.kind.heavy() ? frost / 2 : frost - 1), false, false));
+                level.sendParticles(ParticleTypes.SNOWFLAKE, z.getX(), z.getY() + 1, z.getZ(), 2, 0.3, 0.6, 0.3, 0.01);
             }
         }
         if (heal > 0 && now % 60 == 0) {

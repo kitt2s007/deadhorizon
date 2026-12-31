@@ -127,7 +127,7 @@ public final class LootShare {
     public static ItemStack randomGun(net.minecraft.util.RandomSource r, int tier, int luck) {
         java.util.List<GunType> l = new java.util.ArrayList<>();
         int t = Math.max(1, Math.min(4, tier));
-        for (GunType g : GunType.values()) if ((g.tier == t || g.tier == t - 1 && r.nextBoolean()) && g != GunType.SOUL && g != GunType.VOID && g != GunType.FLARE && g != GunType.ABYSS) l.add(g);
+        for (GunType g : GunType.values()) if ((g.tier == t || g.tier == t - 1 && r.nextBoolean()) && g != GunType.SOUL && g != GunType.VOID && g != GunType.FLARE && g != GunType.ABYSS && g.core() <= 4) l.add(g);
         return Arms.roll(new ItemStack(DeadHorizon.GUNS.get(l.get(r.nextInt(l.size()))).get()), r, luck);
     }
 

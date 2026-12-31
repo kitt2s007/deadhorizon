@@ -44,6 +44,9 @@ public class DeadHorizon {
 
     // ---- materials ----
     public static final RegistryObject<Item> SCRAP = simple("scrap");
+    /** What is left of the dead that were sewn together. */
+    public static final RegistryObject<Item> BLOOD = simple("blood_crystal");
+    public static final RegistryObject<Item> ROBOT_UPGRADE = simple("robot_upgrade");
     public static final RegistryObject<Item> STEEL_BLEND = simple("steel_blend");
     public static final RegistryObject<Item> STEEL = simple("steel_ingot");
     public static final RegistryObject<Item> PARTS = simple("parts");
@@ -186,6 +189,8 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SENTRY = block("sentry", () -> new SentryBlock(SentryBlock.Kind.GUN, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> FLAME_TURRET = block("flame_turret", () -> new SentryBlock(SentryBlock.Kind.FLAME, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> TESLA_TURRET = block("tesla_turret", () -> new SentryBlock(SentryBlock.Kind.TESLA, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> LASER_TURRET = block("laser_turret", () -> new SentryBlock(SentryBlock.Kind.LASER, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> BLOOD_TABLE = block("blood_table", () -> new BloodTable(metal(3F).lightLevel(s -> 7)));
     public static final RegistryObject<Block> SPIKES = block("spikes", () -> new TrapBlock(false, metal(1.5F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> BARBED_WIRE = block("barbed_wire", () -> new TrapBlock(true, metal(1.5F).noOcclusion().noCollission()));
 
@@ -224,7 +229,7 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
     public static final RegistryObject<BlockEntityType<SentryBlockEntity>> SENTRY_BE = BLOCK_ENTITIES.register("sentry",
-            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get(), FLAME_TURRET.get(), TESLA_TURRET.get()).build(null));
+            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get(), FLAME_TURRET.get(), TESLA_TURRET.get(), LASER_TURRET.get()).build(null));
     public static final RegistryObject<BlockEntityType<Gadgets.GeneratorEntity>> GENERATOR_BE = BLOCK_ENTITIES.register("generator",
             () -> BlockEntityType.Builder.of(Gadgets.GeneratorEntity::new, GENERATOR.get()).build(null));
 

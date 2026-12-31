@@ -28,6 +28,8 @@ public class SentryBlockEntity extends BlockEntity {
     public float shownYaw, shownPitch, kick;
     public int seenShots;
     private LivingEntity target;
+    /** Turrets that are awake somewhere, for those who want to break them. */
+    static final java.util.Map<BlockPos, Long> POSTS = new java.util.HashMap<>();
 
     public SentryBlockEntity(BlockPos pos, BlockState state) {
         super(DeadHorizon.SENTRY_BE.get(), pos, state);
@@ -40,13 +42,14 @@ public class SentryBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, SentryBlockEntity be) {
         if (!(level instanceof ServerLevel s)) return;
         SentryBlock.Kind kind = be.kind();
-        if (kind == SentryBlock.Kind.TESLA) { // ammo 1 means "has power", so the client shows it awake
+        if (kind.power > 0) { // ammo 1 means "has power", so the client shows it awake
             int power = Power.on(WorldData.get(s)) ? 1 : 0;
             if (power != be.ammo) {
                 be.ammo = power;
                 level.sendBlockUpdated(pos, state, state, 2);
             }
         }
+        if (level.getGameTime() % 40 == 0) POSTS.put(pos.immutable(), level.getGameTime());
         if (be.ammo <= 0) return;
         long t = level.getGameTime() + Math.floorMod(pos.asLong(), 7);
         Vec3 from = Vec3.atBottomCenterOf(pos).add(0, 1.15, 0);
@@ -70,12 +73,12 @@ public class SentryBlockEntity extends BlockEntity {
             }
             return;
         }
-        if (t % (kind == SentryBlock.Kind.TESLA ? 30 : 4) != 0) return;
+        if (t % (kind == SentryBlock.Kind.TESLA ? 30 : kind == SentryBlock.Kind.LASER ? 5 : 4) != 0) return;
         Vec3 at = be.target.getBoundingBox().getCenter();
         Vec3 dir = at.subtract(from).normalize();
         be.yaw = (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90F;
         be.pitch = (float) (-Math.asin(dir.y) * Mth.RAD_TO_DEG);
-        if (kind != SentryBlock.Kind.TESLA && (kind == SentryBlock.Kind.GUN || t % 8 == 0)) be.ammo--;
+        if (kind.power == 0 && (kind == SentryBlock.Kind.GUN || t % 8 == 0)) be.ammo--;
         be.shots++;
         be.setChanged();
         level.sendBlockUpdated(pos, state, state, 2);
@@ -87,6 +90,15 @@ public class SentryBlockEntity extends BlockEntity {
         if (kind == SentryBlock.Kind.TESLA) {
             chain(s, from, be.target, 5, 24F, null);
             s.playSound(null, pos, ModSounds.get("tesla.zap"), SoundSource.BLOCKS, 0.9F, 1F);
+            return;
+        }
+        if (kind == SentryBlock.Kind.LASER) {
+            Net.beam(s, -1, from.add(dir.scale(0.9)), java.util.List.of(at), 0xFF3A48, 0.06F);
+            be.target.invulnerableTime = 0;
+            be.target.hurt(s.damageSources().generic(), 16F + WorldData.get(s).coreLevel * 4F);
+            be.target.invulnerableTime = 0;
+            be.target.setSecondsOnFire(2);
+            if (t % 10 == 0) s.playSound(null, pos, ModSounds.get("gun.laser"), SoundSource.BLOCKS, 0.5F, 0.8F);
             return;
         }
         Vec3 muzzle = from.add(dir.scale(0.9));

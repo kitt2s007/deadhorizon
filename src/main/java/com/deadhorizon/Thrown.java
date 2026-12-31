@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Grenades, bottles, launcher shells and the rocks thrown by giants. */
 public class Thrown extends ThrowableItemProjectile {
-    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE, ACID, DISC, HOLE }
+    public enum Kind { GRENADE, MOLOTOV, SMOKE, SHELL, BOULDER, FLARE, ACID, DISC, HOLE, BEE, DOOM }
 
     private Kind kind = Kind.GRENADE;
     private float power;
@@ -69,7 +69,7 @@ public class Thrown extends ThrowableItemProjectile {
 
     @Override
     protected float getGravity() {
-        return kind == Kind.DISC || kind == Kind.HOLE ? 0F : kind == Kind.ACID ? 0.035F : kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
+        return kind == Kind.DISC || kind == Kind.HOLE || kind == Kind.BEE || kind == Kind.DOOM ? 0F : kind == Kind.ACID ? 0.035F : kind == Kind.FLARE ? (tickCount > 24 ? 0F : 0.02F) : kind == Kind.BOULDER ? 0.05F : kind == Kind.SHELL ? 0.03F : 0.045F;
     }
 
     @Override
@@ -82,6 +82,28 @@ public class Thrown extends ThrowableItemProjectile {
         }
         if (kind == Kind.BOULDER || kind == Kind.SHELL) s.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), kind == Kind.BOULDER ? 3 : 1, 0.2, 0.2, 0.2, 0);
         if (kind == Kind.ACID) s.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 2, 0.05, 0.05, 0.05, 0);
+        if (kind == Kind.BEE) {
+            s.sendParticles(ParticleTypes.WAX_ON, getX(), getY(), getZ(), 1, 0.02, 0.02, 0.02, 0);
+            if (tickCount % 2 == 0) {
+                LivingEntity near = null;
+                double best = 24 * 24;
+                for (LivingEntity x : s.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24), x -> x instanceof net.minecraft.world.entity.monster.Enemy && x.isAlive() && !(x instanceof HordeZombie z && z.asleep()))) {
+                    double d = x.distanceToSqr(this) * (0.7 + (x.getId() * 31 + getId() * 17) % 10 * 0.08); // each bee has its own taste
+                    if (d < best && hasClear(x)) {
+                        best = d;
+                        near = x;
+                    }
+                }
+                if (near != null) setDeltaMovement(getDeltaMovement().scale(0.55).add(near.getBoundingBox().getCenter().subtract(position()).normalize().scale(0.75)));
+                hasImpulse = true;
+            }
+            if (tickCount > 70) discard();
+        }
+        if (kind == Kind.DOOM) {
+            s.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 4, 0.1, 0.1, 0.1, 0.02);
+            s.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 2, 0.1, 0.1, 0.1, 0.01);
+            if (tickCount > 60) burst(s, position());
+        }
         if (kind == Kind.HOLE) {
             s.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(), getZ(), 8, 0.15, 0.15, 0.15, 0.05);
             if (tickCount > 50) burst(s, position());
@@ -118,7 +140,7 @@ public class Thrown extends ThrowableItemProjectile {
     @Override
     protected boolean canHitEntity(Entity e) {
         if (e instanceof Bicycle || kind == Kind.GRENADE) return false;
-        if (kind == Kind.DISC || kind == Kind.ACID || kind == Kind.HOLE) return super.canHitEntity(e) && e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof Survivor) && !(e instanceof StoryNpc n && !n.foe()) && !cut.contains(e.getId());
+        if (kind == Kind.DISC || kind == Kind.ACID || kind == Kind.HOLE || kind == Kind.BEE || kind == Kind.DOOM) return super.canHitEntity(e) && e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof Survivor) && !(e instanceof StoryNpc n && !n.foe()) && !cut.contains(e.getId());
         return super.canHitEntity(e) && (kind != Kind.BOULDER || !(e instanceof HordeZombie));
     }
 
@@ -137,6 +159,13 @@ public class Thrown extends ThrowableItemProjectile {
         if (kind == Kind.DISC) {
             if (level() instanceof ServerLevel s) ricochet(s, hit);
             return;
+        }
+        if (kind == Kind.BEE && hit instanceof EntityHitResult h && level() instanceof ServerLevel s && h.getEntity() instanceof LivingEntity e) {
+            e.invulnerableTime = 0;
+            e.hurt(getOwner() instanceof net.minecraft.server.level.ServerPlayer p ? s.damageSources().playerAttack(p) : s.damageSources().generic(), power);
+            e.invulnerableTime = 0;
+            if (getOwner() instanceof net.minecraft.server.level.ServerPlayer p) Net.sendHit(p, false, !e.isAlive());
+            s.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 6, 0.1, 0.1, 0.1, 0.2);
         }
         if (level() instanceof ServerLevel s) burst(s, hit.getLocation());
     }
@@ -190,7 +219,12 @@ public class Thrown extends ThrowableItemProjectile {
                 Zones.acid(s, at, 2.8, 160, owner, power);
                 s.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 1.4F, 0.7F);
             }
-            case DISC -> {
+            case DISC, BEE -> {
+            }
+            case DOOM -> {
+                Blast.at(s, at, 9, power, owner, false);
+                Zones.fire(s, at, 5, 140, owner);
+                Net.burst(s, at, 1, 0xFF2038, 6F);
             }
             case HOLE -> Undercity.hole(s, at, power, owner);
             case SMOKE -> {

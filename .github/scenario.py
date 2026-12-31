@@ -1,5 +1,7 @@
 ok = joined("Tester"); print("joined", ok); time.sleep(20)
 shot("mode")
+if os.environ.get("PART","").startswith("v7"):
+    PART = ""; exec(open(".github/v7.py").read()); raise SystemExit
 if os.environ.get("PART","").startswith("v6"):
     PART = os.environ["PART"][3:]; exec(open(".github/v6.py").read()); raise SystemExit
 if os.environ.get("PART","").startswith("v5"):

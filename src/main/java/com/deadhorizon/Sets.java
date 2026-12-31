@@ -54,7 +54,7 @@ public final class Sets {
     public static float guard(LivingEntity p) {
         float f = 0;
         for (ItemStack s : p.getArmorSlots()) if (s.getItem() instanceof ArmorItem i) f += bite(i.getMaterial()) / 4;
-        return Math.min(0.7F, f);
+        return Math.min(0.78F, f);
     }
 
     @SubscribeEvent
@@ -64,10 +64,15 @@ public final class Sets {
         int grit = Ench.worn(p, Ench.GRIT);
         if (grit > 0 && p.getHealth() < p.getMaxHealth() * 0.4F) e.setAmount(e.getAmount() * (1 - Math.min(0.4F, grit * 0.04F)));
         int repel = Ench.worn(p, Ench.REPEL);
-        if (repel > 0 && e.getSource().getDirectEntity() == by && p.getRandom().nextInt(100) < repel * 8 && !(by instanceof HordeZombie z && z.kind.giant())) {
+        if (repel > 0 && e.getSource().getDirectEntity() == by && p.getRandom().nextInt(100) < Math.min(60, repel * 8) && !(by instanceof HordeZombie z && z.kind.giant())) {
             by.setDeltaMovement(by.position().subtract(p.position()).normalize().scale(by instanceof HordeZombie z && z.kind.heavy() ? 0.7 : 1.5).add(0, 0.45, 0));
             by.hurtMarked = true;
             p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 0.7F);
+        }
+        if (e.getSource().getDirectEntity() == by && wears(p, GearItems.Armor.FROST)) {
+            by.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, by instanceof HordeZombie z && z.kind.heavy() ? 2 : 9, false, false));
+            by.setTicksFrozen(260);
+            Net.burst(p.serverLevel(), by.getBoundingBox().getCenter(), 4, 0xBFEBFF, 0.9F);
         }
         if (busy || e.getSource().getDirectEntity() != by) return;
         busy = true;
@@ -88,6 +93,41 @@ public final class Sets {
         }
     }
 
+    /** Every wound you deal feeds the blood armour. */
+    @SubscribeEvent
+    public static void feed(LivingHurtEvent e) {
+        if (e.getSource().getEntity() instanceof ServerPlayer p && e.getEntity() instanceof Enemy && p.isAlive() && wears(p, GearItems.Armor.BLOOD)) p.heal(Math.min(1.2F, 0.1F + e.getAmount() * 0.02F));
+    }
+
+    /** Hunters of the night are seen late. */
+    @SubscribeEvent
+    public static void seen(net.minecraftforge.event.entity.living.LivingEvent.LivingVisibilityEvent e) {
+        if (e.getEntity() instanceof Player p && wears(p, GearItems.Armor.NIGHT)) e.modifyVisibility(0.45);
+    }
+
+    /** A titan does not fall, he lands. */
+    @SubscribeEvent
+    public static void land(net.minecraftforge.event.entity.living.LivingFallEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !wears(p, GearItems.Armor.TITAN) && !wears(p, GearItems.Armor.DOOM)) return;
+        e.setDamageMultiplier(e.getDamageMultiplier() * 0.25F);
+        if (e.getDistance() < 3 || !wears(p, GearItems.Armor.TITAN)) return;
+        ServerLevel s = p.serverLevel();
+        Net.burst(s, p.position().add(0, 0.2, 0), 3, 0xC8B89A, 4F);
+        s.playSound(null, p.blockPosition(), ModSounds.get("explosion"), SoundSource.PLAYERS, 0.8F, 1.5F);
+        for (LivingEntity x : s.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6, 2, 6), x -> x instanceof Enemy)) {
+            x.hurt(s.damageSources().playerAttack(p), Math.min(60F, 10F + e.getDistance() * 4F));
+            x.setDeltaMovement(x.position().subtract(p.position()).normalize().scale(0.7).add(0, 0.6, 0));
+            x.hurtMarked = true;
+        }
+    }
+
+    /** The second jump happens on the client; the server only forgets the fall so far. */
+    static void leap(ServerPlayer p) {
+        if (!wears(p, GearItems.Armor.DOOM)) return;
+        p.fallDistance = 0;
+        p.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.getX(), p.getY(), p.getZ(), 14, 0.3, 0.05, 0.3, 0.05);
+    }
+
     /** Pockets that fill themselves. */
     @SubscribeEvent
     public static void loot(LivingDeathEvent e) {
@@ -104,7 +144,7 @@ public final class Sets {
     /** Runs before a player is knocked down. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void death(LivingDeathEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !wears(p, GearItems.Armor.VOID)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !wears(p, GearItems.Armor.VOID) && Ench.on(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST), Ench.SECOND) == 0) return;
         long now = p.server.overworld().getGameTime(), until = p.getPersistentData().getLong("dhRevive");
         if (now < until) return;
         p.getPersistentData().putLong("dhRevive", now + REVIVE);
@@ -125,6 +165,11 @@ public final class Sets {
 
     static void tick(Player p) {
         if (p.tickCount % 10 != 0) return;
+        if (!p.level().isClientSide) {
+            if (wears(p, GearItems.Armor.NIGHT) || wears(p, GearItems.Armor.DOOM)) p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
+            int rush = Ench.on(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET), Ench.RUSH);
+            if (rush > 0 && !p.level().getEntitiesOfClass(HordeZombie.class, p.getBoundingBox().inflate(9), z -> z.isAlive() && !z.asleep()).isEmpty()) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, rush - 1, true, false, false));
+        }
         if (wears(p, GearItems.Armor.EMBER)) {
             p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, false));
             p.clearFire();

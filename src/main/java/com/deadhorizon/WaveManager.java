@@ -90,6 +90,55 @@ public final class WaveManager {
         return n;
     }
 
+    /** Half as many again from the fifth night, twice as many from the fifteenth; older worlds grow into it over three nights. */
+    private static double crowd(WorldData d, int night) {
+        double f = night < 5 ? 1 : night < 15 ? 1.5 : 2;
+        if (d.ramp > 0) f = 1 + (f - 1) * Math.max(0.34, Math.min(1, (night - d.ramp + 1) / 3.0));
+        return omen(d, night) == 1 ? f * 1.3 : f;
+    }
+
+    /** Nights with a name: 1 blood moon, 2 fog, 3 the hunt. */
+    static int omen(WorldData d, int night) {
+        if (night < 6 || night % 7 == 0 || d.ramp > 0 && night - d.ramp < 2) return 0;
+        return night % 5 == 1 ? 1 : night % 5 == 3 ? 2 : night > 10 && night % 5 == 0 ? 3 : 0;
+    }
+
+    static int omenNow(ServerLevel level, WorldData d) {
+        long time = level.getServer().overworld().getDayTime() % 24000L;
+        return d.core == null || time < 12500 || time > DAWN ? 0 : omen(d, day(level));
+    }
+
+    static int room(WorldData d) {
+        return d.nightNo >= 5 ? Config.MAX_ZOMBIES.get() * 3 / 2 : Config.MAX_ZOMBIES.get();
+    }
+
+    /** Where the walls around the core are thinnest, seen from outside. */
+    private static BlockPos weakest(ServerLevel level, WorldData d) {
+        double best = 1e9, r = Math.min(40, CoreBlock.radius(d.coreLevel));
+        BlockPos at = null;
+        for (int i = 0; i < 32; i++) {
+            double a = i * Math.PI / 16, cost = 0;
+            BlockPos first = null;
+            for (double q = r; q > 2; q -= 0.8) {
+                BlockPos p = BlockPos.containing(d.core.getX() + 0.5 + Math.cos(a) * q, d.core.getY(), d.core.getZ() + 0.5 + Math.sin(a) * q);
+                if (!level.isLoaded(p)) return null;
+                for (int up = 0; up < 2; up++) {
+                    var st = level.getBlockState(p.above(up));
+                    if (st.getCollisionShape(level, p.above(up)).isEmpty()) continue;
+                    float hard = st.getDestroySpeed(level, p.above(up));
+                    cost += st.getBlock() instanceof Sturdy s ? s.maxHp() / 40.0 : hard < 0 ? 100 : 1 + hard;
+                    if (first == null) first = BlockPos.containing(d.core.getX() + 0.5 + Math.cos(a) * (q + 2.5), d.core.getY(), d.core.getZ() + 0.5 + Math.sin(a) * (q + 2.5));
+                }
+            }
+            cost += level.random.nextDouble() * 2;
+            if (cost < best) {
+                best = cost;
+                at = first;
+            }
+        }
+        return at;
+    }
+
     public static final int BOSS_ROUND = 5;
     /** The attack ends when the sun comes up. */
     private static final long DAWN = 23000;
@@ -97,7 +146,8 @@ public final class WaveManager {
     /** Every round is larger than the one before, every night starts higher. */
     static int roundSize(WorldData d, int night, int round, int players) {
         double n = (3 + Math.min(31, night * 2.2)) * (1 + 0.18 * (round - 1)) * d.sizeFactor() * (1 + Config.PLAYER_SCALE.get() * (Math.max(1, players) - 1));
-        return (int) Math.round(Math.min(90, round == BOSS_ROUND ? n * 0.7 : n));
+        n *= crowd(d, night);
+        return (int) Math.round(Math.min(150, round == BOSS_ROUND ? n * 0.7 : n));
     }
 
     // ---------------------------------------------------------------- main loop, overworld only
@@ -154,6 +204,18 @@ public final class WaveManager {
             }
             return;
         }
+        if (d.ramp < 0) {
+            d.ramp = day(level);
+            d.setDirty();
+        }
+        long hour = level.getDayTime() % 24000L;
+        if (hour > 200 && hour < 11000 && d.omenDay != day(level)) {
+            d.omenDay = day(level);
+            d.setDirty();
+            int o = omen(d, d.omenDay);
+            if (o > 0) say(level, Component.translatable("msg.deadhorizon.omen" + o).withStyle(o == 1 ? ChatFormatting.DARK_RED : ChatFormatting.GOLD));
+        }
+        if (d.state != State.IDLE && level.getGameTime() % 200 == 0) d.weak = d.nightNo >= 8 ? weakest(level, d) : null;
         Radio.tick(level, d);
         CoreLife.tick(level, d);
         switch (d.state) {
@@ -181,13 +243,13 @@ public final class WaveManager {
             case SPAWNING -> {
                 d.timer++;
                 if (d.timer % (d.endless ? 20 : 40) == 0) {
-                    int room = Math.min(6, Config.MAX_ZOMBIES.get() - alive);
+                    int room = Math.min(6, room(d) - alive);
                     for (int i = 0; i < room && d.toSpawn > 0; i++) {
-                        ZombieType type = d.bossPending ? ZombieType.values()[d.bossType] : pick(level, d.waveTier);
+                        ZombieType type = d.bossPending ? ZombieType.values()[d.bossType] : omen(d, d.nightNo) == 3 && level.random.nextInt(10) < 6 ? odd(level, d.waveTier) : pick(level, d.waveTier);
                         boolean lead = d.bossPending && !type.boss();
                         HordeZombie z = spawnWave(level, d, type);
                         if (z == null) break;
-                        if (!d.bossPending) z.maybeGraft(d.nightNo);
+                        if (!d.bossPending) z.maybeGraft(d.nightNo + (d.coreLevel >= 7 ? 12 : 0));
                         if (lead) z.crown(Component.translatable("msg.deadhorizon.leader", Component.translatable("entity.deadhorizon." + type.id)));
                         if (d.bossPending) d.bossPending = false;
                         else d.toSpawn--;
@@ -297,6 +359,7 @@ public final class WaveManager {
             z.discard();
         }
         CoreLife.survived(level, d, done);
+        CoreLife.morning(level, d);
         BlockPos core = d.core;
         finish(level, d, false);
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.playNotifySound(ModSounds.get("round.clear"), SoundSource.PLAYERS, 1F, 0.8F);
@@ -319,7 +382,11 @@ public final class WaveManager {
     }
 
     private static ZombieType pick(ServerLevel level, int tier) {
-        if (level.random.nextDouble() < MUTANTS[tier - 1]) {
+        return level.random.nextDouble() < MUTANTS[tier - 1] ? odd(level, tier) : common(level, tier);
+    }
+
+    private static ZombieType odd(ServerLevel level, int tier) {
+        {
             ZombieType[] fresh = {ZombieType.THIEF, ZombieType.SPLITTER, ZombieType.SHIELDER, ZombieType.CRAWLER, ZombieType.WATCHER};
             if (level.random.nextInt(100) < (tier == 1 ? 25 : 42)) return fresh[level.random.nextInt(tier == 1 ? 2 : tier == 2 ? 4 : 5)];
             ZombieType[] m = tier >= 3
@@ -327,6 +394,9 @@ public final class WaveManager {
                     : new ZombieType[]{ZombieType.SCREAMER, ZombieType.SPITTER, ZombieType.LEAPER, ZombieType.BOMBER, ZombieType.TOXIC, ZombieType.HEALER, ZombieType.DIGGER};
             return m[level.random.nextInt(m.length)];
         }
+    }
+
+    private static ZombieType common(ServerLevel level, int tier) {
         int r = level.random.nextInt(100);
         if (tier >= 4 && r < 12) return r < 7 ? ZombieType.CHARRED : ZombieType.VOIDLING;
         if (r > 92) return ZombieType.FROZEN;
@@ -337,7 +407,10 @@ public final class WaveManager {
 
     @javax.annotation.Nullable
     private static HordeZombie spawnWave(ServerLevel level, WorldData d, ZombieType type) {
+        double side = d.angle;
+        if (d.nightNo >= 7 && !d.bossPending) d.angle += level.random.nextInt(d.nightNo < 15 ? 2 : 3) * Math.PI * 2 / (d.nightNo < 15 ? 2 : 3); // not all from one side
         BlockPos p = ring(level, d);
+        d.angle = side;
         return p == null ? null : spawn(level, type, p, d.waveTier, true);
     }
 
@@ -486,6 +559,9 @@ public final class WaveManager {
             case 2 -> Cost.of(Items.COBBLESTONE, 200, DeadHorizon.SCRAP.get(), 80);
             case 3 -> Cost.of(DeadHorizon.STEEL.get(), 100, DeadHorizon.PARTS.get(), 20, DeadHorizon.EMBER_SHARD.get(), 12);
             case 4 -> Cost.of(DeadHorizon.STEEL.get(), 160, DeadHorizon.MICROCHIP.get(), 6, DeadHorizon.EMBER_CORE.get(), 1);
+            case 6 -> Cost.of(DeadHorizon.STEEL.get(), 320, DeadHorizon.MICROCHIP.get(), 16, DeadHorizon.BLOOD.get(), 20);
+            case 7 -> Cost.of(DeadHorizon.STEEL.get(), 400, DeadHorizon.MICROCHIP.get(), 20, DeadHorizon.BLOOD.get(), 40);
+            case 8 -> Cost.of(DeadHorizon.STEEL.get(), 500, DeadHorizon.GENE_CORE.get(), 2, DeadHorizon.BLOOD.get(), 70);
             default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.VOID_CORE.get(), 1);
         };
     }
@@ -513,7 +589,7 @@ public final class WaveManager {
             d.stat(p, "saves", 1);
             say(level, Component.translatable("msg.deadhorizon.saved", p.getGameProfile().getName()).withStyle(ChatFormatting.GREEN));
             level.playSound(null, d.core, ModSounds.get("core.level"), SoundSource.BLOCKS, 1.5F, 1F);
-        } else if (action == 0 && d.coreLevel < 5 && d.state == State.IDLE) {
+        } else if (action == 0 && d.coreLevel < CoreBlock.MAX && d.state == State.IDLE) {
             int to = d.coreLevel + 1;
             if (!p.getAbilities().instabuild && !CoreLife.trial(p, d, to)) {
                 p.displayClientMessage(Component.translatable("trial.deadhorizon." + to), true);

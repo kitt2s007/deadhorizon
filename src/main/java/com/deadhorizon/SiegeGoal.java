@@ -28,7 +28,7 @@ public class SiegeGoal extends Goal {
 
     @Override
     public void tick() {
-        BlockPos core = mob.goalPos();
+        BlockPos core = mob.wayPoint();
         if (core == null) return;
         Vec3 center = Vec3.atBottomCenterOf(core);
         if (mob.getNavigation().isDone() && mob.position().distanceTo(center) > 2.2) mob.getMoveControl().setWantedPosition(center.x, mob.getY(), center.z, 1.0);

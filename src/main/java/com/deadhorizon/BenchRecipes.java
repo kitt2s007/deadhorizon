@@ -52,6 +52,20 @@ public final class BenchRecipes {
         gun(l, GunType.DISC, 32, 20, 9, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.SAW_TRAP.get(), 1);
         gun(l, GunType.CRYO, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.CRYO_CELL.get(), 2);
         gun(l, GunType.LASER, 45, 36, 16, 5, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 4, Items.DIAMOND, 2);
+        Item blood = DeadHorizon.BLOOD.get();
+        gun(l, GunType.TRIDENT, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.GUNS.get(GunType.NAIL).get(), 1);
+        gun(l, GunType.DRAGON, 40, 30, 12, 3, DeadHorizon.FRAME4.get(), 1, Items.BLAZE_POWDER, 6, DeadHorizon.FUEL.get(), 4);
+        gun(l, GunType.MBOW, 36, 28, 12, 2, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.BOLT).get(), 1, Items.STRING, 12);
+        gun(l, GunType.STORM, 45, 40, 18, 5, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.TWIN).get(), 1, blood, 4);
+        gun(l, GunType.MAGNET, 45, 40, 16, 8, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 6, blood, 10);
+        gun(l, GunType.BLOODMG, 60, 60, 24, 8, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.MG7).get(), 1, blood, 18);
+        gun(l, GunType.THUNDER, 60, 55, 22, 12, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.ARC).get(), 1, blood, 18);
+        gun(l, GunType.REAPER, 60, 70, 26, 12, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.B50).get(), 1, blood, 28);
+        gun(l, GunType.SWARM, 70, 70, 28, 18, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 10, blood, 40);
+        gun(l, GunType.DOOM, 90, 120, 40, 24, DeadHorizon.FRAME4.get(), 2, DeadHorizon.GENE_CORE.get(), 3, blood, 80);
+        add(l, "scrap_bench", DeadHorizon.BLOOD_TABLE.get(), 1, 6, blood, 10, steel, 24, Items.DIAMOND, 4, Items.ENCHANTING_TABLE, 1);
+        add(l, "scrap_bench", DeadHorizon.LASER_TURRET.get(), 1, 8, steel, 40, chip, 8, DeadHorizon.BATTERY.get(), 6, blood, 8);
+        add(l, "scrap_bench", DeadHorizon.ROBOT_UPGRADE.get(), 1, 8, steel, 40, chip, 8, scrap, 120, blood, 14);
         // ammo
         add(l, "gun_bench", DeadHorizon.NAILS.get(), 64, 1, Items.IRON_INGOT, 1, scrap, 1);
         add(l, "gun_bench", DeadHorizon.SAW_BLADE.get(), 8, 2, steel, 2, scrap, 2);
@@ -103,6 +117,11 @@ public final class BenchRecipes {
             suit(l, GearItems.Armor.IRONCLAD, i, 3, steel, sizes[i] * 3, parts, 4, DeadHorizon.ARMOR.get(GearItems.Armor.MILITARY).get(i).get(), 1);
             suit(l, GearItems.Armor.SHOCK, i, 3, steel, sizes[i] * 2, chip, 1 + sizes[i] / 4, DeadHorizon.BATTERY.get(), 2, copper, sizes[i]);
             suit(l, GearItems.Armor.EMBER, i, 3, DeadHorizon.EMBER_SHARD.get(), sizes[i] * 2, steel, sizes[i], Items.MAGMA_CREAM, 2, Items.DIAMOND, 1);
+            suit(l, GearItems.Armor.NIGHT, i, 4, DeadHorizon.ARMOR.get(GearItems.Armor.HUNTER).get(i).get(), 1, steel, sizes[i] * 2, Items.PHANTOM_MEMBRANE, 1, chip, 1);
+            suit(l, GearItems.Armor.FROST, i, 5, steel, sizes[i] * 3, DeadHorizon.CRYO_CELL.get(), sizes[i], Items.BLUE_ICE, 2, Items.DIAMOND, 2);
+            suit(l, GearItems.Armor.BLOOD, i, 7, blood, sizes[i] * 2, steel, sizes[i] * 3, Items.NETHERITE_SCRAP, 1, chip, 2);
+            suit(l, GearItems.Armor.TITAN, i, 8, blood, sizes[i] * 3, steel, sizes[i] * 8, DeadHorizon.ARMOR.get(GearItems.Armor.IRONCLAD).get(i).get(), 1, Items.NETHERITE_INGOT, 1);
+            suit(l, GearItems.Armor.DOOM, i, 10, DeadHorizon.ARMOR.get(GearItems.Armor.TITAN).get(i).get(), 1, blood, sizes[i] * 6, DeadHorizon.GENE_CORE.get(), 1, Items.NETHERITE_INGOT, 2);
             suit(l, GearItems.Armor.VOID, i, 4, DeadHorizon.VOID_SHARD.get(), sizes[i] * 2, i == 1 ? DeadHorizon.VOID_CORE.get() : Items.ENDER_PEARL, i == 1 ? 1 : 2, Items.NETHERITE_SCRAP, 1, chip, 2);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.POLICE).get(i).get(), 1, 1, steel, sizes[i] / 2 + 1, DeadHorizon.CLOTH.get(), 3, scrap, sizes[i]);
             add(l, "scrap_bench", DeadHorizon.ARMOR.get(GearItems.Armor.HAZMAT).get(i).get(), 1, 1, DeadHorizon.CLOTH.get(), sizes[i], DeadHorizon.CHEMICALS.get(), 1, Items.LEATHER, 1);
@@ -163,7 +182,7 @@ public final class BenchRecipes {
         List<Cost> costs = new ArrayList<>(Cost.of(DeadHorizon.SCRAP.get(), scrap, DeadHorizon.STEEL.get(), steel, DeadHorizon.PARTS.get(), parts));
         if (chips > 0) costs.addAll(Cost.of(DeadHorizon.MICROCHIP.get(), chips));
         costs.addAll(Cost.of(extra));
-        l.add(new Recipe("gun_bench", DeadHorizon.GUNS.get(g).get(), 1, g.tier, costs));
+        l.add(new Recipe("gun_bench", DeadHorizon.GUNS.get(g).get(), 1, g.core(), costs));
     }
 
     private static void suit(List<Recipe> l, GearItems.Armor a, int piece, int core, Object... costs) {

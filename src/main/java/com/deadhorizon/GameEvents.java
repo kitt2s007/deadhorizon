@@ -256,6 +256,7 @@ public final class GameEvents {
         Relics.Vault.reset();
         Strongbox.reset();
         Grinder.reset();
+        BloodTable.reset();
         Undercity.reset();
         Special.clear();
         Tools.clear();
@@ -295,7 +296,7 @@ public final class GameEvents {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     int stored = 0;
                     for (int i = 0; i < d.storage.getContainerSize(); i++) stored += d.storage.getItem(i).getCount();
-                    String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " picks " + CoreLife.picks(d) + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
+                    String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " sewn " + d.sewn + " ramp " + d.ramp + " omen " + WaveManager.omenNow(c.getSource().getServer().overworld(), d) + " weak " + d.weak + " picks " + CoreLife.picks(d) + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
                     c.getSource().sendSuccess(() -> Component.literal(s), false);
                     return 1;
                 }))
@@ -372,7 +373,7 @@ public final class GameEvents {
                     return 1;
                 }))
                 .then(Commands.literal("kit").executes(c -> kit(c.getSource().getPlayerOrException())))
-                .then(Commands.literal("corelevel").then(Commands.argument("level", IntegerArgumentType.integer(1, 5)).executes(c -> {
+                .then(Commands.literal("corelevel").then(Commands.argument("level", IntegerArgumentType.integer(1, 10)).executes(c -> {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     d.coreLevel = IntegerArgumentType.getInteger(c, "level");
                     d.coreHp = CoreBlock.hp(d.coreLevel);

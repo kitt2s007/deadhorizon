@@ -416,6 +416,14 @@ public class HordeZombie extends Monster {
         if (kind.boss()) this.damageDivisor = (float) (kind.toughness() * (players > 1 ? 1.7 : 1) * hard);
         else this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1000, kind.health * hp[tier - 1] * hard));
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(kind.damage * (kind.boss() ? 1 + (tier - 1) * 0.15 : dmg[tier - 1]));
+        if (waveMob && level() instanceof ServerLevel s) {
+            WorldData d = WorldData.get(s);
+            if (d.coreLevel >= 7) { // the fifth tier
+                if (!kind.boss()) getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1000, getAttributeBaseValue(Attributes.MAX_HEALTH) * 1.35));
+                getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * 1.2);
+            }
+            if (WaveManager.omen(d, d.nightNo) == 1 && !kind.giant()) getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(kind.speed * 1.15);
+        }
         if (waveMob) this.setPersistenceRequired();
         this.setHealth(this.getMaxHealth());
     }
@@ -526,6 +534,7 @@ public class HordeZombie extends Monster {
         }
         if (kind == ZombieType.MAGMA_BRUTE && getTarget() != null && tickCount % 50 == 0) Zones.fire(level, position(), 1.3, 70, null);
         if (tickCount % 20 == 0 && (wave || getTarget() != null)) Siege.attackAhead(this, level);
+        if (wave) think(level);
         special(level);
     }
 
@@ -533,7 +542,7 @@ public class HordeZombie extends Monster {
     private boolean piling() {
         BlockPos goal = goalPos();
         if (goal == null || goal.getY() < getY() + 1.5) return false;
-        return level().getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(1.2, 1.5, 1.2), z -> z != this && z.isAlive()).size() >= 3;
+        return level().getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(1.2, 1.5, 1.2), z -> z != this && z.isAlive()).size() >= (level() instanceof ServerLevel s && night(s) >= 12 ? 2 : 3);
     }
 
     /** Wave zombies that get nowhere for half a minute rejoin the horde. */
@@ -990,7 +999,11 @@ public class HordeZombie extends Monster {
                 z.setTarget(getTarget());
                 z.setDeltaMovement((i - 0.5) * 0.5, 0.3, (random.nextDouble() - 0.5) * 0.4);
             }
-            if (elite || kind.boss()) if (wave) CoreLife.leader(level, WorldData.get(level));
+            if (elite || kind.boss()) if (wave) {
+                CoreLife.leader(level, WorldData.get(level));
+                orphan(level);
+            }
+            if (graft() != null) CoreLife.sewnKill(level);
             if (kind == ZombieType.DEEP_KING || kind == ZombieType.VOID_QUEEN) CoreLife.lord(level);
             if (has(ZombieType.TOXIC)) {
                 AreaEffectCloud cloud = new AreaEffectCloud(level, getX(), getY(), getZ());
@@ -1059,7 +1072,19 @@ public class HordeZombie extends Monster {
             if (random.nextInt(3) == 0) spawnAtLocation(LootShare.randomGun(random, tier, 1 + tier));
             spawnAtLocation(new ItemStack(DeadHorizon.PARTS.get(), 2 + random.nextInt(3)));
         }
+        if (wave && level() instanceof ServerLevel s) {
+            WorldData d = WorldData.get(s);
+            if (random.nextFloat() < (d.coreLevel >= 7 ? 0.05F : 0.012F)) spawnAtLocation(DeadHorizon.BLOOD.get());
+            if (WaveManager.omen(d, d.nightNo) == 1) { // a blood moon pays twice
+                if (random.nextFloat() < 0.07F) spawnAtLocation(DeadHorizon.BLOOD.get());
+                if (random.nextFloat() < 0.2F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_556.get(), 8 + random.nextInt(9)));
+                if (random.nextFloat() < 0.12F) spawnAtLocation(DeadHorizon.PARTS.get());
+            }
+        }
+        if (elite) spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 2 + random.nextInt(3)));
+        if (kind.boss()) spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 10 + random.nextInt(5)));
         if (graft() != null) {
+            spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 1 + random.nextInt(2)));
             spawnAtLocation(new ItemStack(DeadHorizon.TISSUE.get(), 2));
             spawnAtLocation(new ItemStack(DeadHorizon.PARTS.get(), 1 + random.nextInt(tier + 1)));
             if (random.nextInt(14) == 0) spawnAtLocation(LootShare.randomGun(random, tier, 2));
@@ -1208,13 +1233,92 @@ public class HordeZombie extends Monster {
 
     /** Direction this zombie wants to go: its target if any, otherwise the core. */
     @Nullable
+    /** On the way to the core: first to the weakest wall, or to a turret for those who hate them. */
+    BlockPos wayPoint() {
+        BlockPos goal = goalPos();
+        if (goal == null || !wave || getTarget() != null || !(level() instanceof ServerLevel s) || kind.boss()) return goal;
+        WorldData d = WorldData.get(s);
+        if (goal != d.core || d.weak == null || arrived || getId() % 3 == 0) return goal;
+        double mine = blockPosition().distSqr(goal);
+        if (blockPosition().distSqr(d.weak) < 9 || mine < d.weak.distSqr(goal)) {
+            arrived = true;
+            return goal;
+        }
+        return d.weak;
+    }
+
+    private boolean arrived;
+    @Nullable
+    private BlockPos prize;
+
+    private int night(ServerLevel s) {
+        return wave ? WorldData.get(s).nightNo : 0;
+    }
+
+    /** What they have learned from the nights before. */
+    private void think(ServerLevel level) {
+        int night = night(level);
+        if (night < 6 || kind.giant()) return;
+        LivingEntity t = getTarget();
+        // zigzag out of the sights
+        if (tickCount % 9 == 0 && onGround() && !kind.heavy() && t instanceof ServerPlayer p && (kind == ZombieType.RUNNER || kind == ZombieType.SWARMER || kind == ZombieType.THIEF || kind == ZombieType.LEAPER || kind == ZombieType.SPLITTER)) {
+            Vec3 to = getBoundingBox().getCenter().subtract(p.getEyePosition());
+            double d = to.length();
+            if (d > 5 && d < 40 && p.getMainHandItem().getItem() instanceof GunItem && to.normalize().dot(p.getLookAngle()) > 0.985) {
+                Vec3 side = new Vec3(-to.z, 0, to.x).normalize().scale(random.nextBoolean() ? 0.42 : -0.42);
+                setDeltaMovement(getDeltaMovement().add(side.x, 0.08, side.z));
+            }
+        }
+        // the one who is alone or already bleeding goes first
+        if (night >= 9 && tickCount % 80 == 0 && t instanceof ServerPlayer p) {
+            for (ServerPlayer o : level.players()) {
+                if (o == p || o.isCreative() || o.isSpectator() || !o.isAlive() || Downed.is(o) || distanceTo(o) > 34) continue;
+                double a = worth(p), b = worth(o);
+                if (b > a + 0.25 && hasLineOfSight(o)) setTarget(o);
+            }
+        }
+        // some only came for the turrets
+        if (night >= 10 && getId() % 7 == 0 && t == null && tickCount % 60 == 0) {
+            prize = null;
+            double best = 45 * 45;
+            long now = level.getGameTime();
+            for (var e : SentryBlockEntity.POSTS.entrySet()) if (now - e.getValue() < 100 && now >= e.getValue() && e.getKey().distSqr(blockPosition()) < best) {
+                best = e.getKey().distSqr(blockPosition());
+                prize = e.getKey();
+            }
+        }
+        // the leader calls, everyone runs
+        if ((elite || kind.boss()) && tickCount % 260 == 0 && t != null) {
+            for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(36), z -> z != this && z.wave && z.isAlive())) {
+                z.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 130, 0, false, false));
+                if (z.getTarget() == null) z.setTarget(t);
+            }
+            playSound(ModSounds.get("screamer.attack"), 2.5F, 0.6F);
+            Net.burst(level, position().add(0, getBbHeight(), 0), 1, 0xD03020, 3F);
+        }
+    }
+
+    private double worth(ServerPlayer p) {
+        boolean alone = true;
+        for (Player o : p.level().players()) if (o != p && o.distanceTo(p) < 14) alone = false;
+        return (1 - p.getHealth() / p.getMaxHealth()) + (alone ? 0.2 : 0) - distanceTo(p) / 60;
+    }
+
+    /** Without their leader they stand around for a moment. */
+    private void orphan(ServerLevel level) {
+        for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(36), z -> z != this && z.wave && z.isAlive() && !z.kind.boss())) {
+            z.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2, false, false));
+            z.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1, false, false));
+        }
+    }
+
     public BlockPos goalPos() {
         LivingEntity t = getTarget();
         if (t != null) return t.blockPosition();
         if (wave && level() instanceof ServerLevel s) {
             WorldData d = WorldData.get(s);
             boolean lured = d.lure != null && d.lureUntil > s.getGameTime() && !kind.boss() && blockPosition().distSqr(d.lure) < 60 * 60;
-            return lured ? d.lure : d.core;
+            return lured ? d.lure : prize != null ? prize : d.core;
         }
         return null;
     }

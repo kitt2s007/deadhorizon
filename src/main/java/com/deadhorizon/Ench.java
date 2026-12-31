@@ -19,7 +19,7 @@ public class Ench extends Enchantment {
     private static final EnchantmentCategory GUNS = EnchantmentCategory.create("DEADHORIZON_GUN", i -> i instanceof GunItem);
     private static final EquipmentSlot[] HAND = {EquipmentSlot.MAINHAND}, WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** Guns whose shot is not a bullet. */
-    private static final Set<GunType> NO_BULLET = EnumSet.of(GunType.SALAMANDER, GunType.SOUL, GunType.GL6, GunType.CRYO, GunType.ABYSS, GunType.ACID, GunType.DISC, GunType.FLARE);
+    private static final Set<GunType> NO_BULLET = EnumSet.of(GunType.SALAMANDER, GunType.SOUL, GunType.GL6, GunType.CRYO, GunType.ABYSS, GunType.ACID, GunType.DISC, GunType.FLARE, GunType.SWARM, GunType.DOOM);
 
     public static final RegistryObject<Enchantment> QUICK = gun("quick_reload", Rarity.COMMON, 3, 1, 9);
     public static final RegistryObject<Enchantment> RAPID = gun("rapid_fire", Rarity.UNCOMMON, 3, 5, 10);
@@ -32,6 +32,13 @@ public class Ench extends Enchantment {
     public static final RegistryObject<Enchantment> REPEL = worn("repel", Rarity.UNCOMMON, 2, 8, 12);
     public static final RegistryObject<Enchantment> GRIT = worn("grit", Rarity.UNCOMMON, 3, 5, 10);
     public static final RegistryObject<Enchantment> SCAVENGE = worn("scavenge", Rarity.UNCOMMON, 3, 3, 9);
+
+    // ---- 7.0, only from the blood table and from books
+    public static final RegistryObject<Enchantment> BURST = gun("burst_round", Rarity.VERY_RARE, 5, 300, 60);
+    public static final RegistryObject<Enchantment> ARC = gun("arc_round", Rarity.VERY_RARE, 5, 300, 60);
+    public static final RegistryObject<Enchantment> LEECH = gun("blood_drinker", Rarity.VERY_RARE, 5, 300, 60);
+    public static final RegistryObject<Enchantment> RUSH = worn("adrenaline", Rarity.VERY_RARE, 3, 300, 60);
+    public static final RegistryObject<Enchantment> SECOND = worn("second_life", Rarity.VERY_RARE, 1, 300, 60);
 
     private final int max, base, step;
 
@@ -52,7 +59,7 @@ public class Ench extends Enchantment {
 
     @Override
     public int getMinCost(int level) {
-        return base + (level - 1) * step;
+        return level > 3 ? 400 : base + (level - 1) * step; // the ordinary table stops at three
     }
 
     @Override
@@ -62,10 +69,18 @@ public class Ench extends Enchantment {
 
     @Override
     public int getMaxLevel() {
-        return max;
+        return max == 3 && base < 300 ? 5 : max == 2 ? 4 : max;
+    }
+
+    @Override
+    public boolean isTreasureOnly() {
+        return base >= 300;
     }
 
     private boolean useless(ItemStack s) {
+        if (this == RUSH.get()) return !(s.getItem() instanceof net.minecraft.world.item.ArmorItem a && a.getEquipmentSlot() == EquipmentSlot.FEET);
+        if (this == SECOND.get()) return !(s.getItem() instanceof net.minecraft.world.item.ArmorItem a && a.getEquipmentSlot() == EquipmentSlot.CHEST);
+        if ((this == BURST.get() || this == ARC.get() || this == LEECH.get()) && s.getItem() instanceof GunItem g && NO_BULLET.contains(g.gun)) return true;
         return this == PIERCE.get() && s.getItem() instanceof GunItem g && NO_BULLET.contains(g.gun);
     }
 
@@ -76,7 +91,7 @@ public class Ench extends Enchantment {
 
     @Override
     public boolean canApplyAtEnchantingTable(ItemStack s) {
-        return !useless(s) && super.canApplyAtEnchantingTable(s);
+        return base < 300 && !useless(s) && super.canApplyAtEnchantingTable(s);
     }
 
     // ---------------------------------------------------------------- what they do
@@ -103,12 +118,12 @@ public class Ench extends Enchantment {
     }
 
     static int reloadTicks(ItemStack s) {
-        return s.getItem() instanceof GunItem g ? Math.max(4, Math.round(g.gun.reloadTicks() * (1 - 0.15F * on(s, QUICK)))) : 20;
+        return s.getItem() instanceof GunItem g ? Math.max(4, Math.round(g.gun.reloadTicks() / (1 + 0.25F * on(s, QUICK)))) : 20;
     }
 
     /** A book or a found gun with one of the gun enchantments. */
     static RegistryObject<Enchantment> any(net.minecraft.util.RandomSource r) {
-        return java.util.List.of(QUICK, RAPID, BIG, THRIFT, PIERCE, HUNTER, SKIN, REPEL, GRIT, SCAVENGE).get(r.nextInt(10));
+        return java.util.List.of(QUICK, RAPID, BIG, THRIFT, PIERCE, HUNTER, SKIN, REPEL, GRIT, SCAVENGE, BURST, ARC, LEECH, RUSH).get(r.nextInt(14));
     }
 
     static ItemStack book(net.minecraft.util.RandomSource r, int tier) {
