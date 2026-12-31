@@ -93,7 +93,7 @@ public class BloodTable extends Block {
         } else {
             if (!choices(s).contains(e) || !fits(e, s) || has >= e.getMaxLevel()) return;
             int next = has + 1, lv = levels(e, next);
-            List<Cost> cost = Cost.of(DeadHorizon.BLOOD.get(), blood(e, next));
+            List<Cost> cost = Cost.of(DeadHorizon.CRYSTAL.get(), blood(e, next));
             if (!free && p.experienceLevel < lv) {
                 p.displayClientMessage(Component.translatable("msg.deadhorizon.need_levels", lv), true);
                 return;

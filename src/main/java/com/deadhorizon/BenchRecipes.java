@@ -52,7 +52,7 @@ public final class BenchRecipes {
         gun(l, GunType.DISC, 32, 20, 9, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.SAW_TRAP.get(), 1);
         gun(l, GunType.CRYO, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.CRYO_CELL.get(), 2);
         gun(l, GunType.LASER, 45, 36, 16, 5, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 4, Items.DIAMOND, 2);
-        Item blood = DeadHorizon.BLOOD.get();
+        Item blood = DeadHorizon.CRYSTAL.get();
         gun(l, GunType.TRIDENT, 30, 18, 8, 1, DeadHorizon.FRAME3.get(), 1, DeadHorizon.GUNS.get(GunType.NAIL).get(), 1);
         gun(l, GunType.DRAGON, 40, 30, 12, 3, DeadHorizon.FRAME4.get(), 1, Items.BLAZE_POWDER, 6, DeadHorizon.FUEL.get(), 4);
         gun(l, GunType.MBOW, 36, 28, 12, 2, DeadHorizon.FRAME4.get(), 1, DeadHorizon.GUNS.get(GunType.BOLT).get(), 1, Items.STRING, 12);

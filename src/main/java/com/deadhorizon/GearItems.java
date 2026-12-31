@@ -117,7 +117,7 @@ public final class GearItems {
 
         @Override
         public Ingredient getRepairIngredient() {
-            return Ingredient.of(this == HAZMAT || this == GAS_MASK || this == HUNTER ? DeadHorizon.CLOTH.get() : this == SCRAPPER ? DeadHorizon.SCRAP.get() : this == EMBER ? DeadHorizon.EMBER_SHARD.get() : this == VOID ? DeadHorizon.VOID_SHARD.get() : core() >= 7 ? DeadHorizon.BLOOD.get() : DeadHorizon.STEEL.get());
+            return Ingredient.of(this == HAZMAT || this == GAS_MASK || this == HUNTER ? DeadHorizon.CLOTH.get() : this == SCRAPPER ? DeadHorizon.SCRAP.get() : this == EMBER ? DeadHorizon.EMBER_SHARD.get() : this == VOID ? DeadHorizon.VOID_SHARD.get() : core() >= 7 ? DeadHorizon.CRYSTAL.get() : DeadHorizon.STEEL.get());
         }
 
         @Override

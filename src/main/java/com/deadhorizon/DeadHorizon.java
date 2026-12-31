@@ -45,7 +45,7 @@ public class DeadHorizon {
     // ---- materials ----
     public static final RegistryObject<Item> SCRAP = simple("scrap");
     /** What is left of the dead that were sewn together. */
-    public static final RegistryObject<Item> BLOOD = simple("blood_crystal");
+    public static final RegistryObject<Item> CRYSTAL = simple("blood_crystal");
     public static final RegistryObject<Item> ROBOT_UPGRADE = simple("robot_upgrade");
     public static final RegistryObject<Item> STEEL_BLEND = simple("steel_blend");
     public static final RegistryObject<Item> STEEL = simple("steel_ingot");

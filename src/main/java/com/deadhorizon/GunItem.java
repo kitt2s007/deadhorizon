@@ -114,7 +114,7 @@ public class GunItem extends Item {
         }
         if (g == GunType.SWARM || g == GunType.DOOM) {
             boolean doom = g == GunType.DOOM;
-            for (int i = 0; i < (doom ? 1 : 2); i++) Thrown.toss(p, doom ? Thrown.Kind.DOOM : Thrown.Kind.BEE, new ItemStack(doom ? DeadHorizon.BLOOD.get() : Items.GLOWSTONE_DUST), doom ? 2.2F : 1.1F + i * 0.25F, g.damage * power);
+            for (int i = 0; i < (doom ? 1 : 2); i++) Thrown.toss(p, doom ? Thrown.Kind.DOOM : Thrown.Kind.BEE, new ItemStack(doom ? DeadHorizon.CRYSTAL.get() : Items.GLOWSTONE_DUST), doom ? 2.2F : 1.1F + i * 0.25F, g.damage * power);
             level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get(doom ? "gun.doom" : "gun.swarm"), SoundSource.PLAYERS, doom ? 1.6F : 0.7F, 0.95F + level.random.nextFloat() * 0.1F);
             loud(p, g);
             return;

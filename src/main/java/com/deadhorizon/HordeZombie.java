@@ -1074,17 +1074,17 @@ public class HordeZombie extends Monster {
         }
         if (wave && level() instanceof ServerLevel s) {
             WorldData d = WorldData.get(s);
-            if (random.nextFloat() < (d.coreLevel >= 7 ? 0.05F : 0.012F)) spawnAtLocation(DeadHorizon.BLOOD.get());
+            if (random.nextFloat() < (d.coreLevel >= 7 ? 0.05F : 0.012F)) spawnAtLocation(DeadHorizon.CRYSTAL.get());
             if (WaveManager.omen(d, d.nightNo) == 1) { // a blood moon pays twice
-                if (random.nextFloat() < 0.07F) spawnAtLocation(DeadHorizon.BLOOD.get());
+                if (random.nextFloat() < 0.07F) spawnAtLocation(DeadHorizon.CRYSTAL.get());
                 if (random.nextFloat() < 0.2F) spawnAtLocation(new ItemStack(DeadHorizon.AMMO_556.get(), 8 + random.nextInt(9)));
                 if (random.nextFloat() < 0.12F) spawnAtLocation(DeadHorizon.PARTS.get());
             }
         }
-        if (elite) spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 2 + random.nextInt(3)));
-        if (kind.boss()) spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 10 + random.nextInt(5)));
+        if (elite) spawnAtLocation(new ItemStack(DeadHorizon.CRYSTAL.get(), 2 + random.nextInt(3)));
+        if (kind.boss()) spawnAtLocation(new ItemStack(DeadHorizon.CRYSTAL.get(), 10 + random.nextInt(5)));
         if (graft() != null) {
-            spawnAtLocation(new ItemStack(DeadHorizon.BLOOD.get(), 1 + random.nextInt(2)));
+            spawnAtLocation(new ItemStack(DeadHorizon.CRYSTAL.get(), 1 + random.nextInt(2)));
             spawnAtLocation(new ItemStack(DeadHorizon.TISSUE.get(), 2));
             spawnAtLocation(new ItemStack(DeadHorizon.PARTS.get(), 1 + random.nextInt(tier + 1)));
             if (random.nextInt(14) == 0) spawnAtLocation(LootShare.randomGun(random, tier, 2));

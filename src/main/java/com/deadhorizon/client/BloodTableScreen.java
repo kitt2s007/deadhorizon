@@ -55,7 +55,7 @@ public class BloodTableScreen extends Screen {
         int pages = Math.max(1, (all.size() + ROWS - 1) / ROWS);
         page = Math.floorMod(page, pages);
         boolean free = minecraft.player.getAbilities().instabuild;
-        int blood = Cost.have(minecraft.player, DeadHorizon.BLOOD.get()), lv = minecraft.player.experienceLevel;
+        int blood = Cost.have(minecraft.player, DeadHorizon.CRYSTAL.get()), lv = minecraft.player.experienceLevel;
         Ui.showcase(g, x + 10, y + 28, 78, 78);
         double t = System.currentTimeMillis() % 3600000L / 1000.0;
         g.enableScissor(x + 11, y + 29, x + 87, y + 105);
@@ -67,7 +67,7 @@ public class BloodTableScreen extends Screen {
             g.drawString(font, l, x + 10, ty, Ui.TEXT);
             ty += 10;
         }
-        Ui.icon(g, new ItemStack(DeadHorizon.BLOOD.get()), x + 10, y + H - 42, 14);
+        Ui.icon(g, new ItemStack(DeadHorizon.CRYSTAL.get()), x + 10, y + H - 42, 14);
         g.drawString(font, String.valueOf(blood), x + 28, y + H - 39, Ui.RED);
         g.drawString(font, "XP " + lv, x + 10, y + H - 22, Ui.GREEN);
         var on = EnchantmentHelper.getEnchantments(s);

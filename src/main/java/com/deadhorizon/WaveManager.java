@@ -559,9 +559,9 @@ public final class WaveManager {
             case 2 -> Cost.of(Items.COBBLESTONE, 200, DeadHorizon.SCRAP.get(), 80);
             case 3 -> Cost.of(DeadHorizon.STEEL.get(), 100, DeadHorizon.PARTS.get(), 20, DeadHorizon.EMBER_SHARD.get(), 12);
             case 4 -> Cost.of(DeadHorizon.STEEL.get(), 160, DeadHorizon.MICROCHIP.get(), 6, DeadHorizon.EMBER_CORE.get(), 1);
-            case 6 -> Cost.of(DeadHorizon.STEEL.get(), 320, DeadHorizon.MICROCHIP.get(), 16, DeadHorizon.BLOOD.get(), 20);
-            case 7 -> Cost.of(DeadHorizon.STEEL.get(), 400, DeadHorizon.MICROCHIP.get(), 20, DeadHorizon.BLOOD.get(), 40);
-            case 8 -> Cost.of(DeadHorizon.STEEL.get(), 500, DeadHorizon.GENE_CORE.get(), 2, DeadHorizon.BLOOD.get(), 70);
+            case 6 -> Cost.of(DeadHorizon.STEEL.get(), 320, DeadHorizon.MICROCHIP.get(), 16, DeadHorizon.CRYSTAL.get(), 20);
+            case 7 -> Cost.of(DeadHorizon.STEEL.get(), 400, DeadHorizon.MICROCHIP.get(), 20, DeadHorizon.CRYSTAL.get(), 40);
+            case 8 -> Cost.of(DeadHorizon.STEEL.get(), 500, DeadHorizon.GENE_CORE.get(), 2, DeadHorizon.CRYSTAL.get(), 70);
             default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.VOID_CORE.get(), 1);
         };
     }
