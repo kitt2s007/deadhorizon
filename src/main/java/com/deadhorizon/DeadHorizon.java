@@ -46,6 +46,17 @@ public class DeadHorizon {
     public static final RegistryObject<Item> SCRAP = simple("scrap");
     /** What is left of the dead that were sewn together. */
     public static final RegistryObject<Item> CRYSTAL = simple("blood_crystal");
+    public static final RegistryObject<Item> MAP_PIECE = simple("map_piece");
+    @SuppressWarnings("unchecked")
+    public static final RegistryObject<Item>[] TROPHY = new RegistryObject[5], LAIR_MAP = new RegistryObject[5];
+    static {
+        String[] n = {"blood", "steel", "ice", "fire", "doom"};
+        for (int i = 0; i < 5; i++) {
+            final int k = i;
+            TROPHY[i] = simple("trophy_" + n[i]);
+            LAIR_MAP[i] = item("map_" + n[i], () -> new Lairs.LairMap(k));
+        }
+    }
     public static final RegistryObject<Item> ROBOT_UPGRADE = simple("robot_upgrade");
     public static final RegistryObject<Item> STEEL_BLEND = simple("steel_blend");
     public static final RegistryObject<Item> STEEL = simple("steel_ingot");
@@ -98,6 +109,8 @@ public class DeadHorizon {
     public static final RegistryObject<Item> GRAPPLE = item("grapple", Tools.Hook::new);
     public static final RegistryObject<Item> EMBER_PICKAXE = item("ember_pickaxe", () -> new Tools.Pick(EMBER_TIER, true));
     public static final RegistryObject<Item> VOID_PICKAXE = item("void_pickaxe", () -> new Tools.Pick(VOID_TIER, false));
+    public static final RegistryObject<Item> BLOOD_SCYTHE = item("blood_scythe", () -> new Lairs.BloodScythe(VOID_TIER));
+    public static final RegistryObject<Item> QUAKE_HAMMER = item("quake_hammer", () -> new Lairs.QuakeHammer(VOID_TIER));
     public static final RegistryObject<Item> OLD_MAP = item("old_map", Undercity.OldMap::new);
     public static final RegistryObject<Item> ARCHITECT_BOOK = item("architect_book", Blueprints.Book::new);
 
@@ -191,6 +204,8 @@ public class DeadHorizon {
     public static final RegistryObject<Block> TESLA_TURRET = block("tesla_turret", () -> new SentryBlock(SentryBlock.Kind.TESLA, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> LASER_TURRET = block("laser_turret", () -> new SentryBlock(SentryBlock.Kind.LASER, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> BLOOD_TABLE = block("blood_table", () -> new BloodTable(metal(3F).lightLevel(s -> 7)));
+    public static final RegistryObject<Block> MAP_TABLE = block("map_table", () -> new Lairs.MapTable(metal(2.5F)));
+    public static final RegistryObject<Block> FUSION_FORGE = block("fusion_forge", () -> new Lairs.Forge(metal(4F).lightLevel(s -> 11)));
     public static final RegistryObject<Block> SPIKES = block("spikes", () -> new TrapBlock(false, metal(1.5F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> BARBED_WIRE = block("barbed_wire", () -> new TrapBlock(true, metal(1.5F).noOcclusion().noCollission()));
 
@@ -223,6 +238,14 @@ public class DeadHorizon {
     public static final RegistryObject<Block> SEAL_ALTAR = block("seal_altar", () -> new Undercity.Altar(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 9).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistryObject<Block> SEAL_GATE = block("seal_gate", () -> new Block(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.AMETHYST).lightLevel(s -> 7).noLootTable().noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
+    private static BlockBehaviour.Properties fixed(SoundType s, int light) {
+        return BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(s).lightLevel(x -> light).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+    }
+    public static final RegistryObject<Block> LAIR_ALTAR = block("lair_altar", () -> new Lairs.Heart(fixed(SoundType.NETHERITE_BLOCK, 10)));
+    public static final RegistryObject<Block> LAIR_RELAY = block("lair_relay", () -> new Lairs.Relay(BlockBehaviour.Properties.of().strength(-1F, 3600000F).sound(SoundType.METAL).lightLevel(s -> s.getValue(Lairs.Relay.LIT) ? 15 : 6).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final RegistryObject<Block> LAIR_VENT = block("lair_vent", () -> new Lairs.Vent(BlockBehaviour.Properties.of().strength(3F, 9F).sound(SoundType.METAL).noLootTable()));
+    public static final RegistryObject<Block> LAIR_GATE = block("lair_gate", () -> new Block(fixed(SoundType.CHAIN, 5).noOcclusion()));
+
     public static final RegistryObject<Block> RADIO = block("radio", () -> new Radio(metal(1.5F).noOcclusion()));
     public static final RegistryObject<Block> GRINDER = block("grinder", () -> new Grinder(metal(2.5F).lightLevel(s -> s.getValue(Grinder.BET) > 0 ? 10 : 0)));
 
@@ -241,7 +264,7 @@ public class DeadHorizon {
 
     // ---- entities ----
     private static EntityType.Builder<HordeZombie> fire(ZombieType z, EntityType.Builder<HordeZombie> b) {
-        return z.nether() ? b.fireImmune() : b;
+        return z.nether() || z == ZombieType.FURNACE ? b.fireImmune() : b;
     }
 
     public static final RegistryObject<EntityType<Survivor>> SURVIVOR = ENTITIES.register("survivor", () -> EntityType.Builder.<Survivor>of(Survivor::new, MobCategory.CREATURE)

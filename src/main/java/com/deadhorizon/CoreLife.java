@@ -31,7 +31,9 @@ public final class CoreLife {
             case 5 -> deep(p, d);
             case 6 -> d.bestNight >= KILLS[0];
             case 7 -> d.sewn >= SEWN;
-            default -> d.bestNight >= KILLS[1];
+            case 8 -> d.bestNight >= KILLS[1];
+            case 9 -> Integer.bitCount(d.lairs & 15) >= 3;
+            default -> (d.lairs >> Lairs.HIVE & 1) != 0;
         };
     }
 
@@ -86,6 +88,11 @@ public final class CoreLife {
         d.trialLeader = true;
         d.setDirty();
         if (d.coreLevel == 2) done(level, d);
+    }
+
+    /** Somebody beat one of the five for the first time. */
+    static void lair(ServerLevel level, WorldData d) {
+        if (d.coreLevel == 8 && Integer.bitCount(d.lairs & 15) == 3 || d.coreLevel == 9 && (d.lairs >> Lairs.HIVE & 1) != 0) done(level, d);
     }
 
     static void lord(ServerLevel level) {

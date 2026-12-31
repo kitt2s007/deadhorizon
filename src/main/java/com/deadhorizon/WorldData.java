@@ -103,6 +103,9 @@ public class WorldData extends SavedData {
     public int sewn;
     /** Zombies killed tonight, and the most in any night. */
     public int tonight, bestNight;
+    /** Which of the five places were beaten, one bit each, and where the beaten ones stand. */
+    public int lairs;
+    public final List<Long> cleared = new ArrayList<>();
     /** The night from which this world gets fuller, so that old worlds are not run over at once. */
     public int ramp;
     public int omenDay;
@@ -245,6 +248,8 @@ public class WorldData extends SavedData {
         d.omenDay = t.getInt("OmenDay");
         d.tonight = t.getInt("Tonight");
         d.bestNight = t.getInt("BestNight");
+        d.lairs = t.getInt("Lairs");
+        for (long l : t.getLongArray("Cleared")) d.cleared.add(l);
         d.radioDay = t.getInt("RadioDay");
         d.radioTimer = t.getInt("RadioTimer");
         for (Tag x : t.getList("Bots", Tag.TAG_STRING)) d.bots.add(UUID.fromString(x.getAsString()));
@@ -335,6 +340,8 @@ public class WorldData extends SavedData {
         t.putInt("OmenDay", omenDay);
         t.putInt("Tonight", tonight);
         t.putInt("BestNight", bestNight);
+        t.putInt("Lairs", lairs);
+        t.putLongArray("Cleared", cleared);
         t.putInt("RadioDay", radioDay);
         t.putInt("RadioTimer", radioTimer);
         ListTag robots = new ListTag();

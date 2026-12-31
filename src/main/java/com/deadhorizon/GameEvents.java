@@ -40,6 +40,7 @@ public final class GameEvents {
             Zones.tick(s);
             Blueprints.tick(s);
             Undercity.tick(s);
+            Lairs.tick(s);
         }
     }
 
@@ -258,6 +259,7 @@ public final class GameEvents {
         Grinder.reset();
         BloodTable.reset();
         Undercity.reset();
+        Lairs.reset();
         Special.clear();
         Tools.clear();
         Power.reset();
@@ -296,10 +298,15 @@ public final class GameEvents {
                     WorldData d = WorldData.get(c.getSource().getLevel());
                     int stored = 0;
                     for (int i = 0; i < d.storage.getContainerSize(); i++) stored += d.storage.getItem(i).getCount();
-                    String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " sewn " + d.sewn + " ramp " + d.ramp + " omen " + WaveManager.omenNow(c.getSource().getServer().overworld(), d) + " weak " + d.weak + " picks " + CoreLife.picks(d) + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
+                    String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " sewn " + d.sewn + " ramp " + d.ramp + " omen " + WaveManager.omenNow(c.getSource().getServer().overworld(), d) + " weak " + d.weak + " picks " + CoreLife.picks(d) + " lairs " + d.lairs + " best " + d.bestNight + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
                     c.getSource().sendSuccess(() -> Component.literal(s), false);
                     return 1;
                 }))
+                .then(Commands.literal("lair").then(Commands.argument("what", StringArgumentType.word()).executes(c -> {
+                    String s = Lairs.describe(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "what"));
+                    c.getSource().sendSuccess(() -> Component.literal(s), false);
+                    return 1;
+                })))
                 .then(Commands.literal("sew").then(Commands.argument("kind", StringArgumentType.word()).executes(c -> { // joins the nearest zombie with another kind
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     HordeZombie z = p.level().getNearestEntity(HordeZombie.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(40));

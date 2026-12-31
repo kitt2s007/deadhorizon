@@ -22,6 +22,8 @@ import java.util.List;
 /** What makes one gun better than another of the same model: rarity, level, a skill, or a name of its own. */
 public final class Arms {
     public static final int MAX_LEVEL = 10;
+    /** As far as the fusion forge can go. */
+    public static final int FUSED = 15;
     private static final double[] RARITY = {1.0, 1.12, 1.25, 1.45, 1.7};
     public static final int[] COLORS = {0xD8DCE0, 0x6FD36F, 0x5CA8FF, 0xC07BFF, 0xFFA82E};
 
@@ -75,7 +77,7 @@ public final class Arms {
     }
 
     public static int level(ItemStack s) {
-        return s.hasTag() ? Math.max(0, Math.min(MAX_LEVEL, s.getTag().getInt("Level"))) : 0;
+        return s.hasTag() ? Math.max(0, Math.min(FUSED, s.getTag().getInt("Level"))) : 0;
     }
 
     @Nullable
@@ -102,7 +104,7 @@ public final class Arms {
 
     static void describe(ItemStack s, List<Component> lines) {
         int r = rarity(s), l = level(s);
-        lines.add(Component.translatable("rarity.deadhorizon." + r).withStyle(st -> st.withColor(COLORS[r])).append(Component.translatable("tip.deadhorizon.power", Math.round(power(s) * 100), l, MAX_LEVEL).withStyle(ChatFormatting.GRAY)));
+        lines.add(Component.translatable("rarity.deadhorizon." + r).withStyle(st -> st.withColor(COLORS[r])).append(Component.translatable("tip.deadhorizon.power", Math.round(power(s) * 100), l, l >= MAX_LEVEL ? FUSED : MAX_LEVEL).withStyle(ChatFormatting.GRAY)));
         Perk p = perk(s);
         if (p != null) lines.add(Component.translatable("tip.deadhorizon.perk", Component.translatable(p.key()), Component.translatable(p.key() + ".info")).withStyle(st -> st.withColor(p.color)));
     }

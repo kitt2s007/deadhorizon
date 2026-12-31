@@ -112,6 +112,7 @@ public final class LootShare {
             place(box, g, r);
             if (g.getItem() instanceof GunItem i) place(box, new ItemStack(i.gun.ammo.get(), i.gun.perItem() > 1 ? 1 + r.nextInt(3) : i.gun.tier == 4 ? 4 + r.nextInt(6) : 8 + r.nextInt(20)), r);
         }
+        if (r.nextInt(100) < 4 + luck * 2) place(box, new ItemStack(DeadHorizon.MAP_PIECE.get()), r);
         if (r.nextInt(100) < 14 + luck * 3) for (ItemStack s : treasure(r, 1 + luck / 2, 1)) place(box, s, r);
     }
 

@@ -47,7 +47,13 @@ public enum ZombieType {
     /** One becomes two. */
     SPLITTER("splitter", 100, 6, 0.28, 0.8F, 1.95F, 1.05F, 2, 1, 1F, 0x9A5A5E, "wet"),
     /** Walks behind the door of a car. */
-    SHIELDER("door_shield", 95, 7, 0.23, 0.8F, 1.95F, 1.05F, 2, 4, 1F, 0x4A6A8A, "armor");
+    SHIELDER("door_shield", 95, 7, 0.23, 0.8F, 1.95F, 1.05F, 2, 4, 1F, 0x4A6A8A, "armor"),
+    // ---- 7.1: the lords of the five places on the maps
+    MAD_DOCTOR("mad_doctor", 1000, 15, 0.31, 1.0F, 3.3F, 1.7F, 9, 50, 2F, 0xC8D4D0, "drag"),
+    STEEL_GENERAL("steel_general", 1000, 22, 0.25, 1.8F, 4.5F, 2.4F, 9, 100, 1F, 0x4A5058, "heavy"),
+    ICE_QUEEN("ice_queen", 1000, 17, 0.31, 1.1F, 3.7F, 1.85F, 9, 60, 1F, 0x9FD8F4, "crawl"),
+    FURNACE("furnace_demon", 1000, 24, 0.25, 2.0F, 5.0F, 2.6F, 9, 120, 1F, 0x4A1A0C, "heavy"),
+    SWARM_MOTHER("swarm_mother", 1000, 26, 0.26, 2.3F, 5.2F, 2.7F, 9, 120, 2F, 0x5A1E3A, "heavy");
 
     public final String id;
     public final double health;
@@ -79,7 +85,12 @@ public enum ZombieType {
     }
 
     public boolean boss() {
-        return ordinal() >= BUTCHER.ordinal() && ordinal() <= OMEGA.ordinal() || this == ASH_KING || this == VOID_QUEEN || this == DEEP_KING;
+        return ordinal() >= BUTCHER.ordinal() && ordinal() <= OMEGA.ordinal() || this == ASH_KING || this == VOID_QUEEN || this == DEEP_KING || lord();
+    }
+
+    /** One of the five that only a drawn map leads to. */
+    public boolean lord() {
+        return ordinal() >= MAD_DOCTOR.ordinal() && ordinal() <= SWARM_MOTHER.ordinal();
     }
 
     /** Too large for normal path finding: walks straight and smashes what is in the way. */
@@ -103,6 +114,11 @@ public enum ZombieType {
             case ASH_KING -> 15F;
             case VOID_QUEEN -> 22F;
             case DEEP_KING -> 20F;
+            case MAD_DOCTOR -> 10F;
+            case STEEL_GENERAL -> 14F;
+            case ICE_QUEEN -> 16F;
+            case FURNACE -> 19F;
+            case SWARM_MOTHER -> 30F;
             default -> 1F;
         };
     }
@@ -117,7 +133,7 @@ public enum ZombieType {
 
     /** Thin, long-necked and hovering bodies share one shape. */
     public boolean floats() {
-        return this == SIREN || this == SOUL_WRAITH || this == VOID_QUEEN;
+        return this == SIREN || this == SOUL_WRAITH || this == VOID_QUEEN || this == ICE_QUEEN;
     }
 
     /** How many outfits exist for this kind. */

@@ -10,6 +10,10 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new CoreScreen());
     }
 
+    public static void openMaps() {
+        Minecraft.getInstance().setScreen(new MapTableScreen());
+    }
+
     public static void openTable() {
         Minecraft.getInstance().setScreen(new BloodTableScreen());
     }

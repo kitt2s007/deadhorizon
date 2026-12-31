@@ -567,6 +567,8 @@ public final class WaveManager {
             case 6 -> Cost.of(DeadHorizon.STEEL.get(), 320, DeadHorizon.MICROCHIP.get(), 16, DeadHorizon.CRYSTAL.get(), 20);
             case 7 -> Cost.of(DeadHorizon.STEEL.get(), 400, DeadHorizon.MICROCHIP.get(), 20, DeadHorizon.CRYSTAL.get(), 40);
             case 8 -> Cost.of(DeadHorizon.STEEL.get(), 500, DeadHorizon.GENE_CORE.get(), 2, DeadHorizon.CRYSTAL.get(), 70);
+            case 9 -> Cost.of(DeadHorizon.STEEL.get(), 600, DeadHorizon.MICROCHIP.get(), 30, DeadHorizon.CRYSTAL.get(), 100);
+            case 10 -> Cost.of(DeadHorizon.STEEL.get(), 800, DeadHorizon.GENE_CORE.get(), 4, DeadHorizon.CRYSTAL.get(), 160);
             default -> Cost.of(DeadHorizon.STEEL.get(), 280, DeadHorizon.MICROCHIP.get(), 14, DeadHorizon.VOID_CORE.get(), 1);
         };
     }

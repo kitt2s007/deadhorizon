@@ -1,0 +1,15 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:steel_fort",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 34,
+  "separation": 16,
+  "salt": 71317,
+  "min_distance": 520
+ }
+}

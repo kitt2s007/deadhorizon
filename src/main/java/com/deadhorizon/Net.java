@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -397,7 +397,7 @@ public final class Net {
     }
 
     /** What the core has learned and what has been done for its next level. */
-    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks, int frost, int ammo, int sewn, int omen, int kills) {
+    public record CoreInfo(int rounds, boolean leader, boolean deep, int shield, int bolt, int heal, int picks, int frost, int ammo, int sewn, int omen, int kills, int lairs) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(rounds);
             b.writeBoolean(leader);
@@ -411,10 +411,11 @@ public final class Net {
             b.writeVarInt(sewn);
             b.writeVarInt(omen);
             b.writeVarInt(kills);
+            b.writeVarInt(lairs);
         }
 
         static CoreInfo read(FriendlyByteBuf b) {
-            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+            return new CoreInfo(b.readVarInt(), b.readBoolean(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
 
         public int power(int i) {
@@ -424,7 +425,7 @@ public final class Net {
 
     static void sendCore(ServerPlayer p) {
         WorldData d = WorldData.get(p.serverLevel());
-        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d), d.bestNight));
+        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d), d.bestNight, d.lairs));
     }
 
     /** The sheet of somebody who came over the radio. Kind 0 may they stay, 1 what shall they do, 2 look for this? */
@@ -451,6 +452,17 @@ public final class Net {
 
         static Bind read(FriendlyByteBuf b) {
             return new Bind(b.readUtf(100), b.readBoolean());
+        }
+    }
+
+    /** Draw one of the five maps. */
+    public record Draw(int kind) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(kind);
+        }
+
+        static Draw read(FriendlyByteBuf b) {
+            return new Draw(b.readVarInt());
         }
     }
 
@@ -530,6 +542,7 @@ public final class Net {
         }), down);
         CHANNEL.registerMessage(23, CoreInfo.class, CoreInfo::write, CoreInfo::read, (m, c) -> client(c, () -> ClientState.core = m), down);
         CHANNEL.registerMessage(24, Person.class, Person::write, Person::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.PersonScreen.show(m)), down);
+        CHANNEL.registerMessage(27, Draw.class, Draw::write, Draw::read, (m, c) -> server(c, p -> Lairs.draw(p, m.kind)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(26, Bind.class, Bind::write, Bind::read, (m, c) -> server(c, p -> BloodTable.bind(p, m.id, m.off)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(25, Tell.class, Tell::write, Tell::read, (m, c) -> server(c, p -> Survivor.answer(p, m.id, m.action)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(7, Hit.class, Hit::write, Hit::read, (m, c) -> client(c, () -> {

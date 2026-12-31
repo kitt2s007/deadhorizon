@@ -3136,5 +3136,321 @@
   "sounds": [
    "deadhorizon:blood/bind0"
   ]
+ },
+ "mad_doctor.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/ambient0",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/ambient1",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/ambient2",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/ambient3",
+    "pitch": 0.72
+   }
+  ]
+ },
+ "mad_doctor.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/attack0",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/attack1",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/attack2",
+    "pitch": 0.72
+   }
+  ]
+ },
+ "mad_doctor.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/hurt0",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/hurt1",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/hurt2",
+    "pitch": 0.72
+   }
+  ]
+ },
+ "mad_doctor.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:screamer/death0",
+    "pitch": 0.72
+   },
+   {
+    "name": "deadhorizon:screamer/death1",
+    "pitch": 0.72
+   }
+  ]
+ },
+ "steel_general.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/ambient0",
+    "attenuation_distance": 48,
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/ambient1",
+    "attenuation_distance": 48,
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/ambient2",
+    "attenuation_distance": 48,
+    "pitch": 1.1
+   }
+  ]
+ },
+ "steel_general.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/attack0",
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/attack1",
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/attack2",
+    "pitch": 1.1
+   }
+  ]
+ },
+ "steel_general.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/hurt0",
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/hurt1",
+    "pitch": 1.1
+   },
+   {
+    "name": "deadhorizon:colossus/hurt2",
+    "pitch": 1.1
+   }
+  ]
+ },
+ "steel_general.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/death0",
+    "attenuation_distance": 64,
+    "pitch": 1.1
+   }
+  ]
+ },
+ "ice_queen.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/ambient0",
+    "attenuation_distance": 24,
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/ambient1",
+    "attenuation_distance": 24,
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/ambient2",
+    "attenuation_distance": 24,
+    "pitch": 1.15
+   }
+  ]
+ },
+ "ice_queen.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/attack0",
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/attack1",
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/attack2",
+    "pitch": 1.15
+   }
+  ]
+ },
+ "ice_queen.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/hurt0",
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/hurt1",
+    "pitch": 1.15
+   },
+   {
+    "name": "deadhorizon:siren/hurt2",
+    "pitch": 1.15
+   }
+  ]
+ },
+ "ice_queen.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/death0",
+    "attenuation_distance": 64,
+    "pitch": 1.15
+   }
+  ]
+ },
+ "furnace_demon.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/ambient0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/ambient1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/ambient2",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/ambient3",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "furnace_demon.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/attack0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/attack1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/attack2",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "furnace_demon.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/hurt0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/hurt1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/hurt2",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "furnace_demon.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:smasher/death0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:smasher/death1",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "swarm_mother.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/ambient0",
+    "attenuation_distance": 48,
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/ambient1",
+    "attenuation_distance": 48,
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/ambient2",
+    "attenuation_distance": 48,
+    "pitch": 0.65
+   }
+  ]
+ },
+ "swarm_mother.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/attack0",
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/attack1",
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/attack2",
+    "pitch": 0.65
+   }
+  ]
+ },
+ "swarm_mother.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/hurt0",
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/hurt1",
+    "pitch": 0.65
+   },
+   {
+    "name": "deadhorizon:broodmother/hurt2",
+    "pitch": 0.65
+   }
+  ]
+ },
+ "swarm_mother.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:broodmother/death0",
+    "attenuation_distance": 64,
+    "pitch": 0.65
+   }
+  ]
  }
 }

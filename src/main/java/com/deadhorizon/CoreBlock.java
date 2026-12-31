@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 public class CoreBlock extends Block {
     private static final int[] HP = {1500, 3000, 6000, 10500, 15000, 20000, 27000, 35000, 45000, 60000};
     /** The highest level that can be reached in this version. */
-    public static final int MAX = 8;
+    public static final int MAX = 10;
     private static final int[] RADIUS = {24, 32, 40, 48, 64, 70, 76, 82, 88, 96};
     private static final int[] TURRETS = {3, 6, 10, 14, 20, 24, 28, 32, 36, 40};
 

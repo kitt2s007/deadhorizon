@@ -1,0 +1,15 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:hell_factory",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 34,
+  "separation": 16,
+  "salt": 71351,
+  "min_distance": 600
+ }
+}

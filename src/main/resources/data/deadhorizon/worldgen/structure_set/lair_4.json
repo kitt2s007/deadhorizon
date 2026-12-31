@@ -1,0 +1,15 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:hive",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 34,
+  "separation": 16,
+  "salt": 71368,
+  "min_distance": 640
+ }
+}
