@@ -1,4 +1,4 @@
-P8 = os.environ["PART"]
+P8 = os.environ["PART"]; PART = ""
 exec(open(".github/v6.py").read().split('def mai()')[0])
 def ppl(): return q("deadhorizon people")
 def one(n): m = re.findall(n + r" job [^;]*", ppl()); return m[-1] if m else ""
