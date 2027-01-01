@@ -3452,5 +3452,73 @@
     "pitch": 0.65
    }
   ]
+ },
+ "golden_zombie.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/ambient0",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/ambient1",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/ambient2",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/ambient3",
+    "pitch": 1.55
+   }
+  ]
+ },
+ "golden_zombie.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/attack0",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/attack1",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/attack2",
+    "pitch": 1.55
+   }
+  ]
+ },
+ "golden_zombie.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/hurt0",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/hurt1",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/hurt2",
+    "pitch": 1.55
+   }
+  ]
+ },
+ "golden_zombie.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:runner/death0",
+    "pitch": 1.55
+   },
+   {
+    "name": "deadhorizon:runner/death1",
+    "pitch": 1.55
+   }
+  ]
  }
 }
