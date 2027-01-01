@@ -40,6 +40,10 @@ public final class Marks {
             Component t = Component.translatable("hud.deadhorizon.ping" + m.ping().kind()).append(" " + (int) m.ping().at().distanceTo(p.position()) + "m");
             point(g, f, m.ping().at(), color, t, width, height);
         }
+        if (ClientState.glow != null) {
+            if (now - ClientState.glowTime > 20000) ClientState.glow = null;
+            else for (net.minecraft.core.BlockPos q : ClientState.glow.at()) point(g, f, Vec3.atCenterOf(q).add(0, 0.5, 0), Ui.GREEN, Component.literal("").append(ClientState.glow.name()).append(" " + (int) Math.sqrt(q.distToCenterSqr(p.position())) + "m"), width, height);
+        }
         ClientState.Goal goal = ClientState.goal;
         if (goal != null) {
             double far = Math.hypot(goal.x() - p.getX(), goal.z() - p.getZ());

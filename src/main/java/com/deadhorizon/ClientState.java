@@ -44,6 +44,16 @@ public final class ClientState {
     public static Goal goal;
     public static boolean pinged;
 
+    /** Chests to point at after a search. */
+    @Nullable
+    public static Net.Glow glow;
+    public static long glowTime;
+
+    public static void glow(Net.Glow g) {
+        glow = g;
+        glowTime = System.currentTimeMillis();
+    }
+
     /** The story as the server last described it, null outside the story. */
     @Nullable
     public static Net.Tale tale;
@@ -69,6 +79,7 @@ public final class ClientState {
         end = null;
         marks.clear();
         goal = null;
+        glow = null;
         tale = null;
         book = new ArrayList<>();
         track = "";

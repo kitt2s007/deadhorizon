@@ -204,6 +204,7 @@ public class DeadHorizon {
     public static final RegistryObject<Block> TESLA_TURRET = block("tesla_turret", () -> new SentryBlock(SentryBlock.Kind.TESLA, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> LASER_TURRET = block("laser_turret", () -> new SentryBlock(SentryBlock.Kind.LASER, metal(2.5F).noOcclusion()));
     public static final RegistryObject<Block> BLOOD_TABLE = block("blood_table", () -> new BloodTable(metal(3F).lightLevel(s -> 7)));
+    public static final RegistryObject<Block> SORTER = block("sorter", () -> new Sorter(metal(2.5F)));
     public static final RegistryObject<Block> MAP_TABLE = block("map_table", () -> new Lairs.MapTable(metal(2.5F)));
     public static final RegistryObject<Block> FUSION_FORGE = block("fusion_forge", () -> new Lairs.Forge(metal(4F).lightLevel(s -> 11)));
     public static final RegistryObject<Block> SPIKES = block("spikes", () -> new TrapBlock(false, metal(1.5F).noOcclusion().noCollission()));

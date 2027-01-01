@@ -45,24 +45,24 @@ public final class GearItems {
     }
 
     public enum Armor implements ArmorMaterial {
-        POLICE("police", 16, new int[]{2, 5, 6, 2}, 0.5F, 0F, 0.16F),
-        MILITARY("military", 30, new int[]{3, 6, 8, 3}, 2F, 0.05F, 0.32F),
-        HAZMAT("hazmat", 14, new int[]{1, 3, 4, 2}, 0F, 0F, 0.08F),
+        POLICE("police", 16, new int[]{2, 5, 6, 2}, 0.5F, 0F, 0.24F),
+        MILITARY("military", 30, new int[]{3, 6, 8, 3}, 2F, 0.05F, 0.42F),
+        HAZMAT("hazmat", 14, new int[]{1, 3, 4, 2}, 0F, 0F, 0.12F),
         GAS_MASK("gas_mask", 12, new int[]{0, 0, 0, 1}, 0F, 0F, 0F),
         // ---- 5.0, from the first day to the last
-        SCRAPPER("scrapper", 14, new int[]{2, 5, 6, 2}, 0F, 0F, 0.14F),
-        HUNTER("hunter", 20, new int[]{2, 5, 6, 3}, 1F, 0F, 0.20F),
-        SPIKED("spiked", 28, new int[]{3, 6, 7, 3}, 1.5F, 0F, 0.28F),
-        IRONCLAD("ironclad", 45, new int[]{4, 8, 9, 4}, 3F, 0.25F, 0.46F),
-        SHOCK("shock", 40, new int[]{3, 7, 8, 4}, 3F, 0.05F, 0.42F),
-        EMBER("emberplate", 42, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.48F),
-        VOID("voidplate", 60, new int[]{4, 8, 9, 5}, 4F, 0.15F, 0.60F),
+        SCRAPPER("scrapper", 14, new int[]{2, 5, 6, 2}, 0F, 0F, 0.20F),
+        HUNTER("hunter", 20, new int[]{2, 5, 6, 3}, 1F, 0F, 0.30F),
+        SPIKED("spiked", 28, new int[]{3, 6, 7, 3}, 1.5F, 0F, 0.38F),
+        IRONCLAD("ironclad", 45, new int[]{4, 8, 9, 4}, 3F, 0.25F, 0.56F),
+        SHOCK("shock", 40, new int[]{3, 7, 8, 4}, 3F, 0.05F, 0.52F),
+        EMBER("emberplate", 42, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.58F),
+        VOID("voidplate", 60, new int[]{4, 8, 9, 5}, 4F, 0.15F, 0.68F),
         // ---- 7.0
-        NIGHT("nightstalker", 40, new int[]{3, 7, 8, 4}, 3F, 0F, 0.44F),
-        FROST("frostplate", 46, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.52F),
-        BLOOD("bloodplate", 56, new int[]{4, 8, 9, 5}, 4F, 0.1F, 0.62F),
-        TITAN("titan", 80, new int[]{5, 9, 10, 5}, 5F, 0.25F, 0.68F),
-        DOOM("doomplate", 90, new int[]{5, 9, 11, 6}, 5.5F, 0.25F, 0.76F);
+        NIGHT("nightstalker", 40, new int[]{3, 7, 8, 4}, 3F, 0F, 0.54F),
+        FROST("frostplate", 46, new int[]{4, 7, 9, 4}, 3.5F, 0.1F, 0.62F),
+        BLOOD("bloodplate", 56, new int[]{4, 8, 9, 5}, 4F, 0.1F, 0.70F),
+        TITAN("titan", 80, new int[]{5, 9, 10, 5}, 5F, 0.25F, 0.77F),
+        DOOM("doomplate", 90, new int[]{5, 9, 11, 6}, 5.5F, 0.25F, 0.83F);
 
         /** The core level whose bench can make it. */
         public int core() {
@@ -73,6 +73,18 @@ public final class GearItems {
                 case TITAN -> 8;
                 case DOOM -> 10;
                 default -> 1;
+            };
+        }
+
+        /** Extra health of a full set. */
+        public int life() {
+            return switch (this) {
+                case MILITARY, IRONCLAD, SHOCK, NIGHT -> 4;
+                case EMBER, FROST -> 6;
+                case VOID, BLOOD -> 10;
+                case TITAN -> 16;
+                case DOOM -> 20;
+                default -> 0;
             };
         }
 

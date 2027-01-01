@@ -34,4 +34,10 @@ public class TrapBlock extends Block {
         if (level.isClientSide || entity instanceof Player) return;
         entity.hurt(level.damageSources().cactus(), slows ? 2F : 9F);
     }
+
+    /** Our people walk around it. Zombies do not care, see HordeZombie. */
+    @Override
+    public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(BlockState s, BlockGetter l, BlockPos p, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
+        return net.minecraft.world.level.pathfinder.BlockPathTypes.DAMAGE_OTHER;
+    }
 }

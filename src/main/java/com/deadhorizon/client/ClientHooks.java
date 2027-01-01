@@ -14,6 +14,11 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new MapTableScreen());
     }
 
+    public static void stock(com.deadhorizon.Net.Stock s) {
+        if (Minecraft.getInstance().screen instanceof SorterScreen x) x.take(s);
+        else if (s.open()) Minecraft.getInstance().setScreen(new SorterScreen(s));
+    }
+
     public static void openTable() {
         Minecraft.getInstance().setScreen(new BloodTableScreen());
     }

@@ -43,24 +43,50 @@ public final class Sets {
     /** Share of a zombie's damage a full set of this material takes away, before ordinary armour counts. */
     public static float bite(ArmorMaterial m) {
         if (m instanceof GearItems.Armor a) return a.bite;
-        if (m == ArmorMaterials.NETHERITE) return 0.42F;
-        if (m == ArmorMaterials.DIAMOND) return 0.30F;
-        if (m == ArmorMaterials.IRON) return 0.12F;
-        if (m == ArmorMaterials.CHAIN || m == ArmorMaterials.TURTLE) return 0.10F;
-        if (m == ArmorMaterials.GOLD) return 0.08F;
-        return 0.04F;
+        if (m == ArmorMaterials.NETHERITE) return 0.56F;
+        if (m == ArmorMaterials.DIAMOND) return 0.42F;
+        if (m == ArmorMaterials.IRON) return 0.20F;
+        if (m == ArmorMaterials.CHAIN || m == ArmorMaterials.TURTLE) return 0.15F;
+        if (m == ArmorMaterials.GOLD) return 0.12F;
+        return 0.06F;
     }
 
     public static float guard(LivingEntity p) {
         float f = 0;
-        for (ItemStack s : p.getArmorSlots()) if (s.getItem() instanceof ArmorItem i) f += bite(i.getMaterial()) / 4;
-        return Math.min(0.78F, f);
+        float more = 0;
+        for (ItemStack s : p.getArmorSlots()) if (s.getItem() instanceof ArmorItem i) {
+            f += bite(i.getMaterial()) / 4;
+            more += STEP * Math.min(Arms.MAX_LEVEL, Arms.level(s)) / 4;
+        }
+        return Math.min(0.90F, 1 - (1 - Math.min(0.84F, f)) * (1 - more));
+    }
+
+    /** Each level of a full set takes this share of what still got through. */
+    public static final float STEP = 0.035F;
+    private static final UUID HEARTS = UUID.fromString("5b1f3a52-7a1e-4a6e-9a25-2f1cfe1a5002");
+
+    /** Health this one piece adds. */
+    public static float life(ItemStack s) {
+        if (!(s.getItem() instanceof ArmorItem i)) return 0;
+        float f = i.getMaterial() instanceof GearItems.Armor a ? a.life() / 4F : i.getMaterial() == ArmorMaterials.NETHERITE ? 1F : 0F;
+        return f + Math.min(Arms.MAX_LEVEL, Arms.level(s)) * 0.2F;
+    }
+
+    /** One blow of the dead never takes more than a part of the health, less with better armour. So no boss kills with a single hit, and good armour survives five. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void cap(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getSource().getEntity() instanceof Enemy)) return;
+        float g = guard(p);
+        if (g < 0.1F) return;
+        e.setAmount(Math.min(e.getAmount(), p.getMaxHealth() * (0.68F - 0.58F * g)));
     }
 
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getSource().getEntity() instanceof LivingEntity by) || !(by instanceof Enemy)) return;
         e.setAmount(e.getAmount() * (1 - guard(p)));
+        // magic and roars go through plates, but thick ones still help
+        if (e.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) e.setAmount(e.getAmount() * (1 - Math.min(0.45F, p.getArmorValue() * 0.016F)));
         int grit = Ench.worn(p, Ench.GRIT);
         if (grit > 0 && p.getHealth() < p.getMaxHealth() * 0.4F) e.setAmount(e.getAmount() * (1 - Math.min(0.4F, grit * 0.04F)));
         int repel = Ench.worn(p, Ench.REPEL);
@@ -174,6 +200,20 @@ public final class Sets {
             p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false, false));
             p.clearFire();
             if (p.level() instanceof ServerLevel s && p.isInLava()) s.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 6, 0.4, 0.6, 0.4, 0.02);
+        }
+        var health = p.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null && !p.level().isClientSide) {
+            double want = 0;
+            for (ItemStack s : p.getArmorSlots()) want += life(s);
+            want = Math.round(want);
+            AttributeModifier now = health.getModifier(HEARTS);
+            if ((now == null ? 0 : now.getAmount()) != want) {
+                float share = p.getHealth() / p.getMaxHealth();
+                health.removeModifier(HEARTS);
+                if (want > 0) health.addTransientModifier(new AttributeModifier(HEARTS, "dh armour", want, AttributeModifier.Operation.ADDITION));
+                if (now != null && now.getAmount() > want) p.setHealth(Math.max(1F, Math.min(p.getMaxHealth(), p.getHealth())));
+                else if (share > 0.999F) p.setHealth(p.getMaxHealth());
+            }
         }
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;

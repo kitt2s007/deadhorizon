@@ -89,6 +89,12 @@ public class HordeZombie extends Monster {
                 return;
             }
             this.goalSelector.addGoal(0, new FloatGoal(this));
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DAMAGE_OTHER, 0F); // spikes and wire do not stop the dead
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DANGER_OTHER, 0F);
+            if (kind == ZombieType.GOLDEN) { // only runs
+                this.goalSelector.addGoal(1, new Golden.Flee(this));
+                return;
+            }
             if (kind == ZombieType.THIEF) this.goalSelector.addGoal(1, new Gunman());
             if (kind == ZombieType.LEAPER) this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.55F));
             this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true));
@@ -520,6 +526,14 @@ public class HordeZombie extends Monster {
     protected void customServerAiStep() {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) level();
+        if (finale > 0) {
+            finish(level);
+            return;
+        }
+        if (kind == ZombieType.GOLDEN) {
+            Golden.live(this, level);
+            return;
+        }
         if (kind.boss()) bossTick(level);
         else if (elite) bossBar.setProgress(getHealth() / getMaxHealth());
         if (kind.giant()) lumber(level);
@@ -912,7 +926,7 @@ public class HordeZombie extends Monster {
                     for (ServerPlayer p : near(level, 34)) {
                         level.sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 1, p.getZ(), 60, 1.5, 1.5, 1.5, 0.2);
                         if (!hasLineOfSight(p)) continue;
-                        p.hurt(damageSources().freeze(), 18F + phase * 3);
+                        p.hurt(damageSources().indirectMagic(this, this), 18F + phase * 3);
                         p.setTicksFrozen(400);
                         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
                     }
@@ -1152,6 +1166,7 @@ public class HordeZombie extends Monster {
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (finale > 0) return false;
         playSound(ModSounds.get(kind.id + ".attack"), 1F, getVoicePitch());
         boolean hit = super.doHurtTarget(target);
         if (hit && target instanceof ServerPlayer p) Infection.roll(p, kind.infection);
@@ -1176,6 +1191,7 @@ public class HordeZombie extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (finale > 0) return false;
         boolean head = headshot;
         if (!level().isClientSide) wake();
         if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker) {
@@ -1185,6 +1201,8 @@ public class HordeZombie extends Monster {
             amount = guard(source, attacker, amount, head);
             if (kind.boss() || elite) amount *= 1 + 0.1F * Ench.on(attacker.getMainHandItem(), Ench.HUNTER);
             amount *= weakness(source, attacker);
+            boolean pair = attacker instanceof ServerPlayer p && together(p);
+            if (pair) amount *= 1.25F;
             // the glowing chest of the last boss: always a good spot, wide open while it roars
             if (kind == ZombieType.OMEGA && hitHeight > 0.5F && hitHeight < 0.76F) amount *= windup() > 0 && move() == 3 ? 4F : 1.6F;
             hitHeight = 0.4F;
@@ -1194,6 +1212,15 @@ public class HordeZombie extends Monster {
                 Vec3 toAttacker = attacker.position().subtract(position()).normalize();
                 double facing = Vec3.directionFromRotation(0, this.yBodyRot).dot(toAttacker);
                 amount *= facing < -0.3 ? 3F : 0.6F;
+            }
+            if (kind == ZombieType.GOLDEN && attacker instanceof Player) Golden.coin(this);
+            if (pair && kind.boss() && brood.isEmpty() && !Story.locked && isAlive() && getHealth() - amount / damageDivisor < getMaxHealth() * 0.12F) {
+                setHealth(getMaxHealth() * 0.12F);
+                finale = 50;
+                last = attacker.getUUID();
+                for (ServerPlayer p : near((ServerLevel) level(), 60)) Net.to(p, new Net.Title("KẾT LIỄU", "Đòn Đôi", "Hai người cùng hạ Boss"));
+                playSound(ModSounds.get("round.start"), 4F, 1.6F);
+                return true;
             }
         }
         boolean result = super.hurt(source, amount / damageDivisor);
@@ -1246,6 +1273,61 @@ public class HordeZombie extends Monster {
         }
     }
 
+    // ---- two players on one body
+    private final java.util.Map<java.util.UUID, Integer> hunters = new java.util.HashMap<>(2);
+    private int spark = -100, finale;
+    @Nullable
+    private java.util.UUID last;
+
+    /** @return true when somebody else hit the same body within three seconds */
+    private boolean together(ServerPlayer p) {
+        hunters.put(p.getUUID(), tickCount);
+        for (var e : hunters.entrySet()) {
+            if (e.getKey().equals(p.getUUID()) || tickCount - e.getValue() > 60) continue;
+            if (tickCount - spark > 14 && level() instanceof ServerLevel s) {
+                if (tickCount - spark > 100) {
+                    Component c = Component.translatable("msg.deadhorizon.duo").withStyle(net.minecraft.ChatFormatting.GOLD);
+                    p.displayClientMessage(c, true);
+                    if (s.getPlayerByUUID(e.getKey()) instanceof ServerPlayer o) o.displayClientMessage(c, true);
+                    playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 1.6F);
+                }
+                spark = tickCount;
+                s.sendParticles(ParticleTypes.WAX_ON, getX(), getY() + getBbHeight() * 0.6, getZ(), 8, getBbWidth() * 0.5, getBbHeight() * 0.25, getBbWidth() * 0.5, 1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** The boss kneels while both pour everything into it. */
+    private void finish(ServerLevel level) {
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        this.entityData.set(WINDUP, 0);
+        bossBar.setProgress(getHealth() / getMaxHealth());
+        Vec3 c = getBoundingBox().getCenter();
+        finale--;
+        if (finale % 4 == 0) for (java.util.UUID u : hunters.keySet())
+            if (level.getPlayerByUUID(u) instanceof ServerPlayer p && p.distanceTo(this) < 70) Net.beam(level, p.getId(), p.getEyePosition().add(0, -0.3, 0), java.util.List.of(c), 0xFFD040, 0.12F);
+        if (finale % 10 == 0) {
+            playSound(ModSounds.get("tesla.zap"), 3F, 0.6F + (50 - finale) * 0.02F);
+            Net.burst(level, c, 5, 0xFFD040, 1F + (50 - finale) * 0.06F);
+        }
+        if (finale > 0) return;
+        finale = 0;
+        Net.burst(level, c, 1, 0xFFE070, 12F);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 2, 1, 1, 1, 0);
+        playSound(ModSounds.get("explosion"), 5F, 0.7F);
+        ServerPlayer by = last != null && level.getPlayerByUUID(last) instanceof ServerPlayer p ? p : null;
+        for (HordeZombie z : level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(12), z -> z != this && z.isAlive() && !z.kind.boss())) z.hurt(by == null ? damageSources().magic() : damageSources().playerAttack(by), 150F);
+        spawnAtLocation(new ItemStack(DeadHorizon.CRYSTAL.get(), 8));
+        spawnAtLocation(new ItemStack(DeadHorizon.PERK_CHIP.get()));
+        setHealth(1F);
+        invulnerableTime = 0;
+        super.hurt(by == null ? damageSources().genericKill() : damageSources().playerAttack(by), 100000F);
+        if (isAlive()) super.hurt(damageSources().genericKill(), 100000F);
+    }
+
     /** One of the two halves. */
     private void shrink() {
         this.entityData.set(MODE, 1);
@@ -1281,6 +1363,7 @@ public class HordeZombie extends Monster {
         if (kind.end() && random.nextFloat() < 0.4F) spawnAtLocation(DeadHorizon.VOID_SHARD.get());
         if (kind.mutant() || random.nextFloat() < 0.08F) spawnAtLocation(DeadHorizon.TISSUE.get());
         if (kind.mutant() && random.nextFloat() < 0.30F) spawnAtLocation(DeadHorizon.PARTS.get());
+        if (kind == ZombieType.GOLDEN) Golden.loot(this, tier);
         if (kind == ZombieType.MIMIC) {
             for (ItemStack s : LootShare.treasure(random, tier, 1)) spawnAtLocation(s);
             if (random.nextInt(3) == 0) spawnAtLocation(LootShare.randomGun(random, tier, 1 + tier));

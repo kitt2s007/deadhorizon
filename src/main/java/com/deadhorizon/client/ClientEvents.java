@@ -172,6 +172,15 @@ public final class ClientEvents {
     public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
         if (e.getItemStack().is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) enchants(e.getItemStack(), e.getToolTip());
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
+        if (e.getItemStack().getItem() instanceof net.minecraft.world.item.ArmorItem a && !e.getToolTip().isEmpty()) {
+            int lv = com.deadhorizon.Arms.level(e.getItemStack());
+            if (lv > 0) e.getToolTip().set(0, Component.literal("").append(e.getToolTip().get(0)).append(Component.literal(" +" + lv).withStyle(ChatFormatting.GOLD)));
+            int all = Math.round(com.deadhorizon.Sets.bite(a.getMaterial()) * 100);
+            float life = com.deadhorizon.Sets.life(e.getItemStack()) / 2;
+            e.getToolTip().add(1, Component.translatable("tip.deadhorizon.armor_stop", all).withStyle(ChatFormatting.GREEN));
+            if (lv > 0) e.getToolTip().add(2, Component.translatable("tip.deadhorizon.armor_level", lv, String.format(java.util.Locale.ROOT, "%.1f", lv * com.deadhorizon.Sets.STEP * 25)).withStyle(ChatFormatting.GOLD));
+            if (life > 0) e.getToolTip().add(2, Component.translatable("tip.deadhorizon.armor_life", String.format(java.util.Locale.ROOT, "%.1f", life)).withStyle(ChatFormatting.RED));
+        }
         if (!id.getNamespace().equals(DeadHorizon.ID)) return;
         String k = "tip.deadhorizon." + id.getPath();
         var lines = e.getToolTip();

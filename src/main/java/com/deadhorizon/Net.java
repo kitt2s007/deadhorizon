@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "12";
+    private static final String VERSION = "13";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -466,6 +466,44 @@ public final class Net {
         }
     }
 
+    /** What lies in the chests around a sorting cabinet. */
+    public record Stock(List<ItemStack> items, List<Integer> counts, int chests, boolean open) {
+        void write(FriendlyByteBuf b) {
+            b.writeCollection(items, FriendlyByteBuf::writeItem);
+            b.writeCollection(counts, FriendlyByteBuf::writeVarInt);
+            b.writeVarInt(chests);
+            b.writeBoolean(open);
+        }
+
+        static Stock read(FriendlyByteBuf b) {
+            return new Stock(b.readList(FriendlyByteBuf::readItem), b.readList(FriendlyByteBuf::readVarInt), b.readVarInt(), b.readBoolean());
+        }
+    }
+
+    /** A click in the window of the cabinet. */
+    public record Fetch(int action, int line) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(action);
+            b.writeVarInt(line);
+        }
+
+        static Fetch read(FriendlyByteBuf b) {
+            return new Fetch(b.readVarInt(), b.readVarInt());
+        }
+    }
+
+    /** Chests that hold the thing somebody looks for. */
+    public record Glow(List<net.minecraft.core.BlockPos> at, net.minecraft.network.chat.Component name) {
+        void write(FriendlyByteBuf b) {
+            b.writeCollection(at, FriendlyByteBuf::writeBlockPos);
+            b.writeComponent(name);
+        }
+
+        static Glow read(FriendlyByteBuf b) {
+            return new Glow(b.readList(FriendlyByteBuf::readBlockPos), b.readComponent());
+        }
+    }
+
     public record Tell(int id, int action) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(id);
@@ -492,6 +530,7 @@ public final class Net {
         else if (id >= 40 && id <= 42) CoreLife.choose(p, id - 40);
         else if (id == 46 || id == 47) CoreLife.choose(p, id - 43);
         else if (id == 48) Sets.leap(p);
+        else if (id == 49) Sorter.open(p);
         else if (id >= 43 && id <= 45) Grinder.bet(p, id - 43);
         else if (id == 1) GearItems.Flashlight.toggleAny(p);
         else if (id >= 10 && id <= 12) {
@@ -542,6 +581,9 @@ public final class Net {
         }), down);
         CHANNEL.registerMessage(23, CoreInfo.class, CoreInfo::write, CoreInfo::read, (m, c) -> client(c, () -> ClientState.core = m), down);
         CHANNEL.registerMessage(24, Person.class, Person::write, Person::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.PersonScreen.show(m)), down);
+        CHANNEL.registerMessage(28, Stock.class, Stock::write, Stock::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.ClientHooks.stock(m))), down);
+        CHANNEL.registerMessage(29, Fetch.class, Fetch::write, Fetch::read, (m, c) -> server(c, p -> Sorter.act(p, m.action, m.line)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(30, Glow.class, Glow::write, Glow::read, (m, c) -> client(c, () -> ClientState.glow(m)), down);
         CHANNEL.registerMessage(27, Draw.class, Draw::write, Draw::read, (m, c) -> server(c, p -> Lairs.draw(p, m.kind)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(26, Bind.class, Bind::write, Bind::read, (m, c) -> server(c, p -> BloodTable.bind(p, m.id, m.off)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(25, Tell.class, Tell::write, Tell::read, (m, c) -> server(c, p -> Survivor.answer(p, m.id, m.action)), Optional.of(NetworkDirection.PLAY_TO_SERVER));

@@ -53,7 +53,10 @@ public enum ZombieType {
     STEEL_GENERAL("steel_general", 1000, 22, 0.25, 1.8F, 4.5F, 2.4F, 9, 100, 1F, 0x4A5058, "heavy"),
     ICE_QUEEN("ice_queen", 1000, 17, 0.31, 1.1F, 3.7F, 1.85F, 9, 60, 1F, 0x9FD8F4, "crawl"),
     FURNACE("furnace_demon", 1000, 24, 0.25, 2.0F, 5.0F, 2.6F, 9, 120, 1F, 0x4A1A0C, "heavy"),
-    SWARM_MOTHER("swarm_mother", 1000, 26, 0.26, 2.3F, 5.2F, 2.7F, 9, 120, 2F, 0x5A1E3A, "heavy");
+    SWARM_MOTHER("swarm_mother", 1000, 26, 0.26, 2.3F, 5.2F, 2.7F, 9, 120, 2F, 0x5A1E3A, "heavy"),
+    // ---- 8.0
+    /** Harmless, fast and full of treasure. */
+    GOLDEN("golden_zombie", 170, 1, 0.37, 0.6F, 1.95F, 1.0F, 9, 1, 0F, 0xF2C230, "run");
 
     public final String id;
     public final double health;
@@ -142,6 +145,6 @@ public enum ZombieType {
     }
 
     public boolean mutant() {
-        return this == SCREAMER || this == SPITTER || this == LEAPER || this == BOMBER || this == SMASHER || ordinal() > OMEGA.ordinal() && !boss() && this != FROZEN;
+        return this == SCREAMER || this == SPITTER || this == LEAPER || this == BOMBER || this == SMASHER || ordinal() > OMEGA.ordinal() && !boss() && this != FROZEN && this != GOLDEN;
     }
 }

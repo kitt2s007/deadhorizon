@@ -260,6 +260,8 @@ public final class GameEvents {
         BloodTable.reset();
         Undercity.reset();
         Lairs.reset();
+        Sorter.reset();
+        Golden.reset();
         Special.clear();
         Tools.clear();
         Power.reset();
@@ -307,6 +309,7 @@ public final class GameEvents {
                     c.getSource().sendSuccess(() -> Component.literal(s), false);
                     return 1;
                 })))
+                .then(Commands.literal("golden").executes(c -> Golden.appear(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("sew").then(Commands.argument("kind", StringArgumentType.word()).executes(c -> { // joins the nearest zombie with another kind
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     HordeZombie z = p.level().getNearestEntity(HordeZombie.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(40));

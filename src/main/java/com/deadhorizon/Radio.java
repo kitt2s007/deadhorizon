@@ -94,6 +94,7 @@ public class Radio extends HorizontalDirectionalBlock {
         if (d.core == null) return true;
         double a = level.random.nextDouble() * Math.PI * 2;
         int want = 1 + level.random.nextInt(3), came = 0;
+        boolean ground = false;
         for (int i = 0; i < 30 && came < want; i++) {
             double b = a + (level.random.nextDouble() - 0.5) * (i < 15 ? 0.7 : 6), r = 22 + level.random.nextDouble() * 10;
             BlockPos q = BlockPos.containing(d.core.getX() + Math.cos(b) * r, d.core.getY(), d.core.getZ() + Math.sin(b) * r);
@@ -103,8 +104,23 @@ public class Radio extends HorizontalDirectionalBlock {
             Survivor s = DeadHorizon.SURVIVOR.get().create(level);
             if (s == null) break;
             s.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 0, 0);
+            ground = true;
+            // only from where a safe way leads to the core
+            if (!s.canWalk(d.core) || !level.getEntitiesOfClass(HordeZombie.class, s.getBoundingBox().inflate(12, 6, 12), z -> z.isAlive() && !z.asleep()).isEmpty()) {
+                s.discard();
+                continue;
+            }
             s.guest();
             if (level.addFreshEntity(s)) came++;
+        }
+        if (came == 0 && ground) for (int i = 0; i < want; i++) { // walled in on all sides: they turn up right at the core
+            Survivor s = DeadHorizon.SURVIVOR.get().create(level);
+            if (s == null) break;
+            s.moveTo(d.core.getX() + 0.5, d.core.getY() + 1, d.core.getZ() + 0.5, 0, 0);
+            s.guest();
+            if (!level.addFreshEntity(s)) continue;
+            s.dropIn(level, d.core);
+            came++;
         }
         if (came == 0) return false;
         WaveManager.say(level, Component.translatable("msg.deadhorizon.radio_come", came, Component.translatable("dir.deadhorizon." + WaveManager.compass(a))).withStyle(ChatFormatting.GREEN));

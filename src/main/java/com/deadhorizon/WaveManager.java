@@ -166,6 +166,7 @@ public final class WaveManager {
             return;
         }
         Airdrop.tick(level, d, players);
+        Golden.tick(level, players);
         if (d.story.mode == 2) {
             Story.tick(level.getServer());
             return;

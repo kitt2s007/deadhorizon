@@ -64,6 +64,7 @@ public final class BenchRecipes {
         gun(l, GunType.SWARM, 70, 70, 28, 18, DeadHorizon.FRAME4.get(), 1, DeadHorizon.BATTERY.get(), 10, blood, 40);
         gun(l, GunType.DOOM, 90, 120, 40, 24, DeadHorizon.FRAME4.get(), 2, DeadHorizon.GENE_CORE.get(), 3, blood, 80);
         add(l, "scrap_bench", DeadHorizon.BLOOD_TABLE.get(), 1, 6, blood, 10, steel, 24, Items.DIAMOND, 4, Items.ENCHANTING_TABLE, 1);
+        add(l, "scrap_bench", DeadHorizon.SORTER.get(), 1, 1, Items.CHEST, 2, scrap, 12, parts, 2);
         add(l, "scrap_bench", DeadHorizon.MAP_TABLE.get(), 1, 5, Items.CARTOGRAPHY_TABLE, 1, Items.COMPASS, 1, steel, 12, blood, 4);
         add(l, "scrap_bench", DeadHorizon.MAP_PIECE.get(), 1, 5, Items.PAPER, 8, blood, 5, DeadHorizon.SILVER.get(), 2);
         add(l, "scrap_bench", DeadHorizon.FUSION_FORGE.get(), 1, 9, steel, 80, DeadHorizon.PARTS.get(), 30, Items.ANVIL, 1, blood, 40);

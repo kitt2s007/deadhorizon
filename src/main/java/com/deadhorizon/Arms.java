@@ -120,26 +120,36 @@ public final class Arms {
         return l;
     }
 
+    /** The same for a piece of armour. */
+    public static List<Cost> armorPrice(int next) {
+        List<Cost> l = new ArrayList<>(Cost.of(DeadHorizon.SCRAP.get(), 5 + next * 4, DeadHorizon.STEEL.get(), 1 + next * 2));
+        if (next >= 3) l.addAll(Cost.of(DeadHorizon.PARTS.get(), next - 1));
+        if (next >= 5) l.addAll(Cost.of(DeadHorizon.CRYSTAL.get(), (next - 4) * 2));
+        if (next >= 8) l.addAll(Cost.of(DeadHorizon.MICROCHIP.get(), (next - 7) * 2));
+        return l;
+    }
+
     public static int coreFor(int next) {
         return (next + 1) / 2;
     }
 
     public static void upgrade(ServerPlayer p) {
         ItemStack gun = p.getMainHandItem();
-        if (!(gun.getItem() instanceof GunItem) || level(gun) >= MAX_LEVEL || !benchNear(p)) return;
+        boolean armor = gun.getItem() instanceof net.minecraft.world.item.ArmorItem;
+        if (!(gun.getItem() instanceof GunItem) && !armor || level(gun) >= MAX_LEVEL || !benchNear(p)) return;
         int next = level(gun) + 1;
         WorldData d = WorldData.get(p.serverLevel());
         if (!p.getAbilities().instabuild && (d.core == null || d.coreLevel < coreFor(next))) {
             p.displayClientMessage(Component.translatable("msg.deadhorizon.need_core", coreFor(next)), true);
             return;
         }
-        List<Cost> cost = price(next);
+        List<Cost> cost = armor ? armorPrice(next) : price(next);
         if (!Cost.pay(p, cost)) {
             p.displayClientMessage(Component.translatable("msg.deadhorizon.need", Cost.text(cost)), true);
             return;
         }
         gun.getOrCreateTag().putInt("Level", next);
-        if (next == 5 && perk(gun) == null) gun.getTag().putInt("Perk", 1 + p.getRandom().nextInt(6)); // a first skill for loyal guns
+        if (!armor && next == 5 && perk(gun) == null) gun.getTag().putInt("Perk", 1 + p.getRandom().nextInt(6)); // a first skill for loyal guns
         p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5F, 1.2F);
         p.level().playSound(null, p.blockPosition(), ModSounds.get("core.level"), SoundSource.PLAYERS, 0.6F, 1.2F + next * 0.03F);
         p.inventoryMenu.broadcastChanges();

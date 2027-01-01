@@ -96,6 +96,7 @@ public class Survivor extends PathfinderMob implements Merchant {
         super(type, level);
         setPersistenceRequired();
         if (getNavigation() instanceof GroundPathNavigation g) g.setCanOpenDoors(true);
+        getNavigation().setMaxVisitedNodesMultiplier(4F);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -349,24 +350,31 @@ public class Survivor extends PathfinderMob implements Merchant {
             visit(level, d);
             return;
         }
+        boolean danger = danger(level, d);
         if (state() == AWAY) {
-            if (level.getGameTime() >= until) back(level, d);
-            return;
+            if (danger || level.getGameTime() >= until) back(level, d);
+            if (!danger) return;
         }
         if (sick > 0 && fever(level)) return;
+        if (sheltered && (!danger || state() != HOME)) leaveShelter();
+        if (!sheltered && isSleeping()) stopSleeping(); // the world was closed in the middle of a night
         if (state() != HOME) return;
+        if (danger && (shelter(level, d) || job() == Job.HELPER)) return;
         if (d.core == null) {
             if (camp != null) restrictTo(camp, 9);
             else clearRestriction();
             return;
         }
         if (job() == Job.HELPER && help(level, d)) return;
-        BlockPos work = job() == Job.MECHANIC ? Blueprints.site(level, d.core) : null;
+        BlockPos work = job() == Job.MECHANIC && !danger ? Blueprints.site(level, d.core) : null;
         if (work != null) { // to the building site
             restrictTo(work, 12);
             if (tickCount % 20 == 0 && blockPosition().distSqr(work) > 20) getNavigation().moveTo(work.getX() + 0.5, work.getY(), work.getZ() - 1.5, 1.2);
             if (tickCount % 12 == 0 && blockPosition().distSqr(work) < 144) swing(InteractionHand.MAIN_HAND);
-        } else if (tickCount % 40 == 0) restrictTo(d.core, 11);
+        } else if (tickCount % 40 == 0) {
+            restrictTo(d.core, 11);
+            if (tickCount % 200 == 0 && trip == 0 && !sheltered && blockPosition().distSqr(d.core) > 20 * 20) warp(level, beside(level, d.core)); // lost outside the walls
+        }
         if (tickCount % 100 == 0 && getHealth() < getMaxHealth()) heal(2F);
         switch (job()) {
             case GUARD -> {
@@ -490,7 +498,7 @@ public class Survivor extends PathfinderMob implements Merchant {
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof Player) return false; // no friendly fire
         if (state() == GUEST || state() == LEAVING || state() == AWAY) return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
-        return super.hurt(source, state() == LOST ? 0F : amount * 0.7F);
+        return super.hurt(source, state() == LOST ? 0F : amount * (sheltered ? 0.2F : 0.7F));
     }
 
     @Override
@@ -717,7 +725,17 @@ public class Survivor extends PathfinderMob implements Merchant {
             entityData.set(STATE, LEAVING);
         }
         if (state() == GUEST) {
-            if (tickCount % 20 == 0 && blockPosition().distSqr(d.core) > 25) getNavigation().moveTo(d.core.getX() + 0.5, d.core.getY(), d.core.getZ() + 0.5, 1.0);
+            if (!there && blockPosition().distSqr(d.core) <= 16) there = true;
+            if (!there && tickCount % 20 == 0) {
+                var path = getNavigation().createPath(d.core, 2);
+                boolean safe = path != null && path.canReach() && level.getEntitiesOfClass(HordeZombie.class, getBoundingBox().inflate(10, 5, 10), z -> z.isAlive() && !z.asleep()).isEmpty();
+                if (safe) getNavigation().moveTo(path, 1.0);
+                else lost++;
+                if (lost >= 2 || tickCount > 700) { // no way in, or not a safe one
+                    warp(level, beside(level, d.core));
+                    there = true;
+                }
+            }
             if (d.state != WaveManager.State.IDLE || level.getDayTime() % 24000L > 12000) farewell(level);
             return;
         }
@@ -832,6 +850,143 @@ public class Survivor extends PathfinderMob implements Merchant {
         return true;
     }
 
+    // ---------------------------------------------------------------- nights
+
+    /** Standing at the core or lying in bed until the last round is over. */
+    private boolean sheltered, there;
+    private int lost;
+    @Nullable
+    private BlockPos post, bed;
+    private static long told = -9999;
+
+    /** From an hour before the first round until the night has been survived. */
+    static boolean danger(ServerLevel level, WorldData d) {
+        if (d.core == null || !DeadHorizon.isOverworld(level)) return false;
+        long time = level.getDayTime() % 24000L;
+        return d.state != WaveManager.State.IDLE || time >= 12000 && time < 13100 && WaveManager.waveDue(d, WaveManager.day(level));
+    }
+
+    /** @return true while asleep */
+    private boolean shelter(ServerLevel level, WorldData d) {
+        if (!sheltered) {
+            if (trip == 3) unload(level, d);
+            trip = 0;
+            sheltered = true;
+            setInvisible(false);
+            setNoGravity(false);
+            getNavigation().stop();
+            // those who can help tonight stay up
+            if (job() != Job.GUARD && job() != Job.MEDIC && job() != Job.MECHANIC) bed = freeBed(level, d);
+            if (bed == null) warp(level, post = beside(level, d.core));
+            long now = level.getGameTime();
+            if (now - told > 2400 || now < told) {
+                told = now;
+                WaveManager.say(level, Component.translatable("msg.deadhorizon.shelter").withStyle(ChatFormatting.AQUA));
+            }
+        }
+        if (bed != null) {
+            if (isSleeping()) return true;
+            var s = level.getBlockState(bed);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.BedBlock && !s.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)) {
+                puff(level);
+                startSleeping(bed);
+                return true;
+            }
+            bed = null; // somebody broke it or lies in it
+        }
+        if (post == null) warp(level, post = beside(level, d.core));
+        else if (tickCount % 10 == 0 && position().distanceToSqr(Vec3.atBottomCenterOf(post)) > 1.2) {
+            if (tickCount % 40 == 0) post = beside(level, d.core);
+            warp(level, post);
+        }
+        getNavigation().stop();
+        return false;
+    }
+
+    private void leaveShelter() {
+        if (isSleeping()) stopSleeping();
+        sheltered = false;
+        post = bed = null;
+    }
+
+    /** Nobody wanders while the sheltering lasts; looking and shooting still work. */
+    @Override
+    protected void updateControlFlags() {
+        super.updateControlFlags();
+        if (!sheltered) return;
+        goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+        goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+        if (isSleeping()) goalSelector.setControlFlag(Goal.Flag.LOOK, false);
+    }
+
+    private void puff(ServerLevel level) {
+        level.sendParticles(ParticleTypes.POOF, getX(), getY() + 1, getZ(), 10, 0.3, 0.6, 0.3, 0.02);
+    }
+
+    private void warp(ServerLevel level, BlockPos to) {
+        puff(level);
+        if (isSleeping()) stopSleeping();
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+        teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+        puff(level);
+        level.playSound(null, to, SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.3F, 1.5F);
+    }
+
+    /** A bed under a roof that belongs to no player and to nobody else. */
+    @Nullable
+    private BlockPos freeBed(ServerLevel level, WorldData d) {
+        List<BlockPos> taken = new java.util.ArrayList<>();
+        for (Survivor s : level.getEntitiesOfClass(Survivor.class, new AABB(d.core).inflate(64), s -> s != this && s.bed != null)) taken.add(s.bed);
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) if (p.getRespawnPosition() != null) taken.add(p.getRespawnPosition());
+        int reach = Math.max(24, Math.min(48, CoreBlock.radius(d.coreLevel)));
+        return level.getPoiManager().getInRange(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), d.core, reach, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY)
+                .map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+                .filter(q -> level.isLoaded(q) && !level.canSeeSky(q.above()) && level.getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.BedBlock && !level.getBlockState(q).getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED))
+                .filter(q -> taken.stream().noneMatch(t -> t.distSqr(q) < 2.1))
+                .min(java.util.Comparator.comparingDouble(q -> q.distSqr(d.core))).map(BlockPos::immutable).orElse(null);
+    }
+
+    /** The nearest free place on the floor around the core that can be seen from it, or the top of the core itself. */
+    private BlockPos beside(ServerLevel level, BlockPos core) {
+        List<BlockPos> taken = new java.util.ArrayList<>();
+        for (Survivor s : level.getEntitiesOfClass(Survivor.class, new AABB(core).inflate(10), s -> s != this && s.isAlive())) taken.add(s.post != null ? s.post : s.blockPosition());
+        BlockPos best = null;
+        double near = 1e9;
+        Vec3 from = Vec3.atCenterOf(core).add(0, 0.9, 0);
+        for (BlockPos q : BlockPos.betweenClosed(core.offset(-4, -1, -4), core.offset(4, 1, 4))) {
+            double dist = q.distSqr(core) + Math.abs(q.getY() - core.getY()) * 3;
+            if (dist >= near || q.getX() == core.getX() && q.getZ() == core.getZ() || taken.contains(q)) continue;
+            if (!stands(level, q) || !level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) continue;
+            Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.5, 0);
+            if (level.clip(new net.minecraft.world.level.ClipContext(from, eye, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+            near = dist;
+            best = q.immutable();
+        }
+        return best != null ? best : core.above();
+    }
+
+    private static boolean stands(ServerLevel level, BlockPos q) {
+        for (int i = 0; i < 2; i++) {
+            var s = level.getBlockState(q.above(i));
+            if (!s.getCollisionShape(level, q.above(i)).isEmpty() || !s.getFluidState().isEmpty() || s.getBlock() instanceof TrapBlock) return false;
+        }
+        return true;
+    }
+
+    /** For the radio: whether there is a way to the core from here on foot. */
+    boolean canWalk(BlockPos core) {
+        setOnGround(true);
+        var path = getNavigation().createPath(core, 2);
+        return path != null && path.canReach();
+    }
+
+    void dropIn(ServerLevel level, BlockPos core) {
+        warp(level, beside(level, core));
+        there = true;
+    }
+
     // ---------------------------------------------------------------- errands
 
     /** @return true while on the way, so that nothing else pulls at them */
@@ -892,7 +1047,7 @@ public class Survivor extends PathfinderMob implements Merchant {
 
     @Override
     public boolean isPushable() {
-        return state() != AWAY && super.isPushable();
+        return state() != AWAY && !sheltered && super.isPushable();
     }
 
     /** What was thrown at their feet is picked up, then they ask. */
@@ -1040,7 +1195,7 @@ public class Survivor extends PathfinderMob implements Merchant {
 
     /** For tests: how they are and what they are doing. */
     String describe() {
-        return getName().getString() + " job " + job() + " state " + state() + " task " + task + " trip " + trip + " wait " + (until - level().getGameTime()) + " skill " + skill + " sick " + sick + " hp " + Math.round(getHealth()) + " wants " + wanted.getItem() + " asked " + (asked != null) + "; ";
+        return getName().getString() + " job " + job() + " state " + state() + " task " + task + " trip " + trip + " wait " + (until - level().getGameTime()) + " skill " + skill + " sick " + sick + " hp " + Math.round(getHealth()) + " wants " + wanted.getItem() + " asked " + (asked != null) + " shelter " + sheltered + " bed " + (bed != null) + " sleeps " + isSleeping() + " there " + there + " at " + blockPosition().toShortString() + "; ";
     }
 
     /** For tests: whoever is away comes back now. */
@@ -1050,6 +1205,6 @@ public class Survivor extends PathfinderMob implements Merchant {
 
     /** Zombies hunt everyone who left their hiding place. */
     static boolean prey(LivingEntity e) {
-        return e instanceof Survivor s && (s.state() == HOME || s.state() == FOLLOWING);
+        return e instanceof Survivor s && !s.sheltered && (s.state() == HOME || s.state() == FOLLOWING);
     }
 }
