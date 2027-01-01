@@ -71,3 +71,22 @@ if "d" in P8: # two players
     q("summon deadhorizon:armored 0.5 201 8.5 {NoAI:1b,Tags:[a]}"); H = lambda t: num(q(f"data get entity @e[tag={t},limit=1] Health")); h0 = H("a"); q("damage @e[tag=a,limit=1] 20 minecraft:player_attack by Tester"); h1 = H("a"); time.sleep(.7); q(f"damage @e[tag=a,limit=1] 20 minecraft:player_attack by {B8}"); h2 = H("a"); ok_("together hurts more", abs((h1 - h2) / (h0 - h1) - 1.25) < .03, f"{h0} {h1} {h2}"); time.sleep(4); h3 = H("a"); q("damage @e[tag=a,limit=1] 20 minecraft:player_attack by Tester"); h4 = H("a"); ok_("alone it does not", abs((h3 - h4) / (h0 - h1) - 1) < .03, f"{h3} {h4}"); clear()
     for k in ("butcher", "steel_general", "omega"):
         q(f"summon deadhorizon:{k} 2 201 13.5 {{Tags:[b]}}"); time.sleep(1); q("data merge entity @e[tag=b,limit=1] {Health:160f}"); q("damage @e[tag=b,limit=1] 30 minecraft:player_attack by Tester"); time.sleep(.6); big = 60000; q(f"damage @e[tag=b,limit=1] {big} minecraft:player_attack by {B8}"); time.sleep(.9); q("execute as Tester at @s run tp @s 0.5 201 0.5 facing entity @e[tag=b,limit=1]"); time.sleep(.3); shot("finale_" + k, 80); r = H("b"); ok_(k + " kneels", r and 110 < r < 125, r); time.sleep(1.0); shot("finale2_" + k, 80); time.sleep(2.2); r = q("execute if entity @e[tag=b,nbt=!{DeathTime:0s}]"); r2 = q("execute if entity @e[tag=b]"); n = cnt(q("execute if entity @e[type=item]")); ok_(k + " finished together", cnt(r2) == 0 and n > 5, f"{r} {r2} items {n}"); time.sleep(6); clear()
+if "c" in P8:
+    run("gamemode survival Tester"); safe(); arena(); key("1"); tot = lambda: sum(float(x) for x in re.findall(r"data: (-?[\d.]+)f", " ".join(q(f"data get entity @e[tag=t{i},limit=1] Health") for i in range(5))))
+    def row(n=3, z=6.5, gap=1.1, k="walker"): clear(); [q(f"summon deadhorizon:{k} {.5+(i-n//2)*gap} 201 {z} {{NoAI:1b,Tags:[t{i}]}}") for i in range(n)]; time.sleep(.8)
+    for g in ("trident_gun", "storm_twins", "magnet_gun", "blood_mg", "thunder_gun", "a5_sentinel"):
+        row(); hold(f"deadhorizon:{g}{{Ammo:20}}"); run("tp Tester 0.5 201 0.5 0 3", .8); a = tot(); sh("xdotool mousedown 1"); time.sleep(1.4); sh("xdotool mouseup 1"); time.sleep(.8); b = tot(); ok_("damage " + g, b < a - 5, f"{a} -> {b} ammo {num(q('data get entity Tester SelectedItem.tag.Ammo'))}")
+    q("data merge entity Tester {}"); row(5, 2.6, .7, "armored"); hold("deadhorizon:blood_scythe"); run("tp Tester 0.5 201 0.5 0 10", .8); q("effect clear Tester resistance"); q("damage Tester 9 minecraft:generic"); h0 = hp(); time.sleep(1); a = tot(); click(1); time.sleep(.6); b = tot(); h1 = hp(); ok_("scythe cuts many and heals", b < a - 40 and h1 > h0, f"{a} -> {b} health {h0} -> {h1}"); safe()
+    row(5, 3.6, 1.0, "armored"); hold("deadhorizon:quake_hammer"); run("tp Tester 0.5 201 0.5 0 10", .8); a = tot(); click(3); time.sleep(.2); shot("hammer", 78); time.sleep(.6); b = tot(); ok_("hammer smashes all", b < a - 80, f"{a} -> {b}"); clear()
+    # a real boss fight without protection, in titan +5: how long one lives standing still
+    run("effect clear Tester"); 
+    for s, lv in (("diamond", 0), ("bloodplate", 0), ("titan", 5)):
+        wear(s, lv); q("effect give Tester instant_health 1 10"); q("effect give Tester regeneration 2 10"); time.sleep(2.2); q("effect clear Tester"); q("effect give Tester saturation 9999 1 true"); clear(); h0 = hp(); q("summon deadhorizon:steel_general 0.5 201 7.5 {Tags:[b]}"); t0 = time.time(); seen = [h0]
+        while time.time() - t0 < 60:
+            time.sleep(.5); h = hp()
+            if h is None or h <= 0: break
+            seen.append(h)
+            if h < 3: break
+        print("FIGHT", s, lv, "start", h0, "lasted", round(time.time() - t0, 1), "s, health over time", seen[::4], flush=True); q("kill @e[tag=b]"); clear()
+        if (hp() or 0) <= 0: break
+        q("effect give Tester resistance 3 4"); run("tp Tester 0.5 201 0.5 0 10", 1)
