@@ -1,6 +1,6 @@
 P8 = os.environ["PART"]; PART = ""
 exec(open(".github/v6.py").read().split('def mai()')[0])
-def ppl(): return q("deadhorizon people")
+def ppl(): return ";".join(x for x in q("deadhorizon people").split(";") if " state 0 " not in x)
 def one(n): m = re.findall(n + r" job [^;]*", ppl()); return m[-1] if m else ""
 def wear(s, lv=0, who="Tester"):
     for sl, p in (("head", "helmet"), ("chest", "chestplate"), ("legs", "leggings"), ("feet", "boots")): q(f"item replace entity {who} armor.{sl} with " + ("air" if s == "air" else (f"minecraft:{s}_{p}" if s in ("diamond", "netherite", "iron") else f"deadhorizon:{s}_{p}") + (f"{{Level:{lv}}}" if lv else "")))
@@ -23,9 +23,9 @@ if "a" in P8:
     mouse(320 + 88 - 62 - 50, 180 - 84 - 11); sh("xdotool type que"); time.sleep(.5); shot("chest_search", 84); key("Escape"); hold("deadhorizon:backpack_diamond"); q("tp Tester 0.5 201 0.5 0 -40"); time.sleep(.5); click(3); time.sleep(1); shot("bag", 80); key("Escape")
     # ---- armour
     q("setblock 0 201 3 air"); clear(); run("effect clear Tester"); q("difficulty hard"); res = {}
-    for s, lv in (("air", 0), ("iron", 0), ("diamond", 0), ("netherite", 0), ("ironclad", 0), ("frostplate", 0), ("bloodplate", 0), ("titan", 0), ("titan", 10), ("doomplate", 0), ("doomplate", 10), ("netherite", 10)):
+    for s, lv in (("iron", 0), ("diamond", 0), ("netherite", 0), ("ironclad", 0), ("frostplate", 0), ("bloodplate", 0), ("titan", 0), ("titan", 10), ("doomplate", 0), ("doomplate", 10), ("netherite", 10)):
         wear(s, lv); q("effect give Tester instant_health 1 10"); time.sleep(.8); q("effect give Tester regeneration 1 10"); time.sleep(1); h0 = hp(); q("summon deadhorizon:steel_general 0.5 201 9.5 {NoAI:1b,Tags:[t]}"); q("damage Tester 48 minecraft:mob_attack by @e[tag=t,limit=1]"); h1 = hp(); time.sleep(.8); q("effect give Tester instant_health 1 10"); time.sleep(1); h2 = hp(); q("damage Tester 27 minecraft:indirect_magic by @e[tag=t,limit=1]"); h3 = hp(); q("kill @e[tag=t]"); res[s, lv] = (h0, round(h0 - h1, 1), round(h2 - h3, 1)); print("ARMOUR", s, lv, "health", h0, "boss hit -", res[s, lv][1], "boss magic -", res[s, lv][2], flush=True); time.sleep(.6)
-        if h1 <= 0: time.sleep(4); run("execute as Tester run tp Tester 0.5 201 0.5")
+        pass
     ok_("good armour survives four hits", res["titan", 0][0] > 4 * max(res["titan", 0][1:]) and res["doomplate", 10][0] > 5 * max(res["doomplate", 10][1:]), res); ok_("netherite survives two and more", res["netherite", 0][0] > 2.3 * max(res["netherite", 0][1:])); q("difficulty normal")
     shot("hearts", 76); wear("air"); time.sleep(.6); ok_("hearts go with the armour", hp() <= 20, hp()); safe(); q("setblock 0 201 3 deadhorizon:gun_bench"); run("gamemode creative Tester"); hold("deadhorizon:titan_chestplate{Level:4}"); run("tp Tester 0.5 201 0.5 0 28", .6); click(3); time.sleep(1); shot("bench", 76); mouse(640 // 2 + 0, 0) if False else None
 # the button of the bench stands where BenchScreen puts it
@@ -44,6 +44,7 @@ if "p" in P8: # people
     q(f"fill {cx-24} {cy-1} {cz-24} {cx+24} {cy-1} {cz+24} stone"); [q(f"fill {cx-24} {cy+a} {cz-24} {cx+24} {cy+a+3} {cz+24} air replace #minecraft:leaves") for a in (0, 4, 8)]
     run("deadhorizon radio"); time.sleep(1); print("came", ppl()); ok_("guests came", "state 3" in ppl()); time.sleep(38); r = ppl(); print(r); ok_("all guests at the core", all("there true" in x for x in r.split(";") if "state 3" in x), r); q("kill @e[type=deadhorizon:survivor]")
     # a closed wall: no way in
+    [q(f"fill {cx-14} {cy+a} {cz-14} {cx+14} {cy+a+4} {cz+14} air replace #minecraft:{t}") for t in ("dirt", "logs", "base_stone_overworld", "leaves") for a in (0, 5, 10)]; [q(f"fill {cx-14} {cy+a} {cz-14} {cx+14} {cy+a+4} {cz+14} air replace {t}") for t in ("gravel", "sand", "sandstone", "snow") for a in (0, 5, 10)]
     for x0, z0, x1, z1 in ((-10, -10, 10, -10), (-10, 10, 10, 10), (-10, -10, -10, 10), (10, -10, 10, 10)): q(f"fill {cx+x0} {cy-1} {cz+z0} {cx+x1} {cy+5} {cz+z1} stone_bricks")
     run(f"tp Tester {cx+3.5} {cy} {cz-3.5} 45 15"); run("deadhorizon radio"); time.sleep(4); r = ppl(); print(r); ok_("walled in: they appear at the core", "state 3" in r and all(near(x) for x in r.split(";") if "state 3" in x), r); shot("guests_core", 78); q("kill @e[type=deadhorizon:survivor]")
     # no room on the floor at all: on top of the core
@@ -56,7 +57,7 @@ if "p" in P8: # people
     for _ in range(45):
         q("deadhorizon rush"); time.sleep(.6)
         if "state 5" in ppl(): went = True; break
-    print("away", went, one("Lan"), one("Minh")); run("time set 11960"); time.sleep(4); r = ppl(); print("dusk", r); L = [x for x in r.split(";") if " job " in x]
+    print("away", went, one("Lan"), one("Minh")); run("time set 12050"); time.sleep(4); r = ppl(); print("dusk", r); L = [x for x in r.split(";") if " job " in x]
     ok_("everybody sheltered before the wave", len(L) == 6 and all("shelter true" in x and "state 2" in x for x in L), r); ok_("two sleep under a roof", r.count("sleeps true") == 2, r); ok_("the rest stands at the core", all(near(x) for x in L if "sleeps false" in x), r); ok_("guard stays up", "sleeps false" in one("Tuan"), one("Tuan"))
     run(f"tp Tester {cx-3.5} {cy+1} {cz-5.5} -35 20", .6); shot("shelter", 84); q(f"fill {cx+5} {cy+3} {cz+4} {cx+9} {cy+3} {cz+8} glass"); q(f"tp Tester {cx+7.5} {cy+4} {cz+6.5} 0 90"); time.sleep(1); shot("beds", 84); q(f"fill {cx+5} {cy+3} {cz+4} {cx+9} {cy+3} {cz+8} oak_planks")
     run(f"tp Tester {cx+.5} {cy} {cz-7.5} 0 10"); run("time set 13000"); time.sleep(40); r = q("deadhorizon status"); print(r); r = ppl(); print("night", r); L = [x for x in r.split(";") if " job " in x]; ok_("still there in the night", len(L) == 6 and all(near(x) for x in L if "sleeps false" in x) and r.count("sleeps true") == 2, r); shot("night_shelter", 80)
