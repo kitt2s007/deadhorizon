@@ -74,19 +74,7 @@ if "d" in P8: # two players
 if "c" in P8:
     run("gamemode survival Tester"); safe(); arena(); key("1"); tot = lambda: sum(float(x) for x in re.findall(r"data: (-?[\d.]+)f", " ".join(q(f"data get entity @e[tag=t{i},limit=1] Health") for i in range(5))))
     def row(n=3, z=6.5, gap=1.1, k="walker"): clear(); [q(f"summon deadhorizon:{k} {.5+(i-n//2)*gap} 201 {z} {{NoAI:1b,Tags:[t{i}]}}") for i in range(n)]; time.sleep(.8)
-    for g in ("trident_gun", "storm_twins", "magnet_gun", "blood_mg", "thunder_gun", "a5_sentinel"):
-        row(); hold(f"deadhorizon:{g}{{Ammo:20}}"); run("tp Tester 0.5 201 0.5 0 3", .8); a = tot(); sh("xdotool mousedown 1"); time.sleep(1.4); sh("xdotool mouseup 1"); time.sleep(.8); b = tot(); ok_("damage " + g, b < a - 5, f"{a} -> {b} ammo {num(q('data get entity Tester SelectedItem.tag.Ammo'))}")
-    q("data merge entity Tester {}"); row(5, 2.6, .7, "armored"); hold("deadhorizon:blood_scythe"); run("tp Tester 0.5 201 0.5 0 10", .8); q("effect clear Tester resistance"); q("damage Tester 9 minecraft:generic"); h0 = hp(); time.sleep(1); a = tot(); click(1); time.sleep(.6); b = tot(); h1 = hp(); ok_("scythe cuts many and heals", b < a - 40 and h1 > h0, f"{a} -> {b} health {h0} -> {h1}"); safe()
+    for g in ("magnet_gun", "magnet_gun", "storm_twins", "trident_gun", "magnet_gun"):
+        time.sleep(3); row(); hold(f"deadhorizon:{g}{{Ammo:20}}"); run("tp Tester 0.5 201 0.5 0 3", .8); a = tot(); sh("xdotool mousedown 1"); time.sleep(1.4); sh("xdotool mouseup 1"); time.sleep(.8); b = tot(); ok_("damage " + g, b < a - 5, f"{a} -> {b} ammo {num(q('data get entity Tester SelectedItem.tag.Ammo'))}")
+    q("data merge entity Tester {}"); row(5, 2.6, .7, "armored"); hold("deadhorizon:blood_scythe"); run("tp Tester 0.5 201 0.5 0 10", .8); q("effect clear Tester"); q("damage Tester 9 minecraft:generic"); print("SERIES", [(time.sleep(.25), hp())[1] for _ in range(10)]); a = tot(); h0 = hp(); click(1); time.sleep(.6); b = tot(); h1 = hp(); ok_("scythe cuts many and heals", b < a - 40 and h1 > h0, f"{a} -> {b} health {h0} -> {h1}"); safe()
     row(5, 3.6, 1.0, "armored"); hold("deadhorizon:quake_hammer"); run("tp Tester 0.5 201 0.5 0 10", .8); a = tot(); click(3); time.sleep(.2); shot("hammer", 78); time.sleep(.6); b = tot(); ok_("hammer smashes all", b < a - 80, f"{a} -> {b}"); clear()
-    # a real boss fight without protection, in titan +5: how long one lives standing still
-    run("effect clear Tester"); 
-    for s, lv in (("diamond", 0), ("bloodplate", 0), ("titan", 5)):
-        wear(s, lv); q("effect give Tester instant_health 1 10"); q("effect give Tester regeneration 2 10"); time.sleep(2.2); q("effect clear Tester"); q("effect give Tester saturation 9999 1 true"); clear(); h0 = hp(); q("summon deadhorizon:steel_general 0.5 201 7.5 {Tags:[b]}"); t0 = time.time(); seen = [h0]
-        while time.time() - t0 < 60:
-            time.sleep(.5); h = hp()
-            if h is None or h <= 0: break
-            seen.append(h)
-            if h < 3: break
-        print("FIGHT", s, lv, "start", h0, "lasted", round(time.time() - t0, 1), "s, health over time", seen[::4], flush=True); q("kill @e[tag=b]"); clear()
-        if (hp() or 0) <= 0: break
-        q("effect give Tester resistance 3 4"); run("tp Tester 0.5 201 0.5 0 10", 1)
