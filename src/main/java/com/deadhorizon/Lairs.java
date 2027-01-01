@@ -708,7 +708,7 @@ public final class Lairs {
                 int n = 1;
                 for (LivingEntity x : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(3.6, 1, 3.6), x -> x != e && x instanceof net.minecraft.world.entity.monster.Enemy && x.isAlive())) {
                     if (n++ > 8) break;
-                    x.hurt(p.level().damageSources().playerAttack(p), 14F);
+                    x.hurt(p.level().damageSources().playerAttack(p), 26F);
                 }
                 p.heal(Math.min(5F, 0.8F * n));
                 Net.burst(p.serverLevel(), p.position().add(0, 0.9, 0), 1, 0xFF2038, 2.4F);
