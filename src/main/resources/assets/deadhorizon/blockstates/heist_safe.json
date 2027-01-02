@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deadhorizon:block/heist_safe","y":0},"facing=east":{"model":"deadhorizon:block/heist_safe","y":90},"facing=south":{"model":"deadhorizon:block/heist_safe","y":180},"facing=west":{"model":"deadhorizon:block/heist_safe","y":270}}}

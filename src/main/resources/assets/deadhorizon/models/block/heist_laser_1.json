@@ -1,0 +1,1 @@
+{"render_type":"minecraft:cutout","ambientocclusion":false,"textures":{"t":"deadhorizon:block/heist_laser","particle":"deadhorizon:block/heist_laser"},"elements":[{"from":[0,10.9,7.6],"to":[16,11.700000000000001,8.4],"shade":false,"faces":{"north":{"texture":"#t"},"south":{"texture":"#t"},"up":{"texture":"#t"},"down":{"texture":"#t"}}}]}

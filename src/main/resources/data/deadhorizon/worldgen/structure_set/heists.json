@@ -1,0 +1,27 @@
+{
+ "structures": [
+  {
+   "structure": "deadhorizon:night_museum",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:central_bank",
+   "weight": 1
+  },
+  {
+   "structure": "deadhorizon:blood_castle",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "deadhorizon:distance",
+  "spacing": 28,
+  "separation": 16,
+  "salt": 557120933,
+  "min_distance": 420,
+  "exclusion_zone": {
+   "other_set": "deadhorizon:lairs",
+   "chunk_count": 7
+  }
+ }
+}

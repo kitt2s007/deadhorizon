@@ -3520,5 +3520,193 @@
     "pitch": 1.55
    }
   ]
+ },
+ "night_curator.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/ambient0",
+    "attenuation_distance": 24,
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/ambient1",
+    "attenuation_distance": 24,
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/ambient2",
+    "attenuation_distance": 24,
+    "pitch": 0.7
+   }
+  ]
+ },
+ "night_curator.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/attack0",
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/attack1",
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/attack2",
+    "pitch": 0.7
+   }
+  ]
+ },
+ "night_curator.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/hurt0",
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/hurt1",
+    "pitch": 0.7
+   },
+   {
+    "name": "deadhorizon:siren/hurt2",
+    "pitch": 0.7
+   }
+  ]
+ },
+ "night_curator.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:siren/death0",
+    "attenuation_distance": 64,
+    "pitch": 0.7
+   }
+  ]
+ },
+ "gold_keeper.ambient": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/ambient0",
+    "attenuation_distance": 48,
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/ambient1",
+    "attenuation_distance": 48,
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/ambient2",
+    "attenuation_distance": 48,
+    "pitch": 0.8
+   }
+  ]
+ },
+ "gold_keeper.attack": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/attack0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/attack1",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/attack2",
+    "pitch": 0.8
+   }
+  ]
+ },
+ "gold_keeper.hurt": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/hurt0",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/hurt1",
+    "pitch": 0.8
+   },
+   {
+    "name": "deadhorizon:colossus/hurt2",
+    "pitch": 0.8
+   }
+  ]
+ },
+ "gold_keeper.death": {
+  "sounds": [
+   {
+    "name": "deadhorizon:colossus/death0",
+    "attenuation_distance": 64,
+    "pitch": 0.8
+   }
+  ]
+ },
+ "blood_count.ambient": {
+  "subtitle": "sub.deadhorizon.ambient",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/ambient0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/ambient1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/ambient2",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/ambient3",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "blood_count.attack": {
+  "subtitle": "sub.deadhorizon.attack",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/attack0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/attack1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/attack2",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "blood_count.hurt": {
+  "subtitle": "sub.deadhorizon.hurt",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/hurt0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/hurt1",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/hurt2",
+    "pitch": 0.62
+   }
+  ]
+ },
+ "blood_count.death": {
+  "subtitle": "sub.deadhorizon.death",
+  "sounds": [
+   {
+    "name": "deadhorizon:leaper/death0",
+    "pitch": 0.62
+   },
+   {
+    "name": "deadhorizon:leaper/death1",
+    "pitch": 0.62
+   }
+  ]
  }
 }

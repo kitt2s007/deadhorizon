@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deadhorizon:block/pusher_belt","y":0},"facing=east":{"model":"deadhorizon:block/pusher_belt","y":90},"facing=south":{"model":"deadhorizon:block/pusher_belt","y":180},"facing=west":{"model":"deadhorizon:block/pusher_belt","y":270}}}

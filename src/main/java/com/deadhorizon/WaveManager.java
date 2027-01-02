@@ -352,6 +352,15 @@ public final class WaveManager {
         d.setDirty();
     }
 
+    /** For tests: straight to a later round of the running night. */
+    static void skip(ServerLevel level, int round) {
+        WorldData d = WorldData.get(level);
+        if (!d.endless) return;
+        d.round = round - 1;
+        next(level, d);
+        d.timer = 40;
+    }
+
     private static boolean leaderAlive(ServerLevel level, WorldData d) {
         return !level.getEntitiesOfClass(HordeZombie.class, new AABB(d.core).inflate(128), z -> z.isWave() && z.isAlive() && (z.kind.boss() || z.elite())).isEmpty();
     }

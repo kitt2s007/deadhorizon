@@ -313,6 +313,10 @@ public final class GameEvents {
                     c.getSource().sendSuccess(() -> Component.literal(s), false);
                     return 1;
                 }))
+                .then(Commands.literal("round").then(Commands.argument("n", IntegerArgumentType.integer(2, 99)).executes(c -> {
+                    WaveManager.skip(c.getSource().getServer().overworld(), IntegerArgumentType.getInteger(c, "n"));
+                    return 1;
+                })))
                 .then(Commands.literal("heist").executes(c -> {
                     ServerPlayer p = c.getSource().getEntity() instanceof ServerPlayer x ? x : c.getSource().getServer().getPlayerList().getPlayers().get(0);
                     c.getSource().sendSuccess(() -> Component.literal(Heist.describe(p)), false);
