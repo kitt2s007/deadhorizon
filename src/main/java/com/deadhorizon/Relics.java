@@ -300,11 +300,14 @@ public final class Relics {
             l.setBlock(p, s.setValue(STAGE, 2), 3);
             l.playSound(null, p, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.5F, 0.6F);
             Direction out = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            Map<java.util.UUID, List<ItemStack>> shares = new java.util.HashMap<>();
             for (ServerPlayer o : l.players()) // one share for everybody who held the room
                 if (!o.isSpectator() && o.blockPosition().distSqr(p) < 24 * 24) {
-                    roll(l, p, o, "vault").forEach(i -> popResource(l, p.relative(out), i));
-                    if (l.random.nextInt(5) == 0) popResource(l, p.relative(out), Arms.legend(l.random));
+                    List<ItemStack> mine = new java.util.ArrayList<>(roll(l, p, o, "vault"));
+                    if (l.random.nextInt(5) == 0) mine.add(Arms.legend(l.random));
+                    shares.put(o.getUUID(), mine);
                 }
+            if (!shares.isEmpty()) Heist.prize(l, p.relative(out), shares);
             tell(l, p, Component.translatable("msg.deadhorizon.vault_open").withStyle(ChatFormatting.GREEN), false);
         }
     }

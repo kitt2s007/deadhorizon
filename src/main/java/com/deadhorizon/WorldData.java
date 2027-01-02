@@ -112,6 +112,16 @@ public class WorldData extends SavedData {
     @javax.annotation.Nullable
     public BlockPos weak;
     public int radioDay, radioTimer;
+    // ---- 9.0
+    /** How many fell on each side tonight, and the side that held best last night (-1 unknown). */
+    public int[] sides = new int[4];
+    public int strong = -1, taught;
+    public int twin = -1;
+    public long shieldUntil, shieldReady;
+    /** Gates stand in pairs: 0 with 1, 2 with 3. */
+    public final List<Long> gates = new ArrayList<>();
+    /** Which of the big robberies were done, one bit each. */
+    public int stolen;
     public final List<UUID> bots = new ArrayList<>();
 
     public double sizeFactor() {
@@ -252,6 +262,15 @@ public class WorldData extends SavedData {
         for (long l : t.getLongArray("Cleared")) d.cleared.add(l);
         d.radioDay = t.getInt("RadioDay");
         d.radioTimer = t.getInt("RadioTimer");
+        int[] sd = t.getIntArray("Sides");
+        if (sd.length == 4) d.sides = sd;
+        d.strong = t.contains("Strong") ? t.getInt("Strong") : -1;
+        d.taught = t.getInt("Taught");
+        d.twin = t.contains("Twin") ? t.getInt("Twin") : -1;
+        d.shieldUntil = t.getLong("ShieldUntil");
+        d.shieldReady = t.getLong("ShieldReady");
+        for (long l : t.getLongArray("Gates")) d.gates.add(l);
+        d.stolen = t.getInt("Stolen");
         for (Tag x : t.getList("Bots", Tag.TAG_STRING)) d.bots.add(UUID.fromString(x.getAsString()));
         if (t.contains("Story")) d.story.load(t.getCompound("Story"));
         else if (d.core != null || d.coreGiven || !d.kits.isEmpty()) d.story.mode = 1; // a world from before the story
@@ -347,6 +366,14 @@ public class WorldData extends SavedData {
         ListTag robots = new ListTag();
         for (UUID u : bots) robots.add(StringTag.valueOf(u.toString()));
         t.put("Bots", robots);
+        t.putIntArray("Sides", sides);
+        t.putInt("Strong", strong);
+        t.putInt("Taught", taught);
+        t.putInt("Twin", twin);
+        t.putLong("ShieldUntil", shieldUntil);
+        t.putLong("ShieldReady", shieldReady);
+        t.putLongArray("Gates", gates);
+        t.putInt("Stolen", stolen);
         long[] keys = new long[damage.size()];
         int[] vals = new int[damage.size()];
         int n = 0;

@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "13";
+    private static final String VERSION = "14";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(DeadHorizon.rl("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private Net() {}
@@ -425,7 +425,7 @@ public final class Net {
 
     static void sendCore(ServerPlayer p) {
         WorldData d = WorldData.get(p.serverLevel());
-        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d), d.bestNight, d.lairs));
+        to(p, new CoreInfo(d.trialRounds, d.trialLeader, CoreLife.deep(p, d), d.powers[0], d.powers[1], d.powers[2], CoreLife.picks(d), d.powers[3], d.powers[4], d.sewn, WaveManager.omenNow(p.serverLevel(), d), d.bestNight, d.lairs | d.stolen << 5));
     }
 
     /** The sheet of somebody who came over the radio. Kind 0 may they stay, 1 what shall they do, 2 look for this? */
@@ -501,6 +501,19 @@ public final class Net {
 
         static Glow read(FriendlyByteBuf b) {
             return new Glow(b.readList(FriendlyByteBuf::readBlockPos), b.readComponent());
+        }
+    }
+
+    /** A lock to pick: how many pins, or the answer. */
+    public record Lock(net.minecraft.core.BlockPos at, int pins, boolean ok) {
+        void write(FriendlyByteBuf b) {
+            b.writeBlockPos(at);
+            b.writeVarInt(pins);
+            b.writeBoolean(ok);
+        }
+
+        static Lock read(FriendlyByteBuf b) {
+            return new Lock(b.readBlockPos(), b.readVarInt(), b.readBoolean());
         }
     }
 
@@ -583,6 +596,10 @@ public final class Net {
         CHANNEL.registerMessage(24, Person.class, Person::write, Person::read, (m, c) -> onClient(c, () -> () -> com.deadhorizon.client.PersonScreen.show(m)), down);
         CHANNEL.registerMessage(28, Stock.class, Stock::write, Stock::read, (m, c) -> client(c, () -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> com.deadhorizon.client.ClientHooks.stock(m))), down);
         CHANNEL.registerMessage(29, Fetch.class, Fetch::write, Fetch::read, (m, c) -> server(c, p -> Sorter.act(p, m.action, m.line)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(31, Lock.class, Lock::write, Lock::read, (m, c) -> {
+            if (c.get().getDirection() == NetworkDirection.PLAY_TO_SERVER) server(c, p -> Heist.picked(p, m.at, m.ok));
+            else client(c, () -> com.deadhorizon.client.ClientHooks.openLock(m));
+        });
         CHANNEL.registerMessage(30, Glow.class, Glow::write, Glow::read, (m, c) -> client(c, () -> ClientState.glow(m)), down);
         CHANNEL.registerMessage(27, Draw.class, Draw::write, Draw::read, (m, c) -> server(c, p -> Lairs.draw(p, m.kind)), Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(26, Bind.class, Bind::write, Bind::read, (m, c) -> server(c, p -> BloodTable.bind(p, m.id, m.off)), Optional.of(NetworkDirection.PLAY_TO_SERVER));

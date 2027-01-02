@@ -83,10 +83,12 @@ public final class ClientSetup {
         e.registerEntityRenderer(DeadHorizon.THROWN.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.9F, false));
         e.registerEntityRenderer(DeadHorizon.BOULDER.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 5F, false));
         e.registerEntityRenderer(DeadHorizon.BICYCLE_ENTITY.get(), BicycleRenderer::new);
+        e.registerEntityRenderer(DeadHorizon.GUARD.get(), GuardRenderer::new);
         e.registerEntityRenderer(DeadHorizon.SCRAP_BOT.get(), RobotRenderer::new);
         e.registerEntityRenderer(DeadHorizon.SURVIVOR.get(), SurvivorRenderer::new);
         e.registerEntityRenderer(DeadHorizon.STORY_NPC.get(), StoryNpcRenderer::new);
         e.registerEntityRenderer(DeadHorizon.MOTORBIKE_ENTITY.get(), MotorbikeRenderer::new);
+        e.registerBlockEntityRenderer(DeadHorizon.DEVICE_BE.get(), CaseRenderer::new);
         e.registerBlockEntityRenderer(DeadHorizon.SENTRY_BE.get(), SentryRenderer::new);
     }
 

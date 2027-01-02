@@ -22,6 +22,10 @@ public final class BenchRecipes {
         return all;
     }
 
+    private static void blade(List<Recipe> l, Loot9.Blade b, int core, Object... cost) {
+        add(l, "scrap_bench", DeadHorizon.BLADES.get(b).get(), 1, core, cost);
+    }
+
     private static List<Recipe> build() {
         List<Recipe> l = new ArrayList<>();
         Item scrap = DeadHorizon.SCRAP.get(), steel = DeadHorizon.STEEL.get(), parts = DeadHorizon.PARTS.get(), chip = DeadHorizon.MICROCHIP.get();
@@ -70,6 +74,51 @@ public final class BenchRecipes {
         add(l, "scrap_bench", DeadHorizon.FUSION_FORGE.get(), 1, 9, steel, 80, DeadHorizon.PARTS.get(), 30, Items.ANVIL, 1, blood, 40);
         add(l, "scrap_bench", DeadHorizon.LASER_TURRET.get(), 1, 8, steel, 40, chip, 8, DeadHorizon.BATTERY.get(), 6, blood, 8);
         add(l, "scrap_bench", DeadHorizon.ROBOT_UPGRADE.get(), 1, 8, steel, 40, chip, 8, scrap, 120, blood, 14);
+        // ---- 9.0
+        Item silver = DeadHorizon.SILVER.get(), battery = DeadHorizon.BATTERY.get(), chem = DeadHorizon.CHEMICALS.get(), cloth = DeadHorizon.CLOTH.get();
+        add(l, "scrap_bench", DeadHorizon.MORTAR_TURRET.get(), 1, 5, steel, 30, parts, 10, chip, 2, powder, 12);
+        add(l, "scrap_bench", DeadHorizon.FROST_TURRET.get(), 1, 4, steel, 20, parts, 6, DeadHorizon.CRYO_CELL.get(), 6, battery, 1);
+        add(l, "scrap_bench", DeadHorizon.HEAL_TURRET.get(), 1, 6, steel, 20, DeadHorizon.MEDKIT.get(), 2, battery, 2, blood, 4);
+        add(l, "scrap_bench", DeadHorizon.MAGNET_TURRET.get(), 1, 5, steel, 24, copper, 16, battery, 2, Items.ENDER_PEARL, 2);
+        add(l, "scrap_bench", DeadHorizon.AMMO_HUB.get(), 1, 3, steel, 16, parts, 6, Items.CHEST, 2);
+        add(l, "scrap_bench", DeadHorizon.AMMO_PRESS.get(), 1, 3, steel, 20, parts, 8, Items.PISTON, 1);
+        add(l, "scrap_bench", DeadHorizon.TELEPORT_GATE.get(), 2, 7, steel, 30, Items.ENDER_PEARL, 6, chip, 4, blood, 10);
+        add(l, "scrap_bench", DeadHorizon.ENERGY_SHIELD.get(), 1, 7, steel, 40, chip, 6, battery, 4, blood, 12);
+        add(l, "scrap_bench", DeadHorizon.PUSHER.get(), 4, 3, steel, 6, parts, 2, Items.SLIME_BALL, 2);
+        add(l, "scrap_bench", DeadHorizon.HEAL_WALL.get(), 4, 6, DeadHorizon.WALLS[3].get(), 4, DeadHorizon.TISSUE.get(), 4, blood, 1);
+        add(l, "scrap_bench", DeadHorizon.LAVA_FLOOR.get(), 4, 5, steel, 6, Items.MAGMA_BLOCK, 4, DeadHorizon.FUEL.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.ALARM_BELL.get(), 1, 4, steel, 8, Items.GOLD_INGOT, 4, chip, 1);
+        add(l, "scrap_bench", DeadHorizon.DISPLAY_CASE.get(), 1, 5, Items.GLASS, 8, Items.GOLD_INGOT, 4, steel, 6);
+        blade(l, Loot9.Blade.FIRE, 4, steel, 16, Items.BLAZE_POWDER, 4, DeadHorizon.FUEL.get(), 2, blood, 4);
+        blade(l, Loot9.Blade.ICE, 4, steel, 16, DeadHorizon.CRYO_CELL.get(), 4, Items.PACKED_ICE, 8, blood, 4);
+        blade(l, Loot9.Blade.BOLT, 5, steel, 20, battery, 3, copper, 16, blood, 6);
+        blade(l, Loot9.Blade.VENOM, 4, steel, 14, chem, 8, Items.SPIDER_EYE, 4, blood, 4);
+        blade(l, Loot9.Blade.SHADOW, 7, steel, 24, Items.ENDER_PEARL, 6, Items.OBSIDIAN, 4, blood, 12);
+        blade(l, Loot9.Blade.TWIN, 5, DeadHorizon.KATANA.get(), 2, steel, 16, blood, 6);
+        blade(l, Loot9.Blade.GREAT, 6, steel, 48, Items.IRON_BLOCK, 2, parts, 8, blood, 8);
+        blade(l, Loot9.Blade.LASER, 8, steel, 30, battery, 4, chip, 6, Items.DIAMOND, 3, blood, 16);
+        blade(l, Loot9.Blade.CHAIN, 4, steel, 16, Items.CHAIN, 8, parts, 4, blood, 3);
+        blade(l, Loot9.Blade.SOUL, 8, steel, 30, Items.SOUL_SAND, 16, DeadHorizon.GENE_CORE.get(), 1, blood, 20);
+        blade(l, Loot9.Blade.DAGGER, 2, steel, 8, cloth, 2, Items.STICK, 1);
+        blade(l, Loot9.Blade.FIST, 3, steel, 16, Items.LEATHER, 2, parts, 2);
+        blade(l, Loot9.Blade.SPEAR, 7, steel, 26, Items.BLAZE_ROD, 2, Items.ENDER_PEARL, 2, blood, 10);
+        blade(l, Loot9.Blade.AXE, 3, steel, 14, Items.STICK, 2, parts, 1);
+        add(l, "scrap_bench", DeadHorizon.MIRROR_SHIELD.get(), 1, 5, steel, 20, Items.GLASS, 8, silver, 6);
+        add(l, "scrap_bench", DeadHorizon.SILENT_BOOTS.get(), 1, 3, Items.LEATHER, 4, Items.WHITE_WOOL, 4, cloth, 4);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.CLOAK).get(), 1, 6, cloth, 12, silver, 4, Items.ENDER_PEARL, 2, blood, 8);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.GOGGLES).get(), 1, 5, Items.GLASS, 4, chip, 3, battery, 1, silver, 2);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.BOX).get(), 1, 2, Items.PAPER, 12, Items.STICK, 4);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.DOLL).get(), 2, 2, Items.WHEAT, 8, cloth, 2, Items.STICK, 4);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.SILENCER).get(), 1, 4, chip, 1, battery, 1, scrap, 10);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.ROPE).get(), 1, 3, Items.STRING, 12, Items.ENDER_PEARL, 1);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.GLOVE).get(), 1, 3, Items.LEATHER, 4, cloth, 2);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.POWDER).get(), 4, 2, Items.GLOWSTONE_DUST, 4, chem, 1);
+        add(l, "scrap_bench", DeadHorizon.TRICKS.get(Loot9.Trick.WATCH).get(), 1, 7, Items.CLOCK, 1, chip, 4, silver, 4, blood, 14);
+        add(l, "scrap_bench", DeadHorizon.LOCKPICK.get(), 1, 2, steel, 2, scrap, 4);
+        add(l, "scrap_bench", DeadHorizon.SLEEP_DART.get(), 2, 4, steel, 1, chem, 3, DeadHorizon.HERB.get(), 1);
+        add(l, "scrap_bench", DeadHorizon.LURE_COIN.get(), 8, 1, Items.GOLD_NUGGET, 4, scrap, 1);
+        add(l, "scrap_bench", DeadHorizon.SCENT_BOMB.get(), 3, 2, chem, 2, Items.ROTTEN_FLESH, 4, powder, 1);
+        add(l, "scrap_bench", DeadHorizon.THIEF_BAG.get(), 1, 5, Items.LEATHER, 8, cloth, 6, silver, 4, blood, 6);
         // ammo
         add(l, "gun_bench", DeadHorizon.NAILS.get(), 64, 1, Items.IRON_INGOT, 1, scrap, 1);
         add(l, "gun_bench", DeadHorizon.SAW_BLADE.get(), 8, 2, steel, 2, scrap, 2);

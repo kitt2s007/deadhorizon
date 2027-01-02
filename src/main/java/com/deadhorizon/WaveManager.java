@@ -245,15 +245,24 @@ public final class WaveManager {
                 d.timer++;
                 if (d.timer % (d.endless ? 20 : 40) == 0) {
                     int room = Math.min(6, room(d) - alive);
-                    for (int i = 0; i < room && d.toSpawn > 0; i++) {
+                    if (d.endless && d.nightNo >= Brood.SQUAD && !d.bossPending && room >= 5 && d.toSpawn >= 5 && d.timer % 120 == 0) {
+                        int n = Brood.squad(level, d);
+                        d.toSpawn -= n;
+                        alive += n;
+                        room = 0;
+                    }
+                    for (int i = 0; i < room && (d.toSpawn > 0 || d.bossPending); i++) {
                         ZombieType type = d.bossPending ? ZombieType.values()[d.bossType] : omen(d, d.nightNo) == 3 && level.random.nextInt(10) < 6 ? odd(level, d.waveTier) : pick(level, d.waveTier);
                         boolean lead = d.bossPending && !type.boss();
                         HordeZombie z = spawnWave(level, d, type);
                         if (z == null) break;
                         if (!d.bossPending) z.maybeGraft(d.nightNo + (d.coreLevel >= 7 ? 12 : 0));
                         if (lead) z.crown(Component.translatable("msg.deadhorizon.leader", Component.translatable("entity.deadhorizon." + type.id)));
-                        if (d.bossPending) d.bossPending = false;
-                        else d.toSpawn--;
+                        if (d.bossPending) {
+                            d.bossPending = d.twin >= 0;
+                            if (d.twin >= 0) d.bossType = d.twin;
+                            d.twin = -1;
+                        } else d.toSpawn--;
                         alive++;
                     }
                 }
@@ -314,6 +323,9 @@ public final class WaveManager {
         d.round = 1;
         d.timer = 400;
         d.nightNo = night;
+        d.twin = -1;
+        d.angle = Brood.angle(level, d);
+        Brood.announce(level, d, night);
         d.toSpawn = roundSize(d, night, 1, level.getServer().getPlayerList().getPlayerCount());
         d.setDirty();
     }
@@ -324,12 +336,14 @@ public final class WaveManager {
         d.round++;
         d.state = State.WARNING;
         d.timer = night < 4 ? 300 : 180; // time to breathe and reload
-        d.angle = level.random.nextInt(3) == 0 ? d.angle : level.random.nextDouble() * Math.PI * 2; // often from another side
+        d.angle = level.random.nextInt(3) == 0 ? d.angle : Brood.angle(level, d); // often from another side
         d.toSpawn = roundSize(d, night, d.round, players);
         d.bossPending = d.round % BOSS_ROUND == 0;
         ZombieType real = d.round == BOSS_ROUND ? bossFor(d, night) : null;
         ZombieType leader = real != null ? real : night < 4 ? ZombieType.ARMORED : night < 12 || level.random.nextBoolean() ? ZombieType.SMASHER : ZombieType.MAGMA_BRUTE;
         d.bossType = d.bossPending ? leader.ordinal() : 0;
+        d.twin = d.round == BOSS_ROUND && night >= Brood.TWINS && night % 5 == 0 ? Brood.second(level, leader).ordinal() : -1;
+        if (d.twin >= 0 && real == null) d.bossType = Brood.second(level, ZombieType.values()[d.twin]).ordinal();
         drop(level, d.core, new ItemStack(DeadHorizon.SCRAP.get(), 3 + d.round * 2));
         drop(level, d.core, new ItemStack(DeadHorizon.AMMO_9MM.get(), 30 + d.round * 6));
         if (d.waveTier >= 2) drop(level, d.core, new ItemStack(DeadHorizon.AMMO_556.get(), 20 + d.round * 6));
@@ -362,6 +376,7 @@ public final class WaveManager {
         }
         CoreLife.survived(level, d, done);
         CoreLife.morning(level, d);
+        Brood.learn(d);
         BlockPos core = d.core;
         finish(level, d, false);
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.playNotifySound(ModSounds.get("round.clear"), SoundSource.PLAYERS, 1F, 0.8F);
@@ -478,6 +493,7 @@ public final class WaveManager {
         if (alive > 0) alive--;
         WorldData d = WorldData.get(level);
         if (!d.endless) return;
+        Brood.fallen(d, z);
         d.tonight++;
         CoreLife.slain(level, d);
     }
@@ -534,6 +550,10 @@ public final class WaveManager {
     public static void damageCore(ServerLevel level, int amount) {
         WorldData d = WorldData.get(level);
         if (d.core == null || d.over || d.critical > 0) return;
+        if (d.shieldUntil > level.getGameTime()) {
+            if (level.random.nextInt(4) == 0) level.playSound(null, d.core, ModSounds.get("armor.spark"), SoundSource.BLOCKS, 0.8F, 1.4F);
+            return;
+        }
         d.coreHp -= CoreLife.soften(d, amount);
         d.setDirty();
         int share = d.coreHp * 100 / CoreBlock.hp(d.coreLevel);

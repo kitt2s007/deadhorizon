@@ -27,7 +27,7 @@ public class SentryBlockEntity extends BlockEntity {
     /** Smoothed on the client by the renderer. */
     public float shownYaw, shownPitch, kick;
     public int seenShots;
-    private LivingEntity target;
+    LivingEntity target;
     /** Turrets that are awake somewhere, for those who want to break them. */
     static final java.util.Map<BlockPos, Long> POSTS = new java.util.HashMap<>();
 
@@ -49,9 +49,14 @@ public class SentryBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(pos, state, state, 2);
             }
         }
+        else Supply.turret(s, pos, be);
         if (level.getGameTime() % 40 == 0) POSTS.put(pos.immutable(), level.getGameTime());
         if (be.ammo <= 0) return;
         long t = level.getGameTime() + Math.floorMod(pos.asLong(), 7);
+        if (kind.ordinal() > SentryBlock.Kind.LASER.ordinal()) {
+            Devices.turret(s, pos, be, kind, t);
+            return;
+        }
         Vec3 from = Vec3.atBottomCenterOf(pos).add(0, 1.15, 0);
         if (t % 10 == 0 || be.target == null || !be.target.isAlive()) {
             if (t % 5 != 0) return;
@@ -159,7 +164,7 @@ public class SentryBlockEntity extends BlockEntity {
         }
     }
 
-    private static boolean sees(ServerLevel level, Vec3 from, LivingEntity e) {
+    static boolean sees(ServerLevel level, Vec3 from, LivingEntity e) {
         Vec3 to = e.getBoundingBox().getCenter();
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() == HitResult.Type.MISS;
     }

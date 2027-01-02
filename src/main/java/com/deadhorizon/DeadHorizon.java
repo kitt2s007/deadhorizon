@@ -48,12 +48,12 @@ public class DeadHorizon {
     public static final RegistryObject<Item> CRYSTAL = simple("blood_crystal");
     public static final RegistryObject<Item> MAP_PIECE = simple("map_piece");
     @SuppressWarnings("unchecked")
-    public static final RegistryObject<Item>[] TROPHY = new RegistryObject[5], LAIR_MAP = new RegistryObject[5];
+    public static final RegistryObject<Item>[] TROPHY = new RegistryObject[5], LAIR_MAP = new RegistryObject[8];
     static {
-        String[] n = {"blood", "steel", "ice", "fire", "doom"};
-        for (int i = 0; i < 5; i++) {
+        String[] n = {"blood", "steel", "ice", "fire", "doom", "museum", "bank", "castle"};
+        for (int i = 0; i < 8; i++) {
             final int k = i;
-            TROPHY[i] = simple("trophy_" + n[i]);
+            if (i < 5) TROPHY[i] = simple("trophy_" + n[i]);
             LAIR_MAP[i] = item("map_" + n[i], () -> new Lairs.LairMap(k));
         }
     }
@@ -247,13 +247,59 @@ public class DeadHorizon {
     public static final RegistryObject<Block> LAIR_VENT = block("lair_vent", () -> new Lairs.Vent(BlockBehaviour.Properties.of().strength(3F, 9F).sound(SoundType.METAL).noLootTable()));
     public static final RegistryObject<Block> LAIR_GATE = block("lair_gate", () -> new Block(fixed(SoundType.CHAIN, 5).noOcclusion()));
 
+    // ---- 9.0
+    public static final RegistryObject<Block> FLESH = block("flesh_block", () -> new FleshBlock(BlockBehaviour.Properties.of().strength(0.5F, 1F).sound(SoundType.SLIME_BLOCK).noLootTable()));
+    public static final RegistryObject<Block> MORTAR_TURRET = block("mortar_turret", () -> new SentryBlock(SentryBlock.Kind.MORTAR, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> FROST_TURRET = block("frost_turret", () -> new SentryBlock(SentryBlock.Kind.FROST, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> HEAL_TURRET = block("heal_turret", () -> new SentryBlock(SentryBlock.Kind.HEAL, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> MAGNET_TURRET = block("magnet_turret", () -> new SentryBlock(SentryBlock.Kind.MAGNET, metal(2.5F).noOcclusion()));
+    public static final RegistryObject<Block> AMMO_HUB = block("ammo_hub", () -> new Devices.Device(Devices.Type.HUB, metal(2F)));
+    public static final RegistryObject<Block> AMMO_PRESS = block("ammo_press", () -> new Devices.Device(Devices.Type.PRESS, metal(2F)));
+    public static final RegistryObject<Block> TELEPORT_GATE = block("teleport_gate", () -> new Devices.Device(Devices.Type.GATE, metal(2F).lightLevel(s -> 10).noOcclusion()));
+    public static final RegistryObject<Block> ENERGY_SHIELD = block("energy_shield", () -> new Devices.Device(Devices.Type.SHIELD, metal(2F).lightLevel(s -> 8)));
+    public static final RegistryObject<Block> PUSHER = block("pusher_belt", () -> new Devices.Pusher(metal(2F)));
+    public static final RegistryObject<Block> HEAL_WALL = block("healing_wall", () -> new Devices.HealWall(metal(6F)));
+    public static final RegistryObject<Block> LAVA_FLOOR = block("lava_floor", () -> new Devices.LavaFloor(metal(3F).lightLevel(s -> s.getValue(Devices.LavaFloor.LIT) ? 12 : 0)));
+    public static final RegistryObject<Block> ALARM_BELL = block("alarm_bell", () -> new Devices.Device(Devices.Type.BELL, metal(2F)));
+    public static final RegistryObject<Block> DISPLAY_CASE = block("display_case", () -> new Devices.Device(Devices.Type.CASE, metal(1.5F).noOcclusion().lightLevel(s -> 9)));
+    public static final RegistryObject<Block> HEIST_GATE = block("heist_gate", () -> new Heist.Gate(fixed(SoundType.METAL, 0).noOcclusion()));
+    public static final RegistryObject<Block> HEIST_SAFE = block("heist_safe", () -> new Heist.Safe(fixed(SoundType.NETHERITE_BLOCK, 0)));
+    public static final RegistryObject<Block> HEIST_LASER = block("heist_laser", () -> new Heist.Laser(BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable().noCollission().noOcclusion().lightLevel(s -> s.getValue(Heist.Laser.HIDDEN) && !s.getValue(Heist.Laser.SEEN) ? 0 : 4).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final RegistryObject<Block> HEIST_WHEEL = block("heist_wheel", () -> new Heist.Wheel(fixed(SoundType.METAL, 6)));
+    public static final RegistryObject<Block> SECRET_SHELF = block("secret_shelf", () -> new Heist.Shelf(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD).noLootTable()));
+    public static final RegistryObject<BlockEntityType<Devices.DeviceEntity>> DEVICE_BE = BLOCK_ENTITIES.register("device",
+            () -> BlockEntityType.Builder.of(Devices.DeviceEntity::new, AMMO_HUB.get(), AMMO_PRESS.get(), TELEPORT_GATE.get(), ENERGY_SHIELD.get(), ALARM_BELL.get(), DISPLAY_CASE.get()).build(null));
+    public static final Map<Loot9.Blade, RegistryObject<Item>> BLADES = new EnumMap<>(Loot9.Blade.class);
+    static {
+        String[] ids = {"fire_blade", "ice_blade", "bolt_blade", "venom_blade", "shadow_blade", "twin_blades", "great_blade", "laser_blade", "chain_blade", "soul_blade", "silent_dagger", "steel_fists", "dragon_spear", "throwing_axe"};
+        for (Loot9.Blade b : Loot9.Blade.values()) BLADES.put(b, item(ids[b.ordinal()], () -> new Loot9.Sword(b, VOID_TIER)));
+    }
+    public static final RegistryObject<Item> MIRROR_SHIELD = item("mirror_shield", Loot9.Mirror::new);
+    public static final RegistryObject<Item> SILENT_BOOTS = item("silent_boots", Loot9.Boots::new);
+    public static final Map<Loot9.Trick, RegistryObject<Item>> TRICKS = new EnumMap<>(Loot9.Trick.class);
+    static {
+        String[] ids = {"cloak", "xray_goggles", "paper_box", "straw_doll", "alarm_jammer", "escape_rope", "pickpocket_glove", "glow_powder", "stop_watch"};
+        for (Loot9.Trick t : Loot9.Trick.values()) TRICKS.put(t, item(ids[t.ordinal()], () -> new Loot9.Gadget(t)));
+    }
+    public static final RegistryObject<Item> LOCKPICK = item("lockpick", () -> new Item(new Item.Properties().durability(5)));
+    public static final RegistryObject<Item> SLEEP_DART = item("sleep_dart", () -> new GearItems.Throw(Thrown.Kind.DART));
+    public static final RegistryObject<Item> LURE_COIN = item("lure_coin", () -> new GearItems.Throw(Thrown.Kind.COIN));
+    public static final RegistryObject<Item> SCENT_BOMB = item("scent_bomb", () -> new GearItems.Throw(Thrown.Kind.STINK));
+    public static final RegistryObject<Item> THIEF_BAG = item("thief_bag", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> VAULT_KEY = simple("vault_key");
+    public static final RegistryObject<Item> PHARAOH_EYE = item("pharaoh_eye", () -> new Loot9.Relic(0));
+    public static final RegistryObject<Item> GOLDEN_HAND = item("golden_hand", () -> new Loot9.Relic(1));
+    public static final RegistryObject<Item> BLOOD_RING = item("blood_ring", () -> new Loot9.Relic(2));
+    public static final RegistryObject<EntityType<Guard>> GUARD = ENTITIES.register("guard", () -> EntityType.Builder.<Guard>of(Guard::new, MobCategory.MISC)
+            .sized(0.7F, 2.1F).clientTrackingRange(8).build(ID + ":guard"));
+
     public static final RegistryObject<Block> RADIO = block("radio", () -> new Radio(metal(1.5F).noOcclusion()));
     public static final RegistryObject<Block> GRINDER = block("grinder", () -> new Grinder(metal(2.5F).lightLevel(s -> s.getValue(Grinder.BET) > 0 ? 10 : 0)));
 
     public static final RegistryObject<Block> SUPPLY_CRATE = block("supply_crate", () -> new SupplyCrateBlock(metal(3F)));
 
     public static final RegistryObject<BlockEntityType<SentryBlockEntity>> SENTRY_BE = BLOCK_ENTITIES.register("sentry",
-            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get(), FLAME_TURRET.get(), TESLA_TURRET.get(), LASER_TURRET.get()).build(null));
+            () -> BlockEntityType.Builder.of(SentryBlockEntity::new, SENTRY.get(), FLAME_TURRET.get(), TESLA_TURRET.get(), LASER_TURRET.get(), MORTAR_TURRET.get(), FROST_TURRET.get(), HEAL_TURRET.get(), MAGNET_TURRET.get()).build(null));
     public static final RegistryObject<BlockEntityType<Gadgets.GeneratorEntity>> GENERATOR_BE = BLOCK_ENTITIES.register("generator",
             () -> BlockEntityType.Builder.of(Gadgets.GeneratorEntity::new, GENERATOR.get()).build(null));
 

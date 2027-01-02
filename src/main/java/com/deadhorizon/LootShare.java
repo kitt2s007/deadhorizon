@@ -66,11 +66,22 @@ public final class LootShare {
         else {
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
             level.getServer().getLootData().getLootTable(table).fill(box, params, level.random.nextLong());
-            grade = finish(level, p, pos, table.getPath(), box);
+            if (table.getPath().contains("heist")) {
+                treasures(level, table.getPath(), box);
+                Heist.opened(p, pos, table.getPath());
+            } else grade = finish(level, p, pos, table.getPath(), box);
         }
         level.playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1F);
         p.openMenu(new SimpleMenuProvider((id, inv, who) -> ChestMenu.threeRows(id, inv, box), title(p, grade)));
         return true;
+    }
+
+    /** The chests of the three places: one piece of their own kind more often than not. */
+    private static void treasures(ServerLevel level, String table, SimpleContainer box) {
+        for (int i = 0; i < box.getContainerSize(); i++) Arms.roll(box.getItem(i), level.random, 5);
+        int k = table.charAt(table.length() - 1) - '0', chance = table.endsWith("safe") ? 55 : table.contains("relic") ? 100 : 30;
+        if (k < 0 || k > 2) k = level.random.nextInt(3);
+        if (level.random.nextInt(100) < chance) place(box, Loot9.piece(level.random, k), level.random);
     }
 
     private static Component title(ServerPlayer p, int grade) {
@@ -157,6 +168,16 @@ public final class LootShare {
     /** Breaking such a chest gives nothing extra: each player's share is taken by opening it. */
     public static void broken(ServerLevel level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
+        if (be != null && table(be) != null && table(be).getPath().endsWith("prize")) { // a share nobody took yet
+            String key = level.dimension().location() + "/" + pos.asLong() + "/";
+            WorldData d = WorldData.get(level);
+            d.loot.entrySet().removeIf(e -> {
+                if (!e.getKey().startsWith(key)) return false;
+                for (Tag t : e.getValue()) net.minecraft.world.level.block.Block.popResource(level, pos, ItemStack.of((CompoundTag) t));
+                return true;
+            });
+            d.setDirty();
+        }
         if (be != null && table(be) != null) ((RandomizableContainerBlockEntity) be).setLootTable(null, 0L);
     }
 }

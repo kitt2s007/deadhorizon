@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 
 public class SentryBlock extends BaseEntityBlock implements Sturdy {
     public enum Kind {
-        GUN(24, 300, 0), FLAME(9, 400, 0), TESLA(15, 0, 30), LASER(34, 0, 60);
+        GUN(24, 300, 0), FLAME(9, 400, 0), TESLA(15, 0, 30), LASER(34, 0, 60), MORTAR(44, 48, 0), FROST(13, 0, 25), HEAL(12, 0, 40), MAGNET(16, 0, 35);
 
         public final int range, capacity, power;
 
@@ -30,6 +30,20 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
             this.range = range;
             this.capacity = capacity;
             this.power = power;
+        }
+
+        /** How many shots one piece of it gives. */
+        public int each = 1;
+
+        /** What it takes from the chests around, null when it runs on power. */
+        @Nullable
+        public net.minecraft.world.item.Item food() {
+            return this == GUN ? DeadHorizon.AMMO_556.get() : this == FLAME ? DeadHorizon.FUEL.get() : this == MORTAR ? DeadHorizon.GRENADE.get() : null;
+        }
+
+        static {
+            FLAME.each = 100;
+            MORTAR.each = 4;
         }
     }
 
@@ -89,8 +103,7 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
             Gadgets.wire(s, -kind.power);
             d.clearDamage(pos);
             if (level.getBlockEntity(pos) instanceof SentryBlockEntity be && be.ammo > 0) {
-                if (kind == Kind.GUN) for (int n = be.ammo; n > 0; n -= 64) popResource(level, pos, new ItemStack(DeadHorizon.AMMO_556.get(), Math.min(64, n)));
-                else if (kind == Kind.FLAME && be.ammo >= 100) popResource(level, pos, new ItemStack(DeadHorizon.FUEL.get(), be.ammo / 100));
+                if (kind.food() != null) for (int n = be.ammo / kind.each; n > 0; n -= 64) popResource(level, pos, new ItemStack(kind.food(), Math.min(64, n)));
             }
         }
         super.onRemove(state, level, pos, next, moving);
@@ -105,11 +118,10 @@ public class SentryBlock extends BaseEntityBlock implements Sturdy {
                 player.displayClientMessage(Component.translatable("msg.deadhorizon.power", Power.made, d.load), true);
                 return InteractionResult.CONSUME;
             }
-            if (kind == Kind.GUN) be.ammo += GunItem.take(player, DeadHorizon.AMMO_556.get(), kind.capacity - be.ammo);
-            else be.ammo += 100 * GunItem.take(player, DeadHorizon.FUEL.get(), (kind.capacity - be.ammo) / 100);
+            be.ammo += kind.each * GunItem.take(player, kind.food(), (kind.capacity - be.ammo) / kind.each);
             be.setChanged();
             level.sendBlockUpdated(pos, state, state, 2);
-            player.displayClientMessage(Component.translatable(kind == Kind.GUN ? "msg.deadhorizon.sentry_ammo" : "msg.deadhorizon.flame_ammo", be.ammo, kind.capacity), true);
+            player.displayClientMessage(Component.translatable(kind == Kind.FLAME ? "msg.deadhorizon.flame_ammo" : "msg.deadhorizon.sentry_ammo", be.ammo, kind.capacity), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

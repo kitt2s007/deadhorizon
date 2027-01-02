@@ -56,7 +56,11 @@ public enum ZombieType {
     SWARM_MOTHER("swarm_mother", 1000, 26, 0.26, 2.3F, 5.2F, 2.7F, 9, 120, 2F, 0x5A1E3A, "heavy"),
     // ---- 8.0
     /** Harmless, fast and full of treasure. */
-    GOLDEN("golden_zombie", 170, 1, 0.37, 0.6F, 1.95F, 1.0F, 9, 1, 0F, 0xF2C230, "run");
+    GOLDEN("golden_zombie", 170, 1, 0.37, 0.6F, 1.95F, 1.0F, 9, 1, 0F, 0xF2C230, "run"),
+    // ---- 9.0: they sleep in the deepest room of the three places that can be robbed
+    CURATOR("night_curator", 1000, 24, 0.33, 1.1F, 3.9F, 1.95F, 9, 60, 1F, 0x2A2E48, "drag"),
+    GOLD_KEEPER("gold_keeper", 1000, 30, 0.25, 2.1F, 5.0F, 2.6F, 9, 140, 1F, 0xE0A820, "heavy"),
+    BLOOD_COUNT("blood_count", 1000, 26, 0.35, 1.0F, 3.5F, 1.75F, 9, 80, 2F, 0x5A0A18, "crawl");
 
     public final String id;
     public final double health;
@@ -93,7 +97,7 @@ public enum ZombieType {
 
     /** One of the five that only a drawn map leads to. */
     public boolean lord() {
-        return ordinal() >= MAD_DOCTOR.ordinal() && ordinal() <= SWARM_MOTHER.ordinal();
+        return ordinal() >= MAD_DOCTOR.ordinal() && ordinal() <= SWARM_MOTHER.ordinal() || this == CURATOR || this == GOLD_KEEPER || this == BLOOD_COUNT;
     }
 
     /** Too large for normal path finding: walks straight and smashes what is in the way. */
@@ -122,6 +126,9 @@ public enum ZombieType {
             case ICE_QUEEN -> 16F;
             case FURNACE -> 19F;
             case SWARM_MOTHER -> 30F;
+            case CURATOR -> 36F;
+            case GOLD_KEEPER -> 42F;
+            case BLOOD_COUNT -> 46F;
             default -> 1F;
         };
     }

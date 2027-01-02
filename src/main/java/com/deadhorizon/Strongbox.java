@@ -142,6 +142,7 @@ public class Strongbox extends Block {
         l.playSound(null, p, ModSounds.get("round.clear"), SoundSource.BLOCKS, 2F, 1F);
         Net.burst(l, Vec3.atCenterOf(p).add(0, 1, 0), 5, 0xFFC860, 2.4F);
         tell(l, p, Component.translatable("msg.deadhorizon.box_open").withStyle(ChatFormatting.GREEN), false);
+        java.util.Map<UUID, List<ItemStack>> shares = new java.util.HashMap<>();
         for (ServerPlayer o : l.players()) {
             if (o.isSpectator() || o.blockPosition().distSqr(p) > 48 * 48) continue;
             WorldData.get(l).stat(o, "boxes", 1);
@@ -149,13 +150,9 @@ public class Strongbox extends Block {
             out.add(LootShare.randomGun(l.random, Math.min(4, tier + 1), 4));
             out.addAll(LootShare.treasure(l.random, tier, 4));
             if (l.random.nextInt(tier >= 3 ? 4 : 8) == 0) out.add(Arms.legend(l.random));
-            for (ItemStack s : out) {
-                ItemEntity e = new ItemEntity(l, p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, s);
-                e.setDeltaMovement((l.random.nextDouble() - 0.5) * 0.25, 0.35, (l.random.nextDouble() - 0.5) * 0.25);
-                e.setPickUpDelay(20);
-                l.addFreshEntity(e);
-            }
+            shares.put(o.getUUID(), out);
             o.giveExperiencePoints(60 + tier * 40);
         }
+        if (!shares.isEmpty()) Heist.prize(l, p, shares);
     }
 }

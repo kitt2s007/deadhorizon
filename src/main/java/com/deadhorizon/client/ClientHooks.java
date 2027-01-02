@@ -19,6 +19,10 @@ public final class ClientHooks {
         else if (s.open()) Minecraft.getInstance().setScreen(new SorterScreen(s));
     }
 
+    public static void openLock(com.deadhorizon.Net.Lock m) {
+        Minecraft.getInstance().setScreen(new LockScreen(m.at(), m.pins()));
+    }
+
     public static void openTable() {
         Minecraft.getInstance().setScreen(new BloodTableScreen());
     }

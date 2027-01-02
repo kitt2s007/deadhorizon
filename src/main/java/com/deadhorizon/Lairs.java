@@ -58,11 +58,11 @@ import java.util.UUID;
 /** Five places that a drawn map leads to: a riddle, a lord behind a gate, and a room full of treasure. */
 public final class Lairs {
     public static final int BLOOD = 0, STEEL = 1, ICE = 2, FIRE = 3, HIVE = 4;
-    public static final String[] ID = {"blood_hospital", "steel_fort", "ice_tower", "hell_factory", "hive"};
-    public static final ZombieType[] LORD = {ZombieType.MAD_DOCTOR, ZombieType.STEEL_GENERAL, ZombieType.ICE_QUEEN, ZombieType.FURNACE, ZombieType.SWARM_MOTHER};
+    public static final String[] ID = {"blood_hospital", "steel_fort", "ice_tower", "hell_factory", "hive", "night_museum", "central_bank", "blood_castle"};
+    public static final ZombieType[] LORD = {ZombieType.MAD_DOCTOR, ZombieType.STEEL_GENERAL, ZombieType.ICE_QUEEN, ZombieType.FURNACE, ZombieType.SWARM_MOTHER, ZombieType.CURATOR, ZombieType.GOLD_KEEPER, ZombieType.BLOOD_COUNT};
     /** Core level needed to draw the map. */
-    public static final int[] CORE = {5, 6, 7, 8, 9};
-    public static final int[] COLOR = {0xFF3048, 0xB8C4D0, 0x9FE4FF, 0xFF8A2A, 0xC040FF};
+    public static final int[] CORE = {5, 6, 7, 8, 9, 5, 7, 8};
+    public static final int[] COLOR = {0xFF3048, 0xB8C4D0, 0x9FE4FF, 0xFF8A2A, 0xC040FF, 0x8FA8FF, 0xFFD040, 0xFF2048};
     /** The order of the lights in the tower, written on its fourth floor. */
     private static final int[] ORDER = {2, 0, 3, 1};
     private static final int[] LAMPS = {3, 4, 4, 3, 4};
@@ -76,6 +76,9 @@ public final class Lairs {
             case 1 -> Cost.of(Items.PAPER, 4, Items.COMPASS, 1, DeadHorizon.CRYSTAL.get(), 10, DeadHorizon.MAP_PIECE.get(), 2);
             case 2 -> Cost.of(Items.PAPER, 4, Items.COMPASS, 1, DeadHorizon.CRYSTAL.get(), 14, DeadHorizon.MAP_PIECE.get(), 3);
             case 3 -> Cost.of(Items.PAPER, 4, Items.COMPASS, 1, DeadHorizon.CRYSTAL.get(), 18, DeadHorizon.MAP_PIECE.get(), 4);
+            case 5 -> Cost.of(Items.PAPER, 6, Items.COMPASS, 1, DeadHorizon.CRYSTAL.get(), 12, DeadHorizon.MAP_PIECE.get(), 2);
+            case 6 -> Cost.of(Items.PAPER, 6, Items.GOLD_INGOT, 12, DeadHorizon.CRYSTAL.get(), 18, DeadHorizon.MAP_PIECE.get(), 3);
+            case 7 -> Cost.of(Items.PAPER, 6, Items.BOOK, 4, DeadHorizon.CRYSTAL.get(), 24, DeadHorizon.MAP_PIECE.get(), 4);
             default -> Cost.of(DeadHorizon.TROPHY[0].get(), 1, DeadHorizon.TROPHY[1].get(), 1, DeadHorizon.TROPHY[2].get(), 1, DeadHorizon.TROPHY[3].get(), 1);
         };
     }
@@ -131,7 +134,7 @@ public final class Lairs {
 
     static void draw(ServerPlayer p, int k) {
         BlockPos at = MapTable.USED.get(p.getUUID());
-        if (k < 0 || k > 4 || at == null || p.blockPosition().distSqr(at) > 64 || !(p.level().getBlockState(at).getBlock() instanceof MapTable)) return;
+        if (k < 0 || k >= ID.length || at == null || p.blockPosition().distSqr(at) > 64 || !(p.level().getBlockState(at).getBlock() instanceof MapTable)) return;
         ServerLevel level = p.serverLevel();
         WorldData d = WorldData.get(level);
         if (!DeadHorizon.isOverworld(level)) {
@@ -396,6 +399,9 @@ public final class Lairs {
             case STEEL -> ParticleTypes.CRIT;
             case ICE -> ParticleTypes.SNOWFLAKE;
             case FIRE -> ParticleTypes.FLAME;
+            case 5 -> ParticleTypes.SMOKE;
+            case 6 -> ParticleTypes.WAX_ON;
+            case 7 -> ParticleTypes.CRIMSON_SPORE;
             default -> ParticleTypes.CRIMSON_SPORE;
         };
     }
@@ -411,7 +417,7 @@ public final class Lairs {
     private static final Map<BlockPos, Fight> FIGHTS = new HashMap<>();
 
     public static class Heart extends Block {
-        public static final IntegerProperty LAIR = IntegerProperty.create("lair", 0, 4);
+        public static final IntegerProperty LAIR = IntegerProperty.create("lair", 0, 7);
         public static final BooleanProperty OPEN = BooleanProperty.create("open");
         /** 0 asleep, 1 the lord is up, 2 beaten: leads back outside. */
         public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
@@ -435,24 +441,29 @@ public final class Lairs {
             }
             if (s.getValue(STAGE) == 1) return InteractionResult.CONSUME;
             int k = s.getValue(LAIR);
-            if (!s.getValue(OPEN)) {
+            if (!s.getValue(OPEN) && k < 5) {
                 sp.displayClientMessage(Component.translatable("msg.deadhorizon.lair_locked", Component.translatable("tip.deadhorizon.lair" + k + ".0")), false);
                 return InteractionResult.CONSUME;
             }
+            rise(l, p, s, player);
+            return InteractionResult.CONSUME;
+        }
+
+        static void rise(ServerLevel l, BlockPos p, BlockState s, Player player) {
+            int k = s.getValue(LAIR);
             ZombieType kind = LORD[k];
             HordeZombie boss = WaveManager.spawn(l, kind, room(l, p, kind), 3, false);
-            if (boss == null) return InteractionResult.CONSUME;
+            if (boss == null) return;
             boss.setPersistenceRequired();
             boss.setTarget(player);
             Fight f = new Fight();
             f.boss = boss.getUUID();
             FIGHTS.put(p.immutable(), f);
             l.setBlock(p, s.setValue(STAGE, 1), 3);
-            l.scheduleTick(p, this, 20);
+            l.scheduleTick(p, s.getBlock(), 20);
             l.playSound(null, p, ModSounds.get("round.start"), SoundSource.BLOCKS, 5F, 0.6F);
             Net.burst(l, boss.position().add(0, 2, 0), 1, COLOR[k], 5F);
             for (ServerPlayer o : l.players()) if (o.blockPosition().distSqr(p) < 64 * 64) Net.to(o, new Net.Title("BOSS", NAMES[k], HINTS[k]));
-            return InteractionResult.CONSUME;
         }
 
         /** Enough air for a tall body. */
@@ -481,7 +492,7 @@ public final class Lairs {
             if (!alive && near) {
                 FIGHTS.remove(p);
                 l.setBlock(p, s.setValue(STAGE, 2), 3);
-                won(l, p, s.getValue(LAIR));
+                won(l, p, s.getValue(LAIR), f.boss);
                 return;
             }
             if (alive) {
@@ -519,8 +530,8 @@ public final class Lairs {
         }
     }
 
-    private static final String[] NAMES = {"Bác Sĩ Điên", "Tướng Thép", "Nữ Hoàng Băng", "Quỷ Lò Nung", "Mẹ Của Bầy"};
-    private static final String[] HINTS = {"Giết lính quanh hắn, hắn hút máu chúng", "Đánh từ sau lưng khi hắn giơ khiên", "Nấp sau cột khi bão tuyết tới", "Chạy khỏi vòng đỏ trên đất", "Giết hết lính canh thì mới làm đau được mẹ"};
+    private static final String[] NAMES = {"Bác Sĩ Điên", "Tướng Thép", "Nữ Hoàng Băng", "Quỷ Lò Nung", "Mẹ Của Bầy", "Quản Thủ Bóng Đêm", "Thần Giữ Vàng", "Bá Tước Huyết"};
+    private static final String[] HINTS = {"Giết lính quanh hắn, hắn hút máu chúng", "Đánh từ sau lưng khi hắn giơ khiên", "Nấp sau cột khi bão tuyết tới", "Chạy khỏi vòng đỏ trên đất", "Giết hết lính canh thì mới làm đau được mẹ", "Đừng quay lưng, phá tượng hắn gọi ra", "Hắn phủ vàng thì đánh từ sau lưng", "Đừng đứng gần, hắn hút máu để hồi"};
 
     static ItemStack legend(int k) {
         ItemStack g = new ItemStack(DeadHorizon.GUNS.get(new GunType[]{GunType.BLOODMG, GunType.REAPER, GunType.STORM, GunType.DRAGON, GunType.SWARM}[k]).get());
@@ -529,35 +540,52 @@ public final class Lairs {
         return g;
     }
 
-    private static void won(ServerLevel l, BlockPos p, int k) {
+    /** What a lord carried, until its chest stands. */
+    private static final Map<UUID, List<ItemStack>> SPOILS = new HashMap<>();
+
+    static boolean spoils(UUID boss, List<ItemStack> all) {
+        for (Fight f : FIGHTS.values()) if (boss.equals(f.boss)) {
+            SPOILS.put(boss, all);
+            return true;
+        }
+        return false;
+    }
+
+    private static void won(ServerLevel l, BlockPos p, int k, @Nullable UUID f) {
+        Map<UUID, List<ItemStack>> shares = new HashMap<>();
         WorldData d = WorldData.get(l);
         boolean first = (d.lairs >> k & 1) == 0;
         d.lairs |= 1 << k;
         d.cleared.add(p.asLong());
         d.setDirty();
-        if (first) CoreLife.lair(l, d);
+        if (first && k < 5) CoreLife.lair(l, d);
         clear(l, p, DeadHorizon.LAIR_GATE.get(), COLOR[k]);
         tell(l, p, Component.translatable("msg.deadhorizon.lair_won").withStyle(ChatFormatting.GOLD));
         for (ServerPlayer o : l.players()) {
             if (o.isSpectator() || o.blockPosition().distSqr(p) > 56 * 56) continue;
             List<ItemStack> out = new ArrayList<>(LootShare.treasure(l.random, 4, 3 + k));
-            out.add(new ItemStack(DeadHorizon.TROPHY[k].get()));
+            if (k < 5) out.add(new ItemStack(DeadHorizon.TROPHY[k].get()));
+            else {
+                for (int i = 0; i < 3; i++) out.add(Loot9.piece(l.random, k - 5 + (i == 2 ? 1 : 0)));
+                out.add(new ItemStack(Items.NETHERITE_INGOT, 3 + k - 5));
+                out.add(new ItemStack(DeadHorizon.PERK_CHIP.get(), 2));
+                out.add(new ItemStack(DeadHorizon.GENE_CORE.get(), 2));
+            }
+            List<ItemStack> fell = f == null ? null : SPOILS.get(f);
+            if (fell != null) for (ItemStack s : fell) out.add(s.copy());
             out.add(new ItemStack(DeadHorizon.CRYSTAL.get(), 16 + k * 8));
-            out.add(new ItemStack(DeadHorizon.MAP_PIECE.get(), 1 + (k + 1) / 2));
+            out.add(new ItemStack(DeadHorizon.MAP_PIECE.get(), Math.min(4, 1 + (k + 1) / 2)));
             if (k == BLOOD) out.add(new ItemStack(DeadHorizon.BLOOD_SCYTHE.get()));
             if (k == STEEL) out.add(new ItemStack(DeadHorizon.QUAKE_HAMMER.get()));
-            if (first || l.random.nextInt(3) == 0) out.add(legend(k));
+            if (k < 5 && (first || l.random.nextInt(3) == 0)) out.add(legend(k));
             else out.add(LootShare.randomGun(l.random, 4, 8));
-            if (k >= ICE) out.add(new ItemStack(DeadHorizon.ARMOR.get(k == ICE ? GearItems.Armor.FROST : k == FIRE ? GearItems.Armor.TITAN : GearItems.Armor.DOOM).get(l.random.nextInt(4)).get()));
+            if (k >= ICE && k < 5) out.add(new ItemStack(DeadHorizon.ARMOR.get(k == ICE ? GearItems.Armor.FROST : k == FIRE ? GearItems.Armor.TITAN : GearItems.Armor.DOOM).get(l.random.nextInt(4)).get()));
             if (k == HIVE) out.add(new ItemStack(Items.NETHERITE_INGOT, 6));
-            for (ItemStack s : out) {
-                ItemEntity e = new ItemEntity(l, p.getX() + 0.5, p.getY() + 1.3, p.getZ() + 0.5, s);
-                e.setDeltaMovement((l.random.nextDouble() - 0.5) * 0.35, 0.35, (l.random.nextDouble() - 0.5) * 0.35);
-                e.setUnlimitedLifetime();
-                l.addFreshEntity(e);
-            }
+            shares.put(o.getUUID(), out);
             o.giveExperiencePoints(300 + 200 * k);
         }
+        if (f != null) SPOILS.remove(f);
+        if (!shares.isEmpty()) Heist.prize(l, p, shares);
     }
 
     // ---------------------------------------------------------------- circles on the ground: a warning first, then the blow
@@ -619,6 +647,9 @@ public final class Lairs {
                     case ICE -> p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 3));
                     case FIRE -> p.setSecondsOnFire(5);
                     case HIVE -> Infection.roll(p, 1F);
+                    case 5 -> p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0));
+                    case 6 -> p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2));
+                    case 7 -> p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
                     default -> {
                     }
                 }
@@ -628,6 +659,7 @@ public final class Lairs {
 
     static void reset() {
         FIGHTS.clear();
+        SPOILS.clear();
         STRIKES.clear();
         MapTable.USED.clear();
         Forge.ASKED.clear();
@@ -753,7 +785,7 @@ public final class Lairs {
         ServerLevel l = p.serverLevel();
         if (what.startsWith("find")) {
             StringBuilder b = new StringBuilder();
-            for (int k = 0; k < 5; k++) {
+            for (int k = 0; k < ID.length; k++) {
                 long t = System.nanoTime();
                 BlockPos q = find(l, p.blockPosition(), k);
                 b.append(ID[k]).append(' ').append(q == null ? "none" : q.getX() + " " + q.getZ()).append(" in ").append((System.nanoTime() - t) / 1000000).append(" ms; ");

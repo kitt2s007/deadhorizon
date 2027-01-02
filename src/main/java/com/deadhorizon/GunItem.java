@@ -310,6 +310,7 @@ public class GunItem extends Item {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack s = p.getInventory().getItem(i);
             if (matches(s, what)) n += s.getCount();
+            else if (s.getItem() instanceof BackpackItem) n += Supply.count(s, what);
         }
         return n;
     }
@@ -323,6 +324,7 @@ public class GunItem extends Item {
             s.shrink(n);
             got += n;
         }
+        for (int i = 0; i < p.getInventory().getContainerSize() && got < max; i++) got += Supply.take(p, p.getInventory().getItem(i), what, max - got);
         return got;
     }
 

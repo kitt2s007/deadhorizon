@@ -13,7 +13,9 @@ import net.minecraft.world.item.ItemStack;
 /** Five maps to draw, each with what waits at its end. */
 public class MapTableScreen extends Screen {
     private static final int W = 340, H = 232;
-    private final Ui.FlatButton[] draw = new Ui.FlatButton[5];
+    private final Ui.FlatButton[] draw = new Ui.FlatButton[8];
+    private static int top;
+    private static final int SHOWN = 5;
 
     public MapTableScreen() {
         super(Component.translatable("block.deadhorizon.map_table"));
@@ -22,7 +24,7 @@ public class MapTableScreen extends Screen {
     @Override
     protected void init() {
         int x = (width - W) / 2, y = (height - H) / 2;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 8; i++) {
             final int k = i;
             draw[i] = addRenderableWidget(new Ui.FlatButton(x + 286, y + 38 + i * 38, 44, 18, Component.translatable("gui.deadhorizon.map_draw"), Ui.RED, b -> Net.toServer(new Net.Draw(k))));
         }
@@ -38,8 +40,11 @@ public class MapTableScreen extends Screen {
         Net.State s = ClientState.current;
         int core = s == null || !s.hasCore() ? 0 : s.coreLevel(), beaten = ClientState.core == null ? 0 : ClientState.core.lairs();
         Component tip = null;
-        for (int k = 0; k < 5; k++) {
-            int ry = y + 28 + k * 38;
+        for (int k = 0; k < 8; k++) {
+            int ry = y + 28 + (k - top) * 38;
+            draw[k].visible = k >= top && k < top + SHOWN;
+            draw[k].setY(ry + 10);
+            if (!draw[k].visible) continue;
             Ui.inset(g, x + 10, ry, 270, 35);
             Ui.icon(g, new ItemStack(DeadHorizon.LAIR_MAP[k].get()), x + 14, ry + 4, 26);
             g.drawString(font, Component.translatable("poi.deadhorizon." + Lairs.ID[k]), x + 46, ry + 4, 0xFF000000 | Lairs.COLOR[k]);
@@ -58,8 +63,16 @@ public class MapTableScreen extends Screen {
             }
             draw[k].active = ok;
         }
+        g.fill(x + W - 7, y + 28, x + W - 4, y + 28 + 187, 0xFF1A1A1E);
+        g.fill(x + W - 7, y + 28 + top * 187 / 8, x + W - 4, y + 28 + (top + SHOWN) * 187 / 8, 0xFFB08A4A);
         super.render(g, mx, my, partial);
         if (tip != null) g.renderTooltip(font, tip, mx, my);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double by) {
+        top = Math.max(0, Math.min(8 - SHOWN, top - (int) Math.signum(by)));
+        return true;
     }
 
     @Override

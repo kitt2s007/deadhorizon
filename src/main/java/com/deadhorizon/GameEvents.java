@@ -41,6 +41,9 @@ public final class GameEvents {
             Blueprints.tick(s);
             Undercity.tick(s);
             Lairs.tick(s);
+            Heist.tick(s);
+            Loot9.tick(s);
+            Devices.tick(s);
         }
     }
 
@@ -50,6 +53,7 @@ public final class GameEvents {
         GunItem.tickReload(p);
         Tools.tick(p);
         Sets.tick(p);
+        Loot9.player(p);
         if (p.tickCount % 40 == 21) Undercity.enter(p);
         Downed.tick(p);
         if (p.tickCount % 20 == 7) Net.syncStorage(p);
@@ -261,6 +265,11 @@ public final class GameEvents {
         Undercity.reset();
         Lairs.reset();
         Sorter.reset();
+        Supply.reset();
+        Devices.reset();
+        Heist.reset();
+        Loot9.reset();
+        FleshBlock.count = 0;
         Golden.reset();
         Special.clear();
         Tools.clear();
@@ -302,6 +311,11 @@ public final class GameEvents {
                     for (int i = 0; i < d.storage.getContainerSize(); i++) stored += d.storage.getItem(i).getCount();
                     String s = "rounds " + d.trialRounds + " leader " + d.trialLeader + " deep " + d.trialDeep + " powers " + java.util.Arrays.toString(d.powers) + " sewn " + d.sewn + " ramp " + d.ramp + " omen " + WaveManager.omenNow(c.getSource().getServer().overworld(), d) + " weak " + d.weak + " picks " + CoreLife.picks(d) + " lairs " + d.lairs + " best " + d.bestNight + " legacy " + d.legacy + " radio " + d.radioDay + "/" + d.radioTimer + " bots " + d.bots.size() + " stored " + stored + " players " + d.players.size() + " kits " + d.kits.size() + " pois " + d.pois.size();
                     c.getSource().sendSuccess(() -> Component.literal(s), false);
+                    return 1;
+                }))
+                .then(Commands.literal("heist").executes(c -> {
+                    ServerPlayer p = c.getSource().getEntity() instanceof ServerPlayer x ? x : c.getSource().getServer().getPlayerList().getPlayers().get(0);
+                    c.getSource().sendSuccess(() -> Component.literal(Heist.describe(p)), false);
                     return 1;
                 }))
                 .then(Commands.literal("lair").then(Commands.argument("what", StringArgumentType.word()).executes(c -> {
