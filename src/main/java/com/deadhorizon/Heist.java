@@ -357,6 +357,16 @@ public final class Heist {
         }
 
         @Override
+        public BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) {
+            return s.setValue(FACING, r.rotate(s.getValue(FACING)));
+        }
+
+        @Override
+        public BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) {
+            return s.rotate(m.getRotation(s.getValue(FACING)));
+        }
+
+        @Override
         public InteractionResult use(BlockState s, Level level, BlockPos p, Player who, InteractionHand hand, BlockHitResult hit) {
             return lock(level, p, who, hand);
         }
@@ -375,6 +385,12 @@ public final class Heist {
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(AXIS, HIGH, HIDDEN, SEEN);
+        }
+
+        @Override
+        public BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) {
+            boolean turn = r == net.minecraft.world.level.block.Rotation.CLOCKWISE_90 || r == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+            return turn ? s.setValue(AXIS, s.getValue(AXIS) == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X) : s;
         }
 
         @Override
@@ -412,6 +428,16 @@ public final class Heist {
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(FACING, LIT);
+        }
+
+        @Override
+        public BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) {
+            return s.setValue(FACING, r.rotate(s.getValue(FACING)));
+        }
+
+        @Override
+        public BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) {
+            return s.rotate(m.getRotation(s.getValue(FACING)));
         }
 
         @Override
