@@ -64,6 +64,8 @@ public final class Heist {
     private static final Map<BlockPos, Alarm> ALARMS = new HashMap<>();
     /** Who had a hand on which wheel, and when. */
     private static final Map<BlockPos, Object[]> WHEELS = new HashMap<>();
+    /** A jammed place stays quiet for a while, whoever sees you. */
+    private static final Map<BlockPos, Long> JAMMED = new HashMap<>();
     private static final Map<BlockPos, Integer> GLOWING = new HashMap<>();
     private static final Map<UUID, Integer> INSIDE = new HashMap<>();
 
@@ -72,6 +74,7 @@ public final class Heist {
     static void reset() {
         ALARMS.clear();
         WHEELS.clear();
+        JAMMED.clear();
         GLOWING.clear();
         INSIDE.clear();
         Guard.NOISE.clear();
@@ -104,6 +107,7 @@ public final class Heist {
     static void alarm(ServerLevel l, BlockPos p, @Nullable ServerPlayer by) {
         BlockPos at = altar(l, p);
         if (at == null) return;
+        if (JAMMED.getOrDefault(at, 0L) > l.getGameTime()) return;
         Alarm a = ALARMS.get(at);
         if (a != null) {
             if (a.age < LONGEST) a.left = Math.max(a.left, 400);
@@ -141,6 +145,8 @@ public final class Heist {
             Alarm a = i.next();
             if (a.level != l || a.altar.distSqr(p) > 90 * 90) continue;
             end(a);
+            JAMMED.put(a.altar, l.getGameTime() + 500);
+            for (Guard g : l.getEntitiesOfClass(Guard.class, new AABB(a.altar).inflate(72))) if (!g.statue()) g.pause(60);
             i.remove();
             any = true;
         }

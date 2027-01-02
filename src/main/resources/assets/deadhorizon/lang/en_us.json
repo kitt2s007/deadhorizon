@@ -1688,7 +1688,7 @@
  "tip.deadhorizon.straw_doll.use": "Right click to place",
  "tip.deadhorizon.straw_doll.from": "Scrap bench",
  "item.deadhorizon.alarm_jammer": "Alarm Jammer",
- "tip.deadhorizon.alarm_jammer.info": "Silences the siren and opens all gates",
+ "tip.deadhorizon.alarm_jammer.info": "No siren for 25 s, all gates open, guards freeze for 3 s",
  "tip.deadhorizon.alarm_jammer.use": "Right click. One use",
  "tip.deadhorizon.alarm_jammer.from": "Scrap bench",
  "item.deadhorizon.escape_rope": "Escape Rope",
@@ -1881,6 +1881,6 @@
  "msg.deadhorizon.souls": "Soul Blade: +%s%% damage",
  "msg.deadhorizon.kept": "The thief bag kept your treasure.",
  "gui.deadhorizon.lock": "Pick the lock",
- "gui.deadhorizon.lock_help": "Click or press Space on the green",
+ "gui.deadhorizon.lock_help": "Click on the green",
  "gui.deadhorizon.chest_here": "Chest"
 }

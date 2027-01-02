@@ -51,22 +51,22 @@ public class GuardRenderer extends HumanoidMobRenderer<Guard, PlayerModel<Guard>
         super.render(g, yaw, partial, pose, buffers, light);
         if (down || g.statue() || g.isInvisible()) return;
         // the cone it sees: white, yellow when it wonders, red when it hunts
-        int color = g.mood() == 2 ? 0xFF2818 : g.mood() == 1 ? 0xFFC020 : 0x9FC8FF;
+        int color = g.mood() == 2 ? 0xFF2818 : g.mood() == 1 ? 0xFFC020 : 0x4FA0FF;
         float r = (color >> 16 & 255) / 255F, gr = (color >> 8 & 255) / 255F, b = (color & 255) / 255F;
         float look = -Mth.rotLerp(partial, g.yHeadRotO, g.yHeadRot) * Mth.DEG_TO_RAD, half = 0.9F, far = (float) Guard.SIGHT * 0.62F;
         pose.pushPose();
         pose.translate(0, 0.06, 0);
         Matrix4f m = pose.last().pose();
-        VertexConsumer v = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer v = buffers.getBuffer(RenderType.debugQuads());
         int n = 10;
         for (int i = 0; i < n; i++) {
             float a = look - half + 2 * half * i / n, c = look - half + 2 * half * (i + 1) / n;
-            for (int side = 0; side < 2; side++) {
-                float p = side == 0 ? a : c, q = side == 0 ? c : a;
-                v.vertex(m, 0, 0, 0).color(r, gr, b, 0.34F).endVertex();
-                v.vertex(m, Mth.sin(p) * far, 0, Mth.cos(p) * far).color(r, gr, b, 0.03F).endVertex();
-                v.vertex(m, Mth.sin(q) * far, 0, Mth.cos(q) * far).color(r, gr, b, 0.03F).endVertex();
-                v.vertex(m, 0, 0, 0).color(r, gr, b, 0.34F).endVertex();
+            {
+                float p = a, q = c;
+                v.vertex(m, 0, 0, 0).color(r, gr, b, 0.5F).endVertex();
+                v.vertex(m, Mth.sin(p) * far, 0, Mth.cos(p) * far).color(r, gr, b, 0.06F).endVertex();
+                v.vertex(m, Mth.sin(q) * far, 0, Mth.cos(q) * far).color(r, gr, b, 0.06F).endVertex();
+                v.vertex(m, 0, 0, 0).color(r, gr, b, 0.5F).endVertex();
             }
         }
         pose.popPose();

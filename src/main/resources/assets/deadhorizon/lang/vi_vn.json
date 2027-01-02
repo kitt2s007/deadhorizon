@@ -1688,7 +1688,7 @@
  "tip.deadhorizon.straw_doll.use": "Chuột phải để đặt",
  "tip.deadhorizon.straw_doll.from": "Bàn Phế Liệu",
  "item.deadhorizon.alarm_jammer": "Máy Tắt Còi",
- "tip.deadhorizon.alarm_jammer.info": "Tắt còi, mở lại mọi cửa sắt",
+ "tip.deadhorizon.alarm_jammer.info": "Tắt còi 25 giây, mở lại mọi cửa sắt, lính đứng đơ 3 giây",
  "tip.deadhorizon.alarm_jammer.use": "Chuột phải. Dùng một lần",
  "tip.deadhorizon.alarm_jammer.from": "Bàn Phế Liệu",
  "item.deadhorizon.escape_rope": "Dây Thoát Hiểm",
@@ -1881,6 +1881,6 @@
  "msg.deadhorizon.souls": "Kiếm Hút Hồn: +%s%% sát thương",
  "msg.deadhorizon.kept": "Túi Đạo Chích đã giữ lại đồ quý cho bạn.",
  "gui.deadhorizon.lock": "Mở khoá",
- "gui.deadhorizon.lock_help": "Bấm chuột hoặc Space khi kim vào vùng xanh",
+ "gui.deadhorizon.lock_help": "Bấm chuột khi kim vào vùng xanh",
  "gui.deadhorizon.chest_here": "Rương"
 }
