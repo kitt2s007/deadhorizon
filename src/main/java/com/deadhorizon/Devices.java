@@ -177,7 +177,7 @@ public final class Devices {
                     Vec3 v = mid.subtract(e.position());
                     double far = v.horizontalDistance();
                     if (far < 2.2 || far > kind.range || n++ > 30) continue;
-                    e.setDeltaMovement(e.getDeltaMovement().add(v.x / far * 0.13, 0, v.z / far * 0.13));
+                    e.setDeltaMovement(e.getDeltaMovement().add(v.x / far * 0.26, 0, v.z / far * 0.26));
                     e.hurtMarked = true;
                     if (t % 20 == 0) s.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 1, e.getZ(), 2, 0.2, 0.3, 0.2, 0.02);
                     if (n == 1) aim(be, from, e.getBoundingBox().getCenter());
